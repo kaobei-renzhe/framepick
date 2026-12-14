@@ -1,6 +1,7 @@
 import { Plus, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import type { Facet, FacetValue, Item } from '@shared/types'
+import { explainError } from '../../lib/errorHint'
 
 export interface FacetTabProps {
   item: Item
@@ -33,7 +34,7 @@ export default function FacetTab({
   }, [])
 
   useEffect(() => {
-    void loadFacets().catch((error) => setMessage(`读取分类失败：${(error as Error).message}`))
+    void loadFacets().catch((error) => setMessage(`读取分类失败：${explainError(error)}`))
   }, [loadFacets])
 
   const applyValue = async (
@@ -59,24 +60,24 @@ export default function FacetTab({
       }
       await loadFacets()
     } catch (error) {
-      setMessage(`标记失败：${(error as Error).message}`)
+      setMessage(`标记失败：${explainError(error)}`)
     }
   }
 
   return (
     <div className={compact ? 'space-y-2 p-2.5' : 'space-y-3 p-3'}>
-      <div className="text-[11px] leading-4 text-[var(--faint)]">
+      <div className="fs-1 leading-4 text-[var(--faint)]">
         分类本质是带归属的标签，和主图库的标签筛选共用一套数据。
       </div>
 
       {targets.length > 1 && (
-        <div className="rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2 py-1.5 text-[11px] leading-4 text-[var(--accent-text)]">
+        <div className="rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2 py-1.5 fs-1 leading-4 text-[var(--accent-text)]">
           已选 {targets.length} 张，下面的操作会批量应用。
         </div>
       )}
 
       {facets.length === 0 && (
-        <div className="text-[12px] text-[var(--faint)]">还没有分类，可在人像工作台左侧新建。</div>
+        <div className="fs-2 text-[var(--faint)]">还没有分类，可在人像工作台左侧新建。</div>
       )}
 
       {facets.map((facet) => {
@@ -91,8 +92,8 @@ export default function FacetTab({
             className="rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-2.5 py-2"
           >
             <div className="flex items-center gap-2">
-              <span className="text-[11px] text-[var(--faint)]">{facet.name}</span>
-              <span className="text-[11px] text-[var(--faint)] opacity-70">
+              <span className="fs-1 text-[var(--faint)]">{facet.name}</span>
+              <span className="fs-1 text-[var(--faint)] opacity-70">
                 {facet.multi ? '多选' : '单选'}
               </span>
               <button
@@ -105,12 +106,12 @@ export default function FacetTab({
             </div>
             <div className="mt-1.5 flex flex-wrap gap-1">
               {assigned.length === 0 && (
-                <span className="text-[11px] text-[var(--faint)]">未标注</span>
+                <span className="fs-1 text-[var(--faint)]">未标注</span>
               )}
               {assigned.map((value) => (
                 <button
                   key={value.id}
-                  className="inline-flex h-[21px] items-center gap-1 rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] px-1.5 text-[11px] text-[var(--accent-text)]"
+                  className="inline-flex h-[21px] items-center gap-1 rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] px-1.5 fs-1 text-[var(--accent-text)]"
                   onClick={() => void applyValue(facet, value, false)}
                   title="点一下移除"
                 >
@@ -128,7 +129,7 @@ export default function FacetTab({
                 {remaining.map((value) => (
                   <button
                     key={value.id}
-                    className="inline-flex h-[21px] items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--panel)] px-1.5 text-[11px] text-[var(--faint)] hover:text-[var(--text)]"
+                    className="inline-flex h-[21px] items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--panel)] px-1.5 fs-1 text-[var(--faint)] hover:text-[var(--text)]"
                     onClick={() => void applyValue(facet, value, true)}
                   >
                     <span
@@ -139,7 +140,7 @@ export default function FacetTab({
                   </button>
                 ))}
                 {remaining.length === 0 && (
-                  <span className="text-[11px] text-[var(--faint)]">这个分类没有更多取值</span>
+                  <span className="fs-1 text-[var(--faint)]">这个分类没有更多取值</span>
                 )}
               </div>
             )}
@@ -148,7 +149,7 @@ export default function FacetTab({
       })}
 
       {message && (
-        <div className="text-[11px] leading-4 text-[var(--danger-text)]">{message}</div>
+        <div className="fs-1 leading-4 text-[var(--danger-text)]">{message}</div>
       )}
     </div>
   )

@@ -19,7 +19,10 @@
 | `--accent-strong` | `#FFFFFF` | `#000000` | `#FFFFFF` |
 | `--accent-soft` | `#333333` | `#EDEDEA` | `#2A2A2A` |
 | `--accent-border` | `#4A4A4A` | `#B8B8B0` | `#555555` |
+| `--accent-emphasis` | `#C9C9C9` | `#4A4A4A` | `#E0E0E0` |
 | `--accent-text` | `#FFFFFF` | `#1F1F1F` | `#FFFFFF` |
+
+2026-12-14：`--accent-2` 正名 `--accent-emphasis`（用于按钮 hover / 强调图标），旧名 `--accent-2` 作废。
 
 ### 必须从 accent 解绑的语义变量
 
@@ -31,6 +34,16 @@
 | `--success-border` | `#3A5540` | `#9CC9A2` | `#3E6B45` |
 
 **禁止**继续写 `--star: var(--accent)` / `--success: var(--accent)`：accent 变白后星级与白字、留用与选中都会失去区分。
+
+2026-12-14 裁定：`--warn` 系列给出琥珀色相（与 `--success` 绿、`--danger` 红构成三色语义），不再别名 `var(--text)`。
+
+| 皮肤 | `--warn` | `--warn-soft` | `--warn-border` |
+| --- | --- | --- | --- |
+| 深色（`:root`） | `#D8A73C` | `#2E2718` | `#57482A` |
+| 浅色（`light`） | `#8A5A00` | `#F5EBD2` | `#D9BE7E` |
+| `night` | `#D8A73C` | `#2E2718` | `#57482A` |
+| `paper` | `#8A5A00` | `#F5EBD2` | `#D9BE7E` |
+| 高对比（`contrast`） | `#FFC94A` | `#33290A` | `#8A6A1F` |
 
 ### 绝对不动的部分
 
@@ -63,7 +76,7 @@
 - `src/renderer/src/styles.css` 中 `:root` / `[data-theme='light']` / `[data-skin='night']` / `[data-skin='paper']` / `[data-skin='contrast']` 五套块的 accent 五变量已按本文件表格逐值落地。
 - `--star` / `--success` / `--success-soft` / `--success-border` 已从 `var(--accent*)` 解绑，三套主题各有独立值。
 - `src/shared/skins.ts` 的 swatches 第三格已改为对应皮肤 accent，旧金清零。
-- 下游 token `--accent-2` / `--focus-ring` / `--btn-primary-active` 已按各主题灰阶取值为中性色。
+- 下游 token `--accent-emphasis`（原 `--accent-2`）/ `--focus-ring` / `--btn-primary-active` 已按各主题灰阶取值为中性色。
 
 施工证据与三个风险点处置见 `openspec/changes/apply-grayscale-theme/archive/README.md`。
 本文件即**当前事实**，后续任何配色改动以本文件为准，禁止复活 G 案暖金。

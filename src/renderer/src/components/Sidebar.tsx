@@ -58,13 +58,27 @@ function DirRows({ nodes, depth, current, expanded, onToggle, onPick }: DirRowsP
         return (
           <div key={node.path}>
             <div
+              role="button"
+              tabIndex={0}
+              aria-current={current === node.path ? 'true' : undefined}
               className={`side-item ${current === node.path ? 'active' : ''}`}
               style={{ paddingLeft: 8 + depth * 12 }}
               onClick={() => onPick(node.path)}
+              onKeyDown={(event) => {
+                // 内层展开按钮自己处理按键，别触发进入目录
+                if (event.target !== event.currentTarget) return
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault()
+                  onPick(node.path)
+                }
+              }}
               title={node.path}
             >
               {node.children.length > 0 ? (
                 <button
+                  type="button"
+                  aria-expanded={open}
+                  aria-label={open ? `折叠 ${node.name}` : `展开 ${node.name}`}
                   className="shrink-0 text-[var(--faint)] hover:text-[var(--text)]"
                   onClick={(event) => {
                     event.stopPropagation()
@@ -206,7 +220,7 @@ export default function Sidebar({
   const [dirsOpen, setDirsOpen] = useState(true)
   /** 三个筛选区各自折叠，避免侧栏被长列表占满 */
   const [openSections, setOpenSections] = useState({ folders: true, tags: true, smarts: true })
-  /** 工具区默认收起：装备、备份、语义索引这些低频入口不再占视线 */
+  /** 工具区默认收起：装备、备份、语义搜图这些低频入口不再占视线 */
   const [toolsOpen, setToolsOpen] = useState(false)
   /** manage 模式下被收起的摄影功能 */
   const [moreFeaturesOpen, setMoreFeaturesOpen] = useState(false)
@@ -365,6 +379,9 @@ export default function Sidebar({
     return (
       <div key={folder.id}>
         <div
+          role="button"
+          tabIndex={0}
+          aria-current={active ? 'true' : undefined}
           className={`side-item group ${active ? 'active' : ''} ${
             zone === 'into' ? 'ring-1 ring-[var(--accent)] bg-[var(--panel-3)]' : ''
           } ${zone === 'before' ? 'shadow-[inset_0_2px_0_var(--accent)]' : ''} ${
@@ -393,6 +410,13 @@ export default function Sidebar({
             if (isRenaming) return
             onFilter({ sort: filter.sort, folderId: folder.id })
           }}
+          onKeyDown={(event) => {
+            if (event.target !== event.currentTarget) return
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault()
+              if (!isRenaming) onFilter({ sort: filter.sort, folderId: folder.id })
+            }
+          }}
           title={`${folder.name}${
             folder.note ? ` · ${folder.note}` : ''
           }（右键更多操作；拖动可排序或改层级）`}
@@ -403,6 +427,9 @@ export default function Sidebar({
         >
           {children.length > 0 ? (
             <button
+              type="button"
+              aria-expanded={open}
+              aria-label={open ? `折叠 ${folder.name}` : `展开 ${folder.name}`}
               className="w-3 h-3 grid place-items-center text-[var(--faint)] shrink-0"
               onClick={(event) => {
                 event.stopPropagation()
@@ -424,7 +451,7 @@ export default function Sidebar({
               src={thumbUrl(folder.coverItemId, 'low')}
               alt=""
               draggable={false}
-              className="h-[15px] w-[15px] shrink-0 rounded-[3px] object-cover"
+              className="h-[15px] w-[15px] shrink-0 rounded-[var(--r-1)] object-cover"
               onError={(event) => {
                 event.currentTarget.style.visibility = 'hidden'
               }}
@@ -435,7 +462,7 @@ export default function Sidebar({
           {isRenaming ? (
             <input
               autoFocus
-              className="input h-5 min-w-0 flex-1 text-[12px]"
+              className="input h-5 min-w-0 flex-1 fs-2"
               value={renaming.name}
               onChange={(event) => setRenaming({ id: folder.id, name: event.target.value })}
               onClick={(event) => event.stopPropagation()}
@@ -451,7 +478,9 @@ export default function Sidebar({
           <span className={`count ${active ? 'group-hover:hidden' : ''}`}>{folder.count}</span>
           {active && (
             <button
-              className="hidden group-hover:block ml-auto text-[var(--faint)] hover:text-[var(--accent-2)]"
+              type="button"
+              aria-label={`取消选中文件夹 ${folder.name}`}
+              className="hidden group-hover:block ml-auto text-[var(--faint)] hover:text-[var(--accent-emphasis)]"
               title="取消选中（不删除文件夹）"
               onClick={(event) => {
                 event.stopPropagation()
@@ -616,11 +645,21 @@ export default function Sidebar({
     return (
       <div key={tag.id}>
         <div
+          role="button"
+          tabIndex={0}
+          aria-current={active ? 'true' : undefined}
           className={`side-item group ${active ? 'active' : ''} ${
             dropTarget === key ? 'ring-1 ring-[var(--accent)] bg-[var(--panel-3)]' : ''
           }`}
           style={{ paddingLeft: 6 + depth * 12 }}
           onClick={() => toggleTag(tag.id)}
+          onKeyDown={(event) => {
+            if (event.target !== event.currentTarget) return
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault()
+              toggleTag(tag.id)
+            }
+          }}
           title={`${tag.name}（右键删除；拖到另一个标签上可归为子级）`}
           draggable
           onDragStart={(event) => {
@@ -648,6 +687,9 @@ export default function Sidebar({
         >
           {children.length > 0 ? (
             <button
+              type="button"
+              aria-expanded={!collapsed}
+              aria-label={collapsed ? `展开标签 ${tag.name}` : `折叠标签 ${tag.name}`}
               className="w-3 h-3 grid place-items-center text-[var(--faint)] shrink-0"
               onClick={(event) => {
                 event.stopPropagation()
@@ -666,7 +708,9 @@ export default function Sidebar({
           <span className={`count ${active ? 'group-hover:hidden' : ''}`}>{tag.count}</span>
           {active && (
             <button
-              className="hidden group-hover:block ml-auto text-[var(--faint)] hover:text-[var(--accent-2)]"
+              type="button"
+              aria-label={`取消选中标签 ${tag.name}`}
+              className="hidden group-hover:block ml-auto text-[var(--faint)] hover:text-[var(--accent-emphasis)]"
               title="取消选中（不删除标签）"
               onClick={(event) => {
                 event.stopPropagation()
@@ -690,11 +734,22 @@ export default function Sidebar({
     return (
       <div key={facet.id}>
         <div
-          className={`side-item rounded-[6px] hover:bg-[var(--panel-2)] ${
+          role="button"
+          tabIndex={0}
+          aria-current={picked.length > 0 ? 'true' : undefined}
+          aria-expanded={open}
+          className={`side-item hover:bg-[var(--panel-2)] ${
             picked.length > 0 ? 'active' : ''
           }`}
           style={{ paddingLeft: 12 }}
           onClick={() => toggleFacetOpen(facet.id)}
+          onKeyDown={(event) => {
+            if (event.target !== event.currentTarget) return
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault()
+              toggleFacetOpen(facet.id)
+            }
+          }}
           title={
             picked.length > 0
               ? `${facet.name}：已选 ${picked.length} 个取值，点一下收起`
@@ -702,6 +757,9 @@ export default function Sidebar({
           }
         >
           <button
+            type="button"
+            aria-expanded={open}
+            aria-label={open ? `收起 ${facet.name}` : `展开 ${facet.name}`}
             className="w-3 h-3 grid place-items-center text-[var(--faint)] shrink-0 opacity-100"
             onClick={(event) => {
               event.stopPropagation()
@@ -713,7 +771,7 @@ export default function Sidebar({
           </button>
           <Layers size={14} strokeWidth={1.75} />
           <span className="truncate">{facet.name}</span>
-          <span className={`count ${picked.length > 0 ? 'text-[var(--accent-2)]' : ''}`}>
+          <span className={`count ${picked.length > 0 ? 'text-[var(--accent-emphasis)]' : ''}`}>
             {picked.length > 0 ? `${picked.length}/${values.length}` : values.length}
           </span>
         </div>
@@ -725,13 +783,26 @@ export default function Sidebar({
             return (
               <div key={value.id}>
                 <div
+                  role="button"
+                  tabIndex={0}
+                  aria-current={active ? 'true' : undefined}
                   className={`side-item ${active ? 'active' : ''}`}
                   style={{ paddingLeft: 18 }}
                   onClick={() => toggleFacetValue(facet.id, value.id)}
+                  onKeyDown={(event) => {
+                    if (event.target !== event.currentTarget) return
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault()
+                      toggleFacetValue(facet.id, value.id)
+                    }
+                  }}
                   title={`${facet.name}：${value.name}（同一分类多选取并集）`}
                 >
                   {children.length > 0 ? (
                     <button
+                      type="button"
+                      aria-expanded={!collapsed}
+                      aria-label={collapsed ? `展开 ${value.name}` : `折叠 ${value.name}`}
                       className="w-3 h-3 grid place-items-center text-[var(--faint)] shrink-0"
                       onClick={(event) => {
                         event.stopPropagation()
@@ -756,7 +827,7 @@ export default function Sidebar({
             )
           })}
         {open && values.length === 0 && (
-          <div className="px-2 py-1 pl-[18px] text-[12px] text-[var(--faint)]">
+          <div className="px-2 py-1 pl-[18px] fs-2 text-[var(--faint)]">
             还没有取值，可在人像工作台里添加
           </div>
         )}
@@ -805,30 +876,32 @@ export default function Sidebar({
       <div className="px-4 pt-3 pb-3 border-b border-[var(--border)]">
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
-            <div className="truncate text-[13.5px] font-bold" title={library}>
+            <div className="truncate fs-3 font-bold" title={library}>
               {libraryName}
             </div>
             {filter.dir && !samePath(filter.dir, library) && (
-              <div className="mt-0.5 truncate text-[11px] text-[var(--faint)]" title={filter.dir}>
+              <div className="mt-0.5 truncate fs-1 text-[var(--faint)]" title={filter.dir}>
                 {folderName(filter.dir)}
               </div>
             )}
           </div>
-          <button className="btn btn-ghost h-6 px-1.5 shrink-0" title="切换图库" onClick={onSwitch}>
+          <button className="btn btn-sm btn-ghost px-1.5 shrink-0" title="切换图库" onClick={onSwitch}>
             <ArrowLeftRight size={14} strokeWidth={1.75} />
           </button>
         </div>
       </div>
 
       <div className="flex-1 overflow-y-auto px-2 py-2">
-        <div
-          className={`side-item ${isAll ? 'active' : ''}`}
+        <button
+          type="button"
+          aria-current={isAll ? 'true' : undefined}
+          className={`side-item w-full border-0 bg-transparent text-left ${isAll ? 'active' : ''}`}
           onClick={() => onFilter({ sort: filter.sort })}
         >
           <Images size={14} strokeWidth={1.75} />
           全部照片
           <span className="count">{stats.total}</span>
-        </div>
+        </button>
         <button
           type="button"
           className="side-item w-full border-0 bg-transparent text-left"
@@ -840,52 +913,68 @@ export default function Sidebar({
         </button>
 
         {primaryNav.map((entry) => (
-          <div
+          <button
             key={entry.key}
-            className={`side-item ${entry.active ? 'active' : ''}`}
+            type="button"
+            aria-current={entry.active ? 'true' : undefined}
+            className={`side-item w-full border-0 bg-transparent text-left ${
+              entry.active ? 'active' : ''
+            }`}
             onClick={entry.open}
             title={entry.title}
           >
             {entry.icon}
             {entry.label}
             {entry.count > 0 && <span className="count">{entry.count}</span>}
-          </div>
+          </button>
         ))}
 
         {stats.missing > 0 && (
-          <div
-            className={`side-item ${filter.missing ? 'active' : ''}`}
+          <button
+            type="button"
+            aria-current={filter.missing ? 'true' : undefined}
+            className={`side-item w-full border-0 bg-transparent text-left ${
+              filter.missing ? 'active' : ''
+            }`}
             onClick={() => onFilter({ sort: filter.sort, missing: true })}
             title="原文件已经不在记录里的路径了，可以重新定位接回"
           >
             <TriangleAlert size={14} strokeWidth={1.75} />
             文件丢失
             <span className="count">{stats.missing}</span>
-          </div>
+          </button>
         )}
 
         {stats.errors > 0 && (
-          <div
-            className={`side-item ${filter.errors ? 'active' : ''}`}
+          <button
+            type="button"
+            aria-current={filter.errors ? 'true' : undefined}
+            className={`side-item w-full border-0 bg-transparent text-left ${
+              filter.errors ? 'active' : ''
+            }`}
             onClick={() => onFilter({ sort: filter.sort, errors: true })}
             title="损坏或无法识别的文件，修好后重新导入即可"
           >
             <TriangleAlert size={14} strokeWidth={1.75} />
             导入异常
             <span className="count">{stats.errors}</span>
-          </div>
+          </button>
         )}
 
         {stats.trashed > 0 && (
-          <div
-            className={`side-item ${filter.trashed ? 'active' : ''}`}
+          <button
+            type="button"
+            aria-current={filter.trashed ? 'true' : undefined}
+            className={`side-item w-full border-0 bg-transparent text-left ${
+              filter.trashed ? 'active' : ''
+            }`}
             onClick={() => onFilter({ sort: filter.sort, trashed: true })}
             title="软删除的照片还能恢复；彻底删除只删记录和缩略图，不动原图"
           >
             <Trash2 size={14} strokeWidth={1.75} />
             回收站
             <span className="count">{stats.trashed}</span>
-          </div>
+          </button>
         )}
 
         {/* 导航段结束：下面开始是库内容，两段之间用分隔线断开 */}
@@ -893,20 +982,23 @@ export default function Sidebar({
 
         {moreNav.length > 0 && (
           <>
-            <div
-              className="section-title cursor-pointer select-none hover:text-[var(--muted)]"
+            <button
+              type="button"
+              aria-expanded={moreFeaturesOpen}
+              className="section-title w-full border-0 bg-transparent text-left cursor-pointer select-none hover:text-[var(--muted)]"
               onClick={() => setMoreFeaturesOpen((open) => !open)}
               title={moreFeaturesOpen ? '收起更多功能' : '展开：选片交付等'}
             >
               {moreFeaturesOpen ? <ChevronDown size={14} strokeWidth={1.75} /> : <ChevronRight size={14} strokeWidth={1.75} />}
               <span className="ml-1">更多</span>
-              <span className="ml-auto text-[11px]">{moreNav.length}</span>
-            </div>
+              <span className="ml-auto fs-1">{moreNav.length}</span>
+            </button>
             {moreFeaturesOpen &&
               moreNav.map((entry) => (
-                <div
+                <button
                   key={entry.key}
-                  className="side-item"
+                  type="button"
+                  className="side-item w-full border-0 bg-transparent text-left"
                   onClick={() => {
                     onGrowFeature(entry.key)
                     entry.open()
@@ -916,23 +1008,25 @@ export default function Sidebar({
                   {entry.icon}
                   {entry.label}
                   {entry.count > 0 && <span className="count">{entry.count}</span>}
-                </div>
+                </button>
               ))}
           </>
         )}
 
-        <div
-          className="section-title cursor-pointer select-none hover:text-[var(--muted)]"
+        <button
+          type="button"
+          aria-expanded={dirsOpen}
+          className="section-title w-full border-0 bg-transparent text-left cursor-pointer select-none hover:text-[var(--muted)]"
           onClick={() => setDirsOpen((open) => !open)}
           title={dirsOpen ? '折叠源目录' : '展开源目录'}
         >
           {dirsOpen ? <ChevronDown size={14} strokeWidth={1.75} /> : <ChevronRight size={14} strokeWidth={1.75} />}
           <span className="ml-1">源目录</span>
-          <span className="ml-auto text-[11px]">{dirTree.length}</span>
-        </div>
+          <span className="ml-auto fs-1">{dirTree.length}</span>
+        </button>
         {dirsOpen &&
           (dirTree.length === 0 ? (
-            <div className="px-2 py-1 text-[12px] text-[var(--faint)]">
+            <div className="px-2 py-1 fs-2 text-[var(--faint)]">
               导入文件夹后按原目录归档
             </div>
           ) : (
@@ -947,8 +1041,18 @@ export default function Sidebar({
           ))}
 
         <div
+          role="button"
+          tabIndex={0}
+          aria-expanded={openSections.folders}
           className="section-title mt-3 cursor-pointer select-none hover:text-[var(--muted)]"
           onClick={() => toggleSection('folders')}
+          onKeyDown={(event) => {
+            if (event.target !== event.currentTarget) return
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault()
+              toggleSection('folders')
+            }
+          }}
           title={
             openSections.folders
               ? '折叠文件夹；把文件夹拖到这里可移回顶层'
@@ -959,8 +1063,10 @@ export default function Sidebar({
         >
           {openSections.folders ? <ChevronDown size={14} strokeWidth={1.75} /> : <ChevronRight size={14} strokeWidth={1.75} />}
           <span className="ml-1">文件夹</span>
-          <span className="ml-auto text-[11px]">{folders.length}</span>
+          <span className="ml-auto fs-1">{folders.length}</span>
           <button
+            type="button"
+            aria-label="新建文件夹"
             className="btn btn-ghost h-5 px-1 ml-1"
             onClick={(event) => {
               event.stopPropagation()
@@ -977,7 +1083,7 @@ export default function Sidebar({
           <div className="px-1 pb-1">
             <input
               autoFocus
-              className="input w-full h-7 text-[12px]"
+              className="input w-full h-7 fs-2"
               placeholder={
                 addingParent !== null
                   ? `在「${folders.find((folder) => folder.id === addingParent)?.name ?? ''}」下新建，回车确认`
@@ -993,7 +1099,7 @@ export default function Sidebar({
             />
             {addingParent !== null && (
               <button
-                className="mt-1 text-[11px] text-[var(--faint)] hover:text-[var(--text)]"
+                className="mt-1 fs-1 text-[var(--faint)] hover:text-[var(--text)]"
                 onMouseDown={(event) => {
                   // 别让输入框先 blur 提交，再取消
                   event.preventDefault()
@@ -1009,11 +1115,13 @@ export default function Sidebar({
         {openSections.folders && foldersOf(null).map((folder) => renderFolderTree(folder, 0))}
 
         {openSections.folders && folders.length === 0 && !adding && (
-          <div className="px-2 py-1 text-[12px] text-[var(--faint)]">还没有文件夹</div>
+          <div className="px-2 py-1 fs-2 text-[var(--faint)]">还没有文件夹</div>
         )}
 
-        <div
-          className={`section-title mt-3 cursor-pointer select-none hover:text-[var(--muted)] ${
+        <button
+          type="button"
+          aria-expanded={openSections.tags}
+          className={`section-title mt-3 w-full border-0 bg-transparent text-left cursor-pointer select-none hover:text-[var(--muted)] ${
             dropTarget === 'tag-root' ? 'ring-1 ring-[var(--accent)]' : ''
           }`}
           onClick={() => toggleSection('tags')}
@@ -1028,16 +1136,16 @@ export default function Sidebar({
         >
           {openSections.tags ? <ChevronDown size={14} strokeWidth={1.75} /> : <ChevronRight size={14} strokeWidth={1.75} />}
           <span className="ml-1">标签</span>
-          <span className="ml-auto text-[11px]">
+          <span className="ml-auto fs-1">
             {(showFacets ? facets.length : 0) + subTagsOf(0).length}
           </span>
-        </div>
+        </button>
 
         {/* 同一棵筛选树：普通标签与维度节点混在一起，层级一致、交互一致 */}
         {openSections.tags && shownTags.map((tag) => renderTagTree(tag, 0))}
         {openSections.tags && topTags.length > 10 && (
           <button
-            className="mt-2 flex w-full items-center gap-1 border-t border-[var(--border)] px-2 pb-0.5 pt-1.5 text-left text-[12px] text-[var(--muted)] hover:text-[var(--accent-2)]"
+            className="mt-2 flex w-full items-center gap-1 border-t border-[var(--border)] px-2 pb-0.5 pt-1.5 text-left fs-2 text-[var(--muted)] hover:text-[var(--accent-emphasis)]"
             onClick={() => setTagsExpanded((open) => !open)}
             title={tagsExpanded ? '收起标签' : '展开全部标签'}
           >
@@ -1049,30 +1157,42 @@ export default function Sidebar({
         )}
         {openSections.tags && showFacets && facets.map((facet) => renderFacetNode(facet))}
         {openSections.tags && !showFacets && facets.length > 0 && (
-          <div className="px-2 py-1 text-[12px] text-[var(--faint)]">
+          <div className="px-2 py-1 fs-2 text-[var(--faint)]">
             人像分类已收进「更多」
           </div>
         )}
         {openSections.tags && tags.length === 0 && facets.length === 0 && (
-          <div className="px-2 py-1 text-[12px] text-[var(--faint)]">在右侧详情里给照片打标签</div>
+          <div className="px-2 py-1 fs-2 text-[var(--faint)]">在右侧详情里给照片打标签</div>
         )}
 
-        <div
-          className="section-title mt-3 cursor-pointer select-none hover:text-[var(--muted)]"
+        <button
+          type="button"
+          aria-expanded={openSections.smarts}
+          className="section-title mt-3 w-full border-0 bg-transparent text-left cursor-pointer select-none hover:text-[var(--muted)]"
           onClick={() => toggleSection('smarts')}
           title={openSections.smarts ? '折叠智能文件夹' : '展开智能文件夹'}
         >
           {openSections.smarts ? <ChevronDown size={14} strokeWidth={1.75} /> : <ChevronRight size={14} strokeWidth={1.75} />}
           <span className="ml-1">智能文件夹</span>
-          <span className="ml-auto text-[11px]">{smarts.length}</span>
-        </div>
+          <span className="ml-auto fs-1">{smarts.length}</span>
+        </button>
         {openSections.smarts &&
           smarts.map((smart) => (
             <div
               key={smart.id}
+              role="button"
+              tabIndex={0}
+              aria-current={activeSmartId === smart.id ? 'true' : undefined}
               className={`side-item group ${activeSmartId === smart.id ? 'active' : ''}`}
               title={`${smart.name}（右键可删除）`}
               onClick={() => onFilter({ ...smart.filter, sort: smart.filter.sort ?? filter.sort })}
+              onKeyDown={(event) => {
+                if (event.target !== event.currentTarget) return
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault()
+                  onFilter({ ...smart.filter, sort: smart.filter.sort ?? filter.sort })
+                }
+              }}
               onContextMenu={(event) => {
                 event.preventDefault()
                 setMenu({
@@ -1087,7 +1207,9 @@ export default function Sidebar({
               <span className="truncate">{smart.name}</span>
               {activeSmartId === smart.id && (
                 <button
-                  className="hidden group-hover:block ml-auto text-[var(--faint)] hover:text-[var(--accent-2)]"
+                  type="button"
+                  aria-label={`取消选中智能文件夹 ${smart.name}`}
+                  className="hidden group-hover:block ml-auto text-[var(--faint)] hover:text-[var(--accent-emphasis)]"
                   title="取消选中（不删除智能文件夹）"
                   onClick={(event) => {
                     event.stopPropagation()
@@ -1100,37 +1222,41 @@ export default function Sidebar({
             </div>
           ))}
         {openSections.smarts && smarts.length === 0 && (
-          <div className="px-2 py-1 text-[12px] text-[var(--faint)]">筛选后可在顶部保存</div>
+          <div className="px-2 py-1 fs-2 text-[var(--faint)]">筛选后可在顶部保存</div>
         )}
         {/* 工具段：低频入口全部收在这里，默认不展开 */}
         <div className="my-2.5 border-t border-[var(--border)]" />
-        <div
-          className="section-title cursor-pointer select-none hover:text-[var(--muted)]"
+        <button
+          type="button"
+          aria-expanded={toolsOpen}
+          className="section-title w-full border-0 bg-transparent text-left cursor-pointer select-none hover:text-[var(--muted)]"
           onClick={() => setToolsOpen((open) => !open)}
-          title={toolsOpen ? '收起工具' : '展开工具：装备、备份、语义索引等'}
+          title={toolsOpen ? '收起工具' : '展开工具：装备、备份、语义搜图等'}
         >
           {toolsOpen ? <ChevronDown size={14} strokeWidth={1.75} /> : <ChevronRight size={14} strokeWidth={1.75} />}
           <span className="ml-1">工具</span>
           <Wrench size={14} strokeWidth={1.75} className="ml-auto opacity-70" />
-        </div>
+        </button>
         {toolsOpen && (
           <>
-            <div
-              className="side-item"
+            <button
+              type="button"
+              className="side-item w-full border-0 bg-transparent text-left"
               onClick={onEquipment}
               title="管理机身、镜头、三脚架等设备，按拍摄场景挑搭配"
             >
               <Camera size={14} strokeWidth={1.75} />
               设备与搭配
-            </div>
-            <div
-              className="side-item"
+            </button>
+            <button
+              type="button"
+              className="side-item w-full border-0 bg-transparent text-left"
               onClick={onIndexClip}
               title="为照片建立本地语义向量，用于自然语言搜图和找相似"
             >
               <Sparkles size={14} strokeWidth={1.75} />
-              语义索引
-              <span className="ml-auto text-[11px] text-[var(--faint)] tabular-nums">
+              语义搜图
+              <span className="ml-auto fs-1 text-[var(--faint)] tabular-nums">
                 {!clipStatus
                   ? ''
                   : !clipStatus.modelReady
@@ -1139,17 +1265,19 @@ export default function Sidebar({
                       ? '进行中…'
                       : `${clipStatus.indexed}/${clipStatus.total}`}
               </span>
-            </div>
-            <div
-              className="side-item"
+            </button>
+            <button
+              type="button"
+              className="side-item w-full border-0 bg-transparent text-left"
               onClick={onAutoTag}
               title="用本地模型把照片自动归到风景、人像等分类标签"
             >
               <TagIcon size={14} strokeWidth={1.75} />
-              自动分类
-            </div>
-            <div
-              className="side-item"
+              自动归类
+            </button>
+            <button
+              type="button"
+              className="side-item w-full border-0 bg-transparent text-left"
               onClick={onRelocate}
               title={
                 lastRelocateDir
@@ -1160,27 +1288,47 @@ export default function Sidebar({
               <TriangleAlert size={14} strokeWidth={1.75} />
               重新定位
               {lastRelocateDir && (
-                <span className="ml-auto max-w-[96px] truncate text-[11px] text-[var(--faint)]">
+                <span className="ml-auto max-w-[96px] truncate fs-1 text-[var(--faint)]">
                   {folderName(lastRelocateDir)}
                 </span>
               )}
-            </div>
-            <div className="side-item" onClick={onBackup} title="把图库的数据文件打包成 zip">
+            </button>
+            <button
+              type="button"
+              className="side-item w-full border-0 bg-transparent text-left"
+              onClick={onBackup}
+              title="把图库的数据文件打包成 zip"
+            >
               <Archive size={14} strokeWidth={1.75} />
               备份图库
-            </div>
-            <div className="side-item" onClick={onRestore} title="从 zip 备份恢复到一个新文件夹">
+            </button>
+            <button
+              type="button"
+              className="side-item w-full border-0 bg-transparent text-left"
+              onClick={onRestore}
+              title="从 zip 备份恢复到一个新文件夹"
+            >
               <RefreshCw size={14} strokeWidth={1.75} />
               从备份恢复
-            </div>
-            <div className="side-item" onClick={onAutoBackup} title="设置定时自动备份">
+            </button>
+            <button
+              type="button"
+              className="side-item w-full border-0 bg-transparent text-left"
+              onClick={onAutoBackup}
+              title="设置定时自动备份"
+            >
               <Clock size={14} strokeWidth={1.75} />
               自动备份
-            </div>
-            <div className="side-item" onClick={onExport} title="导出 CSV 素材清单">
+            </button>
+            <button
+              type="button"
+              className="side-item w-full border-0 bg-transparent text-left"
+              onClick={onExport}
+              title="导出 CSV 素材清单"
+            >
               <FileSpreadsheet size={14} strokeWidth={1.75} />
               导出素材清单
-            </div>
+            </button>
           </>
         )}
       </div>
@@ -1194,7 +1342,7 @@ export default function Sidebar({
           <Upload size={16} strokeWidth={1.75} /> 导入照片
         </button>
         <button
-          className={`btn px-2 ${moreOpen ? 'border-[var(--accent)] text-[var(--accent-2)]' : ''}`}
+          className={`btn px-2 ${moreOpen ? 'border-[var(--accent)] text-[var(--accent-emphasis)]' : ''}`}
           onClick={() => setMoreOpen((open) => !open)}
           title="更多操作"
         >
@@ -1204,7 +1352,7 @@ export default function Sidebar({
         {moreOpen && (
           <>
             <div className="fixed inset-0 z-[60]" onClick={() => setMoreOpen(false)} />
-            <div className="absolute bottom-[46px] left-2 right-2 z-[61] rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-1 shadow-2xl">
+            <div className="absolute bottom-[46px] left-2 right-2 z-[61] rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-1 shadow-[var(--shadow-3)]">
               {[
                 {
                   key: 'sync',
@@ -1237,14 +1385,14 @@ export default function Sidebar({
                 {
                   key: 'settings',
                   label: '设置',
-                  title: '外观、大模型、语义索引与存储位置',
+                  title: '外观、大模型、语义搜图与存储位置',
                   icon: <SettingsIcon size={14} strokeWidth={1.75} />,
                   run: onSettings
                 }
               ].map((entry) => (
                 <button
                   key={entry.key}
-                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[12px] text-[var(--muted)] hover:bg-[var(--panel-2)] hover:text-[var(--text)]"
+                  className="menu-item"
                   onClick={() => {
                     setMoreOpen(false)
                     entry.run()
@@ -1255,7 +1403,7 @@ export default function Sidebar({
                   {entry.label}
                 </button>
               ))}
-              <div className="mt-1 border-t border-[var(--border)] px-2.5 py-1.5 text-[11px] text-[var(--faint)]">
+              <div className="mt-1 border-t border-[var(--border)] px-2.5 py-1.5 fs-1 text-[var(--faint)]">
                 {stats.tags} 个标签 · {stats.folders} 个文件夹
               </div>
             </div>
@@ -1274,16 +1422,16 @@ export default function Sidebar({
           }}
         >
           <div
-            className="absolute min-w-[172px] rounded-2xl border border-[var(--border)] bg-[var(--panel)] py-1 shadow-2xl"
+            className="absolute min-w-[172px] rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-1 shadow-[var(--shadow-3)]"
             style={{
               left: Math.min(folderMenu.x, Math.max(8, window.innerWidth - 188)),
               top: Math.min(folderMenu.y, Math.max(8, window.innerHeight - 176))
             }}
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="px-3 py-1 text-[11px] text-[var(--faint)]">{folderMenu.folder.name}</div>
+            <div className="px-3 py-1 fs-1 text-[var(--faint)]">{folderMenu.folder.name}</div>
             <button
-              className="w-full text-left px-3 py-1.5 text-[12px] text-[var(--text)] hover:bg-[var(--panel-2)]"
+              className="menu-item"
               onClick={() => {
                 setAdding(true)
                 setAddingParent(folderMenu.folder.id)
@@ -1293,7 +1441,7 @@ export default function Sidebar({
               新建子文件夹
             </button>
             <button
-              className="w-full text-left px-3 py-1.5 text-[12px] text-[var(--text)] hover:bg-[var(--panel-2)]"
+              className="menu-item"
               onClick={() => {
                 setRenaming({ id: folderMenu.folder.id, name: folderMenu.folder.name })
                 setFolderMenu(null)
@@ -1302,7 +1450,7 @@ export default function Sidebar({
               重命名…
             </button>
             <button
-              className="w-full text-left px-3 py-1.5 text-[12px] text-[var(--text)] hover:bg-[var(--panel-2)]"
+              className="menu-item"
               onClick={() => {
                 const id = folderMenu.folder.id
                 setFolderMenu(null)
@@ -1313,7 +1461,7 @@ export default function Sidebar({
             </button>
             <div className="my-1 h-px bg-[var(--border)]" />
             <button
-              className="w-full text-left px-3 py-1.5 text-[12px] text-[var(--danger-text)] hover:bg-[var(--panel-2)]"
+              className="menu-item menu-item-danger"
               onClick={() => {
                 const id = folderMenu.folder.id
                 setFolderMenu(null)
@@ -1337,13 +1485,13 @@ export default function Sidebar({
           }}
         >
           <div
-            className="absolute min-w-[150px] rounded-2xl border border-[var(--border)] bg-[var(--panel)] py-1 shadow-2xl"
+            className="absolute min-w-[150px] rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-1 shadow-[var(--shadow-3)]"
             style={{ left: menu.x, top: menu.y }}
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="px-3 py-1 text-[11px] text-[var(--faint)]">× 只取消选中</div>
+            <div className="px-3 py-1 fs-1 text-[var(--faint)]">× 只取消选中</div>
             <button
-              className="w-full text-left px-3 py-1.5 text-[12px] text-[var(--danger-text)] hover:bg-[var(--panel-2)]"
+              className="menu-item menu-item-danger"
               onClick={() => {
                 const run = menu.onDelete
                 setMenu(null)

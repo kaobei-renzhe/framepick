@@ -38,7 +38,15 @@ for (const [name, v] of Object.entries(blocks)) {
     ['muted/chrome', v.muted, v.chrome, 4.5],
     ['chrome/canvas 层次', v.chrome, v.canvas, 1.05],
     ['card/canvas 不同色', v.card, v.canvas, 1.05],
-    ['border/panel 分界', v.border, v.panel, 1.15]
+    ['border/panel 分界', v.border, v.panel, 1.15],
+    ['faint/bg', v.faint, v.bg, 4.5],
+    ['faint/chrome', v.faint, v.chrome, 4.5],
+    ['muted/panel-2', v.muted, v['panel-2'], 4.5],
+    ['accent-emphasis/panel', v['accent-emphasis'], v.panel, 4.5],
+    ['accent-emphasis/bg', v['accent-emphasis'], v.bg, 4.5],
+    ['warn/panel', v.warn, v.panel, 4.5],
+    ['warn/bg', v.warn, v.bg, 4.5],
+    ['warn/warn-soft', v.warn, v['warn-soft'], 4.5]
   ]
   for (const [label, a, b, need] of checks) {
     if (!a || !b) continue

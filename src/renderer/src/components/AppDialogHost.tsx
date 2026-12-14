@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { CircleHelp, Info, TriangleAlert } from 'lucide-react'
 import type { AppDialogRequest } from '@shared/types'
+import { useModalFocus } from '../hooks/useModalFocus'
 
 const ICON_STYLE: Record<string, { Icon: typeof Info; color: string }> = {
-  question: { Icon: CircleHelp, color: 'var(--accent-2)' },
+  question: { Icon: CircleHelp, color: 'var(--accent-emphasis)' },
   warning: { Icon: TriangleAlert, color: 'var(--warn)' },
   error: { Icon: TriangleAlert, color: 'var(--danger)' },
-  info: { Icon: Info, color: 'var(--accent-2)' }
+  info: { Icon: Info, color: 'var(--accent-emphasis)' }
 }
 
 /**
@@ -17,14 +18,14 @@ export default function AppDialogHost() {
   const [queue, setQueue] = useState<AppDialogRequest[]>([])
   const [checked, setChecked] = useState(false)
   const confirmRef = useRef<HTMLButtonElement | null>(null)
+  const current = queue[0]
+  const modalRef = useModalFocus<HTMLDivElement>(Boolean(current))
 
   useEffect(() => {
     return window.api.onDialogRequest((request) => {
       setQueue((prev) => [...prev, request])
     })
   }, [])
-
-  const current = queue[0]
 
   const reply = (confirmed: boolean): void => {
     if (!current) return
@@ -71,15 +72,17 @@ export default function AppDialogHost() {
       aria-label={current.title}
     >
       <div
-        className="w-[420px] rounded-2xl border border-[var(--border)] bg-[var(--panel)] shadow-2xl overflow-hidden"
+        ref={modalRef}
+        tabIndex={-1}
+        className="w-[420px] rounded-2xl border border-[var(--border)] bg-[var(--panel)] shadow-[var(--shadow-3)] overflow-hidden outline-none"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start gap-3 px-4 pt-4 pb-3">
           <Icon size={18} color={color} className="mt-0.5 shrink-0" />
           <div className="min-w-0 flex-1">
-            <div className="text-[15px] font-bold leading-5 text-[var(--text)]">{current.title}</div>
+            <div className="fs-4 font-bold leading-5 text-[var(--text)]">{current.title}</div>
             {current.detail && (
-              <div className="mt-1.5 text-[12px] leading-5 text-[var(--muted)]">{current.detail}</div>
+              <div className="mt-1.5 fs-2 leading-5 text-[var(--muted)]">{current.detail}</div>
             )}
             {current.checkboxLabel && (
               <label className="mt-3 flex items-start gap-2 cursor-pointer select-none">
@@ -89,7 +92,7 @@ export default function AppDialogHost() {
                   checked={checked}
                   onChange={(event) => setChecked(event.target.checked)}
                 />
-                <span className="text-[12px] leading-4 text-[var(--muted)]">{current.checkboxLabel}</span>
+                <span className="fs-2 leading-4 text-[var(--muted)]">{current.checkboxLabel}</span>
               </label>
             )}
           </div>

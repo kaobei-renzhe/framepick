@@ -45,7 +45,7 @@ export default function TitleBar({ libraryName, onMenuAction, onSwitch }: Props)
     return (
       <>
         <div className="fixed inset-0 z-40" onClick={() => setOpen(null)} />
-        <div className="absolute left-0 top-[34px] z-50 w-[230px] rounded-xl border border-[var(--border)] bg-[var(--panel)] p-1 shadow-2xl" role="menu">
+        <div className="absolute left-0 top-[34px] z-50 w-[230px] rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-1 shadow-[var(--shadow-3)]" role="menu">
           {data.items.map((entry, index) =>
             entry === '---' ? (
               <div key={`sep-${index}`} className="my-1 h-px bg-[var(--border)]" />
@@ -53,12 +53,12 @@ export default function TitleBar({ libraryName, onMenuAction, onSwitch }: Props)
               <button
                 key={entry.id}
                 role="menuitem"
-                className="flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-[12px] text-[var(--text)] hover:bg-[var(--panel-2)]"
+                className="menu-item"
                 onClick={() => run(entry.id)}
               >
                 <span>{entry.label}</span>
                 {entry.accelerator && (
-                  <span className="ml-auto text-[11px] tabular-nums text-[var(--faint)]">
+                  <span className="ml-auto fs-1 tabular-nums text-[var(--faint)]">
                     {entry.accelerator.replace('CmdOrCtrl', isMac ? '⌘' : 'Ctrl')}
                   </span>
                 )}
@@ -81,12 +81,12 @@ export default function TitleBar({ libraryName, onMenuAction, onSwitch }: Props)
       {isMac && <div className="w-[78px] shrink-0" />}
 
       <div className="flex items-center gap-2 pl-4" style={noDrag}>
-        <span className="text-[13.5px] font-bold tracking-[0.06em] text-[var(--text)]">存照</span>
+        <span className="fs-3 font-bold tracking-[0.06em] text-[var(--text)]">存照</span>
         {isMac && (
           <>
             <span className="h-3 w-px bg-[var(--border)]" />
             <button
-              className="max-w-[260px] truncate text-[12px] text-[var(--faint)] hover:text-[var(--text)]"
+              className="max-w-[260px] truncate fs-2 text-[var(--faint)] hover:text-[var(--text)]"
               onClick={onSwitch}
               title="切换图库"
             >
@@ -101,7 +101,7 @@ export default function TitleBar({ libraryName, onMenuAction, onSwitch }: Props)
           {MENU_SECTIONS.map((entry) => (
             <div key={entry.id} className="relative">
               <button
-                className={`h-7 rounded-lg px-2.5 text-[13.5px] ${
+                className={`h-7 rounded-lg px-2.5 fs-3 ${
                   open === entry.id
                     ? 'bg-[var(--panel-2)] text-[var(--text)]'
                     : 'text-[var(--muted)] hover:bg-[var(--panel-2)] hover:text-[var(--text)]'

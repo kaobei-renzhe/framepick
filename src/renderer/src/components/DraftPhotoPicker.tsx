@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { DragEvent as ReactDragEvent } from 'react'
-import { GripVertical, ImagePlus, Loader2, Plus, Search, X } from 'lucide-react'
+import { GripVertical, ImagePlus, Loader2, Plus, X } from 'lucide-react'
 import type { Item, PickSessionItem, PickSessionSummary } from '@shared/types'
 import { thumbUrl } from '../lib/format'
+import { useModalFocus } from '../hooks/useModalFocus'
+import SearchInput from './SearchInput'
+import { explainError } from '../lib/errorHint'
 
 interface DraftPhotoPickerProps {
   session: PickSessionSummary
@@ -18,12 +21,6 @@ function pad3(value: number): string {
   return String(value).padStart(3, '0')
 }
 
-function cleanError(error: unknown): string {
-  return String((error as Error)?.message ?? error).replace(
-    /^Error invoking remote method '[^']+': (Error: )?/,
-    ''
-  )
-}
 
 /**
  * 草稿照片集编辑：上半部分是这一单已有的照片（可移除），
@@ -35,6 +32,7 @@ export default function DraftPhotoPicker({
   onClose,
   onSaved
 }: DraftPhotoPickerProps) {
+  const modalRef = useModalFocus<HTMLDivElement>()
   const [picked, setPicked] = useState<Map<number, string>>(
     () => new Map(currentItems.map((item) => [item.itemId, item.name]))
   )
@@ -63,7 +61,7 @@ export default function DraftPhotoPicker({
           .catch((err) => {
             if (cancelled) return
             setCandidates([])
-            setError(cleanError(err))
+            setError(explainError(err))
           })
           .finally(() => {
             if (!cancelled) setLoading(false)
@@ -179,7 +177,7 @@ export default function DraftPhotoPicker({
       onSaved(updated)
       onClose()
     } catch (err) {
-      setError(cleanError(err))
+      setError(explainError(err))
     } finally {
       setSaving(false)
     }
@@ -191,42 +189,48 @@ export default function DraftPhotoPicker({
       onClick={saving ? undefined : onClose}
     >
       <div
-        className="flex h-[700px] max-h-[90vh] w-[980px] max-w-[94vw] flex-col rounded-2xl border border-[var(--border)] bg-[var(--panel)] shadow-2xl"
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="draft-picker-title"
+        tabIndex={-1}
+        className="flex h-[700px] max-h-[90vh] w-[980px] max-w-[94vw] flex-col rounded-2xl border border-[var(--border)] bg-[var(--panel)] shadow-[var(--shadow-3)] outline-none"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex h-[46px] shrink-0 items-center gap-2 border-b border-[var(--border)] px-4">
-          <ImagePlus size={16} color="var(--accent-2)" />
-          <span className="text-[15px] font-bold">管理这单的照片</span>
-          <span className="text-[12px] text-[var(--faint)]">
+          <ImagePlus size={16} color="var(--accent-emphasis)" />
+          <span id="draft-picker-title" className="fs-4 font-bold">管理这单的照片</span>
+          <span className="fs-2 text-[var(--faint)]">
             {session.title} · 已选 {picked.size} 张
           </span>
           <button
-            className="btn btn-ghost ml-auto h-7 px-1.5"
+            className="btn btn-sm btn-ghost ml-auto px-1.5"
             onClick={onClose}
             disabled={saving}
             title="关闭（Esc）"
+            aria-label="关闭"
           >
             <X size={16} />
           </button>
         </div>
 
         {error && (
-          <div className="shrink-0 border-b border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-2 text-[12px] text-[var(--danger-text)]">
+          <div className="shrink-0 border-b border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-2 fs-2 text-[var(--danger-text)]">
             {error}
           </div>
         )}
 
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
           <section>
-            <div className="flex items-center gap-2 text-[12px] font-normal text-[var(--faint)]">
+            <div className="flex items-center gap-2 fs-2 font-normal text-[var(--faint)]">
               已在这单
               <span className="tabular-nums">{picked.size}</span>
-              <span className="ml-auto text-[11px] font-normal normal-case tracking-normal">
+              <span className="ml-auto fs-1 font-normal normal-case tracking-normal">
                 点右上角 × 移出；拖动缩略图调整顺序；保存后按这里的顺序重新编号
               </span>
             </div>
             {picked.size === 0 ? (
-              <div className="mt-2 rounded-2xl border border-dashed border-[var(--border)] px-3 py-6 text-center text-[12px] text-[var(--faint)]">
+              <div className="mt-2 rounded-2xl border border-dashed border-[var(--border)] px-3 py-6 text-center fs-2 text-[var(--faint)]">
                 这一单还没有照片，从下面挑几张
               </div>
             ) : (
@@ -259,7 +263,7 @@ export default function DraftPhotoPicker({
                           className="h-full w-full object-cover"
                           loading="lazy"
                         />
-                        <span className="absolute left-1 top-1 rounded-lg bg-black/55 px-1 py-0.5 text-[11px] tabular-nums text-white">
+                        <span className="absolute left-1 top-1 rounded-lg bg-black/55 px-1 py-0.5 fs-1 tabular-nums text-white">
                           {pad3(index + 1)}
                         </span>
                         <span className="absolute bottom-1 left-1 rounded-lg bg-black/55 p-0.5 text-white/80 opacity-0 transition group-hover:opacity-100">
@@ -273,7 +277,7 @@ export default function DraftPhotoPicker({
                           <X size={14} />
                         </button>
                       </div>
-                      <div className="truncate px-1.5 py-1 text-[11px] text-[var(--faint)]">
+                      <div className="truncate px-1.5 py-1 fs-1 text-[var(--faint)]">
                         {name}
                       </div>
                     </div>
@@ -283,7 +287,7 @@ export default function DraftPhotoPicker({
             )}
             {dragId !== null && (
               <div
-                className={`mt-2 rounded-2xl border border-dashed px-3 py-2 text-center text-[11px] transition ${
+                className={`mt-2 rounded-2xl border border-dashed px-3 py-2 text-center fs-1 transition ${
                   overEnd
                     ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
                     : 'border-[var(--border)] text-[var(--faint)]'
@@ -303,34 +307,27 @@ export default function DraftPhotoPicker({
 
           <section>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="text-[12px] font-normal text-[var(--faint)]">
+              <div className="fs-2 font-normal text-[var(--faint)]">
                 从图库添加
               </div>
-              <div className="relative ml-auto w-[260px]">
-                <Search
-                  size={14}
-                  className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--faint)]"
-                />
-                <input
-                  autoFocus
-                  className="input w-full"
-                  style={{ paddingLeft: 30 }}
-                  placeholder="搜索文件名、标签、备注…"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                />
-              </div>
+              <SearchInput
+                className="ml-auto w-[260px]"
+                autoFocus
+                placeholder="搜索文件名、标签、备注…"
+                value={query}
+                onChange={setQuery}
+              />
             </div>
-            <div className="mt-1 text-[11px] text-[var(--faint)]">
+            <div className="mt-1 fs-1 text-[var(--faint)]">
               默认显示最近 {PAGE} 张；图库很大时用搜索找。
             </div>
 
             {loading && !candidates ? (
-              <div className="mt-3 flex items-center gap-2 py-6 text-[12px] text-[var(--muted)]">
+              <div className="mt-3 flex items-center gap-2 py-6 fs-2 text-[var(--muted)]">
                 <Loader2 size={14} className="animate-spin" /> 读取图库…
               </div>
             ) : visibleCandidates.length === 0 ? (
-              <div className="mt-3 rounded-2xl border border-dashed border-[var(--border)] px-3 py-6 text-center text-[12px] text-[var(--faint)]">
+              <div className="mt-3 rounded-2xl border border-dashed border-[var(--border)] px-3 py-6 text-center fs-2 text-[var(--faint)]">
                 {query.trim() ? '没有更多匹配的照片' : '图库里暂时没有可添加的照片'}
               </div>
             ) : (
@@ -353,7 +350,7 @@ export default function DraftPhotoPicker({
                         <Plus size={18} className="text-white" />
                       </span>
                     </div>
-                    <div className="truncate px-1.5 py-1 text-[11px] text-[var(--faint)]">
+                    <div className="truncate px-1.5 py-1 fs-1 text-[var(--faint)]">
                       {item.name}
                     </div>
                   </button>
@@ -364,15 +361,15 @@ export default function DraftPhotoPicker({
         </div>
 
         <div className="flex shrink-0 items-center gap-2 border-t border-[var(--border)] px-4 py-2.5">
-          <span className="text-[11px] text-[var(--faint)]">
+          <span className="fs-1 text-[var(--faint)]">
             只改这一单的照片，不动图库；已发出的单不能改。
           </span>
           <div className="ml-auto flex items-center gap-1.5">
-            <button className="btn btn-ghost h-7 px-2.5 text-[12px]" onClick={onClose} disabled={saving}>
+            <button className="btn btn-sm btn-ghost px-2.5" onClick={onClose} disabled={saving}>
               取消
             </button>
             <button
-              className="btn btn-primary h-7 px-2.5 text-[12px]"
+              className="btn btn-sm btn-primary px-2.5"
               disabled={saving || picked.size === 0}
               onClick={() => void save()}
             >

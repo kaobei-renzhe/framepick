@@ -37,7 +37,7 @@ interface LightboxProps {
   onContextMenu: (id: number, x: number, y: number) => void
   aiReady: boolean
   canAsk: boolean
-  /** AI 处理范围：超出范围的单张不显示 AI 操作 */
+  /** AI 作用的照片：超出范围的单张不显示 AI 操作 */
   aiScope: AiScope | null
 }
 
@@ -54,7 +54,7 @@ const PEEK_BAND = 68
 const PEEK_HOLD_MS = 3000
 /** ⋯ 二级面板里的低频按钮 */
 const MORE_BTN =
-  'rounded-lg bg-white/8 px-2 py-1 text-[12px] text-[var(--lb-text)] hover:bg-white/16'
+  'rounded-lg bg-white/8 px-2 py-1 fs-2 text-[var(--lb-text)] hover:bg-white/16'
 
 export default function Lightbox({
   items,
@@ -85,7 +85,7 @@ export default function Lightbox({
       for (const image of loaders) image.src = ''
     }
   }, [items, index])
-  // 超出 AI 处理范围时，研读里的 AI 入口一并隐藏
+  // 超出 AI 作用的照片时，研读里的 AI 入口一并隐藏
   const scopeBlocked = Boolean(item && aiScope && !inAiScope(item, aiScope))
   const scopeHint = scopeBlocked && item && aiScope ? outOfScopeText(item, aiScope) : ''
   const stageRef = useRef<HTMLDivElement>(null)
@@ -123,17 +123,16 @@ export default function Lightbox({
   const [moreOpen, setMoreOpen] = useState(false)
   /** 全屏状态：Esc 先退全屏再关灯箱 */
   const [fullscreen, setFullscreen] = useState(false)
-  /** 沉浸（工具按需浮出）默认开启；按 ` 关掉 = 锁定工具常显 */
+  /** 沉浸（工具按需浮出）默认开启；按 Tab 关掉 = 锁定工具常显 */
   const [immersive, setImmersive] = useState(true)
-  const [peekY, setPeekY] = useState<number | null>(null)
+  /** 指针是否在四边 68px 唤回带内（上下左右都算） */
+  const [peekBand, setPeekBand] = useState(false)
   const lastUserInputRef = useRef(Date.now())
   const shellRef = useRef<HTMLDivElement>(null)
   /** 焦点落在任一控件上：整条淡入并冻结自动隐藏 */
   const [focusWithin, setFocusWithin] = useState(false)
   /** 只有本灯箱自己进的全屏才负责退出，别动用户原本就有的全屏 */
   const ownFullscreenRef = useRef(false)
-  const peekBand =
-    peekY !== null && (peekY < PEEK_BAND || peekY > window.innerHeight - PEEK_BAND)
   const chromeVisible = isChromeVisible({
     immersive,
     peekBand,
@@ -224,12 +223,13 @@ export default function Lightbox({
   }, [])
 
   /**
-   * 沉浸态：指针进入上下 68px 唤回带才浮出工具，离开后留 3 秒再退回去。
-   * 不在任意 pointermove 上唤出 —— 单张凝视时手一抖工具条反复弹隐比常显更烦。
+   * 沉浸态按需浮出：指针进入**四边** 68px 唤回带（上下左右）才浮出工具，
+   * 离开后留 3 秒再退回去。不在任意 pointermove 上唤出——手一抖工具条反复弹隐比常显更烦。
+   * 四边缺一不可：左右箭头在屏幕中间高度，只判上下的话永远够不着（2026-12-14 修）。
    */
   useEffect(() => {
     if (!immersive) {
-      setPeekY(null)
+      setPeekBand(false)
       return
     }
     let hideTimer: number | null = null
@@ -238,18 +238,21 @@ export default function Lightbox({
       window.clearTimeout(hideTimer)
       hideTimer = null
     }
+    const inBand = (x: number, y: number): boolean =>
+      x < PEEK_BAND ||
+      x > window.innerWidth - PEEK_BAND ||
+      y < PEEK_BAND ||
+      y > window.innerHeight - PEEK_BAND
     const onMove = (event: PointerEvent): void => {
-      const inBand =
-        event.clientY < PEEK_BAND || event.clientY > window.innerHeight - PEEK_BAND
-      if (inBand) {
+      if (inBand(event.clientX, event.clientY)) {
         clearHide()
-        setPeekY(event.clientY)
+        setPeekBand(true)
         return
       }
       if (hideTimer !== null) return
       hideTimer = window.setTimeout(() => {
         hideTimer = null
-        setPeekY(null)
+        setPeekBand(false)
       }, PEEK_HOLD_MS)
     }
     window.addEventListener('pointermove', onMove, { passive: true })
@@ -484,7 +487,7 @@ export default function Lightbox({
       }
       if (typing) return
 
-      if (e.key === '`') {
+      if (e.key === 'Tab') {
         e.preventDefault()
         setImmersive((value) => !value)
         return
@@ -691,6 +694,8 @@ export default function Lightbox({
     setDragging(false)
   }
 
+  if (!item) return null
+
   return (
     <div
       ref={shellRef}
@@ -710,11 +715,11 @@ export default function Lightbox({
       {/* 顶部只留文件名 + 计数：无底、无框、无 blur */}
       <div
         data-lb-chrome
-        className={`pointer-events-none absolute left-1/2 top-3 z-20 flex -translate-x-1/2 items-center gap-3 text-[13.5px] ${infoOpacity} ${chromeMotion}`}
+        className={`pointer-events-none absolute left-1/2 top-3 z-20 flex -translate-x-1/2 items-center gap-3 fs-3 ${infoOpacity} ${chromeMotion}`}
         style={{ width: 620, maxWidth: '62%', left: inspectorOpen ? 'calc(50% - 160px)' : '50%' }}
       >
-        <span className="truncate text-[15px] font-bold text-[var(--lb-text)]">{item.name}</span>
-        <span className="min-w-[62px] shrink-0 text-[12px] tabular-nums text-[var(--lb-faint)]">
+        <span className="truncate fs-4 font-bold text-[var(--lb-text)]">{item.name}</span>
+        <span className="min-w-[62px] shrink-0 fs-2 tabular-nums text-[var(--lb-faint)]">
           {index + 1} / {items.length}
         </span>
       </div>
@@ -831,7 +836,7 @@ export default function Lightbox({
 
         {(drawing || hint) && (
           // 提示条抬到工具条上方，别和居中后的底部浮字条叠在一起
-          <div className="pointer-events-none absolute bottom-16 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1.5 text-[12px] text-white/85">
+          <div className="pointer-events-none absolute bottom-16 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1.5 fs-2 text-white/85">
             {/* 提示优先：框太小时框选模式还开着，别把提示盖掉 */}
             {hint || '在画面上拖拽，框出一块区域'}
           </div>
@@ -872,7 +877,7 @@ export default function Lightbox({
       {hasExif && (
         <div
           data-lb-chrome
-          className={`pointer-events-none absolute bottom-3 left-5 z-20 flex items-center gap-3 text-[12px] tabular-nums text-[var(--lb-faint)] ${infoOpacity} ${chromeMotion}`}
+          className={`pointer-events-none absolute bottom-3 left-5 z-20 flex items-center gap-3 fs-2 tabular-nums text-[var(--lb-faint)] ${infoOpacity} ${chromeMotion}`}
         >
           {item.exif?.aperture && <span>{item.exif.aperture}</span>}
           {item.exif?.shutter && <span>{item.exif.shutter}</span>}
@@ -880,7 +885,7 @@ export default function Lightbox({
           {!inspectorOpen && (item.exif?.camera || item.exif?.lens) && (
             <>
               <span className="h-4 w-px bg-[var(--lb-rule)]" />
-              <span className="min-w-0 max-w-[240px] shrink-0 truncate text-[11px]">
+              <span className="min-w-0 max-w-[240px] shrink-0 truncate fs-1">
                 {[item.exif?.camera, item.exif?.lens].filter(Boolean).join(' · ')}
               </span>
             </>
@@ -891,7 +896,7 @@ export default function Lightbox({
       {/* 底部单行浮字条：− 百分比 + 适应 | 旋转 档案 | ⋯ ×，低频功能收进 ⋯ */}
       <div
         data-lb-chrome
-        className={`absolute bottom-3 z-20 flex -translate-x-1/2 items-center gap-2 text-[12px] text-[var(--lb-faint)] ${ctrlOpacity} ${chromePointer} ${chromeMotion} hover:opacity-100`}
+        className={`absolute bottom-3 z-20 flex -translate-x-1/2 items-center gap-2 fs-2 text-[var(--lb-faint)] ${ctrlOpacity} ${chromePointer} ${chromeMotion}`}
         style={{ left: inspectorOpen ? 'calc(50% - 160px)' : '50%' }}
       >
         <button
@@ -937,7 +942,7 @@ export default function Lightbox({
           <RotateCw size={16} strokeWidth={1.75} />
         </button>
         <button
-          className={`h-7 rounded-full px-2 text-[12px] ${
+          className={`h-7 rounded-full px-2 fs-2 ${
             inspectorOpen
               ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
               : 'text-[var(--lb-faint)] hover:bg-[var(--lb-hover)] hover:text-[var(--lb-text)]'
@@ -970,7 +975,7 @@ export default function Lightbox({
             <MoreHorizontal size={16} strokeWidth={1.75} />
           </button>
           {moreOpen && (
-            <div className="absolute bottom-full left-1/2 z-30 mb-3 w-[248px] -translate-x-1/2 rounded-xl border border-[var(--lb-rule)] bg-[var(--lb-chrome)] p-3 text-[12px] backdrop-blur-[18px]">
+            <div className="absolute bottom-full left-1/2 z-30 mb-3 w-[248px] -translate-x-1/2 rounded-xl border border-[var(--lb-rule)] bg-[var(--lb-chrome)] p-3 fs-2 backdrop-blur-[18px]">
               <div className="mb-2 flex flex-wrap gap-1">
                 <button className={MORE_BTN} onClick={() => void toggleFullscreen()}>
                   {fullscreen ? '退出全屏' : '全屏'}
@@ -1070,7 +1075,7 @@ function RegionLayer({
         <div
           key={note.id}
           data-region-id={note.id}
-          className="absolute rounded-[3px] border"
+          className="absolute rounded-[var(--r-1)] border"
           onClick={() => onFocus(rootId)}
           onPointerDown={(event) => event.stopPropagation()}
           title="看这条研读笔记"
@@ -1088,7 +1093,7 @@ function RegionLayer({
       {selection && (
         <div
           data-region-draft="selection"
-          className="absolute rounded-[3px] border border-dashed"
+          className="absolute rounded-[var(--r-1)] border border-dashed"
           style={{
             ...place(selection),
             borderColor: '#F2F5F8',
@@ -1100,7 +1105,7 @@ function RegionLayer({
       {draft && (
         <div
           data-region-draft="drawing"
-          className="absolute rounded-[3px] border border-dashed border-[#F2F5F8] bg-black/15"
+          className="absolute rounded-[var(--r-1)] border border-dashed border-[#F2F5F8] bg-black/15"
           style={{ ...place(draft), boxShadow: '0 0 0 1px rgba(0,0,0,.45)' }}
         />
       )}

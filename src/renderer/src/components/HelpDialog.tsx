@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { BookOpen, Keyboard, X } from 'lucide-react'
 import { modLabel } from '../lib/platform'
+import { useModalFocus } from '../hooks/useModalFocus'
 
 interface HelpDialogProps {
   onClose: () => void
@@ -14,6 +15,12 @@ const SHORTCUTS: Array<[string, string]> = [
   ['0–5', '打星'],
   ['P / X / U', '留用 / 淘汰 / 清除旗标'],
   [`${modLabel} + A`, '全选当前已加载的照片'],
+  [`${modLabel} + Z`, '撤销上一步'],
+  [`${modLabel} + 1 / 2 / 3`, '切换 图库 / 人像 / 交付'],
+  [`${modLabel} + F`, '搜索'],
+  [`${modLabel} + ,`, '打开设置'],
+  ['F5', '刷新'],
+  ['F11', '全屏'],
   ['Delete', '从图库移出（原图不动）'],
   ['Esc', '关闭大图 / 取消选择']
 ]
@@ -32,6 +39,7 @@ const FAQS: Array<[string, string]> = [
 const DOC_URL = 'https://github.com/kaobei-renzhe/photocoffer'
 
 export default function HelpDialog({ onClose }: HelpDialogProps) {
+  const modalRef = useModalFocus<HTMLDivElement>()
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') onClose()
@@ -43,21 +51,26 @@ export default function HelpDialog({ onClose }: HelpDialogProps) {
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-[var(--overlay)] " onClick={onClose}>
       <div
-        className="w-[620px] max-h-[84vh] flex flex-col rounded-2xl border border-[var(--border)] bg-[var(--panel)] shadow-2xl"
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="help-title"
+        tabIndex={-1}
+        className="w-[620px] max-h-[84vh] flex flex-col rounded-2xl border border-[var(--border)] bg-[var(--panel)] shadow-[var(--shadow-3)] outline-none"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="h-[46px] shrink-0 px-4 flex items-center gap-2 border-b border-[var(--border)]">
-          <BookOpen size={16} color="var(--accent-2)" />
-          <span className="text-[15px] font-bold">使用说明</span>
-          <button className="btn btn-ghost h-7 px-1.5 ml-auto" onClick={onClose} title="关闭（Esc）">
+          <BookOpen size={16} color="var(--accent-emphasis)" />
+          <span id="help-title" className="fs-4 font-bold">使用说明</span>
+          <button type="button" className="btn btn-sm btn-ghost px-1.5 ml-auto" onClick={onClose} title="关闭（Esc）" aria-label="关闭">
             <X size={16} />
           </button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           <section>
-            <h3 className="text-[12px] font-medium text-[var(--text)]">三分钟上手</h3>
-            <ol className="mt-1.5 list-decimal space-y-1 pl-5 text-[12px] leading-5 text-[var(--muted)]">
+            <h3 className="fs-2 font-medium text-[var(--text)]">三分钟上手</h3>
+            <ol className="mt-1.5 list-decimal space-y-1 pl-5 fs-2 leading-5 text-[var(--muted)]">
               <li>新建图库：选一个文件夹，索引文件会放在里面（也可以在「设置 → 存储位置」改到别处）。</li>
               <li>导入照片：把文件夹拖进窗口，或点左下角「导入照片」。</li>
               <li>开始看：单击选中，双击或空格打开大图。</li>
@@ -65,10 +78,10 @@ export default function HelpDialog({ onClose }: HelpDialogProps) {
           </section>
 
           <section>
-            <h3 className="flex items-center gap-1.5 text-[12px] font-medium text-[var(--text)]">
+            <h3 className="flex items-center gap-1.5 fs-2 font-medium text-[var(--text)]">
               <Keyboard size={14} className="text-[var(--faint)]" /> 常用快捷键
             </h3>
-            <div className="mt-1.5 grid grid-cols-[110px_1fr] gap-x-3 gap-y-1 text-[12px] leading-5">
+            <div className="mt-1.5 grid grid-cols-[110px_1fr] gap-x-3 gap-y-1 fs-2 leading-5">
               {SHORTCUTS.map(([key, action]) => (
                 <div key={key} className="contents">
                   <span className="text-[var(--muted)]">{key}</span>
@@ -76,19 +89,19 @@ export default function HelpDialog({ onClose }: HelpDialogProps) {
                 </div>
               ))}
             </div>
-            <p className="mt-1.5 text-[11px] leading-4 text-[var(--faint)]">
-              大图里：滚轮或 + / − 缩放 · 0 适应窗口 · R / Shift + R 旋转 · N 开关档案 · F 开关框选。
+            <p className="mt-1.5 fs-1 leading-4 text-[var(--faint)]">
+              大图里：滚轮或 + / − 缩放 · 0 适应窗口 · R / Shift + R 旋转 · N 开关档案 · F 开关框选 · Tab 切换沉浸（隐藏 / 显示工具条）。
               macOS 上把 Ctrl 换成 Cmd。
             </p>
           </section>
 
           <section>
-            <h3 className="text-[12px] font-medium text-[var(--text)]">常见问题</h3>
+            <h3 className="fs-2 font-medium text-[var(--text)]">常见问题</h3>
             <div className="mt-1.5 space-y-2">
               {FAQS.map(([question, answer]) => (
                 <div key={question}>
-                  <div className="text-[12px] leading-5 text-[var(--text)]">{question}</div>
-                  <div className="text-[11px] leading-4 text-[var(--faint)]">{answer}</div>
+                  <div className="fs-2 leading-5 text-[var(--text)]">{question}</div>
+                  <div className="fs-1 leading-4 text-[var(--faint)]">{answer}</div>
                 </div>
               ))}
             </div>
@@ -97,12 +110,12 @@ export default function HelpDialog({ onClose }: HelpDialogProps) {
 
         <div className="shrink-0 px-4 py-2.5 border-t border-[var(--border)] flex items-center gap-2">
           <button
-            className="text-[11px] text-[var(--accent-text)] hover:underline"
+            className="fs-1 text-[var(--accent-text)] hover:underline"
             onClick={() => void window.api.openExternal(DOC_URL)}
           >
             在浏览器中打开完整文档 ↗
           </button>
-          <button className="btn btn-ghost ml-auto h-7 px-2 text-[12px]" onClick={onClose}>
+          <button className="btn btn-sm btn-ghost ml-auto px-2" onClick={onClose}>
             关闭
           </button>
         </div>

@@ -12,6 +12,8 @@ import {
   Zap
 } from 'lucide-react'
 import type { GearCategory, GearItem, GearSpec, GearSuggestion } from '@shared/types'
+import { useModalFocus } from '../hooks/useModalFocus'
+import SearchInput from './SearchInput'
 
 const CATEGORY_LABEL: Record<GearCategory, string> = {
   body: '机身',
@@ -94,6 +96,7 @@ export default function GearSearch({
   onManual,
   onClose
 }: GearSearchProps) {
+  const modalRef = useModalFocus<HTMLDivElement>()
   const [query, setQuery] = useState(current?.model ?? '')
   const [category, setCategory] = useState<GearCategory | 'all'>(
     mode === 'replace' ? current?.category ?? 'all' : defaultCategory
@@ -146,41 +149,40 @@ export default function GearSearch({
   return (
     <div className="fixed inset-0 z-[60] grid place-items-center bg-[var(--overlay)] " onClick={onClose}>
       <div
-        className="w-[660px] max-h-[80vh] flex flex-col rounded-2xl border border-[var(--border)] bg-[var(--panel)] shadow-2xl"
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="gear-search-title"
+        tabIndex={-1}
+        className="w-[660px] max-h-[80vh] flex flex-col rounded-2xl border border-[var(--border)] bg-[var(--panel)] shadow-[var(--shadow-3)] outline-none"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="h-[48px] shrink-0 px-4 flex items-center gap-2 border-b border-[var(--border)]">
-          <Search size={16} color="var(--accent-2)" />
-          <span className="text-[15px] font-bold">
+          <Search size={16} color="var(--accent-emphasis)" />
+          <span id="gear-search-title" className="fs-4 font-bold">
             {mode === 'replace' ? '更换型号' : '添加设备'}
           </span>
-          <span className="text-[12px] text-[var(--faint)] ml-1">搜索型号，参数自动带出</span>
-          <button className="btn btn-ghost h-7 px-1.5 ml-auto" onClick={onClose}>
+          <span className="fs-2 text-[var(--faint)] ml-1">搜索型号，参数自动带出</span>
+          <button type="button" aria-label="关闭" className="btn btn-sm btn-ghost px-1.5 ml-auto" onClick={onClose}>
             <X size={16} />
           </button>
         </div>
 
         <div className="p-3 border-b border-[var(--border)] space-y-2">
-          <div className="relative">
-            <Search
-              size={14}
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--faint)] pointer-events-none"
-            />
-            <input
-              ref={inputRef}
-              className="input w-full h-8 pl-8 text-[13.5px]"
-              placeholder="输入型号或品牌，比如 Zf、24-70、三脚架…"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && firstAvailable) onPick(firstAvailable)
-              }}
-            />
-          </div>
+          <SearchInput
+            inputRef={inputRef}
+            inputClassName="h-8 fs-3"
+            placeholder="输入型号或品牌，比如 Zf、24-70、三脚架…"
+            value={query}
+            onChange={setQuery}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && firstAvailable) onPick(firstAvailable)
+            }}
+          />
 
           <div className="flex flex-wrap gap-1.5">
             <button
-              className={`h-[24px] px-2 rounded-lg border text-[12px] ${
+              className={`h-[24px] px-2 rounded-lg border fs-2 ${
                 category === 'all'
                   ? 'border-[var(--accent-border)] text-[var(--accent-text)] bg-[var(--accent-soft)]'
                   : 'border-[var(--border)] text-[var(--muted)] bg-[var(--panel-2)]'
@@ -192,7 +194,7 @@ export default function GearSearch({
             {CATEGORY_ORDER.map((entry) => (
               <button
                 key={entry}
-                className={`h-[24px] px-2 rounded-lg border text-[12px] ${
+                className={`h-[24px] px-2 rounded-lg border fs-2 ${
                     category === entry
                     ? 'border-[var(--accent-border)] text-[var(--accent-text)] bg-[var(--accent-soft)]'
                     : 'border-[var(--border)] text-[var(--muted)] bg-[var(--panel-2)]'
@@ -208,8 +210,8 @@ export default function GearSearch({
         <div className="flex-1 overflow-y-auto p-2 min-h-[180px]">
           {results.length === 0 ? (
             <div className="py-10 text-center">
-              <div className="text-[13.5px] text-[var(--muted)]">没有匹配的设备</div>
-              <div className="text-[12px] text-[var(--faint)] mt-1">
+              <div className="fs-3 text-[var(--muted)]">没有匹配的设备</div>
+              <div className="fs-2 text-[var(--faint)] mt-1">
                 换个关键词，或用下面的「手动填写」直接建一条
               </div>
             </div>
@@ -227,23 +229,23 @@ export default function GearSearch({
                     onClick={() => onPick(spec)}
                     title={already ? '已经在装备里了' : '点击添加'}
                   >
-                    <Icon size={14} className="shrink-0 text-[var(--accent-2)]" />
+                    <Icon size={14} className="shrink-0 text-[var(--accent-emphasis)]" />
                     <div className="min-w-0 flex-1">
-                      <div className="text-[12px] text-[var(--text)] truncate">
+                      <div className="fs-2 text-[var(--text)] truncate">
                         {spec.brand} {spec.model}
                       </div>
-                      <div className="text-[11px] text-[var(--faint)] truncate">
+                      <div className="fs-1 text-[var(--faint)] truncate">
                         {CATEGORY_LABEL[spec.category]}
                         {summary(spec) ? ` · ${summary(spec)}` : ' · 参数可在手动模式补充'}
                       </div>
                     </div>
                     {spec.count > 0 && (
-                      <span className="shrink-0 text-[11px] px-1.5 py-[1px] rounded-lg bg-[var(--panel-3)] text-[var(--muted)] whitespace-nowrap">
+                      <span className="shrink-0 fs-1 px-1.5 py-[1px] rounded-lg bg-[var(--panel-3)] text-[var(--muted)] whitespace-nowrap">
                         已有 {spec.count} 张
                       </span>
                     )}
                     {already ? (
-                      <span className="shrink-0 text-[11px] text-[var(--faint)]">已添加</span>
+                      <span className="shrink-0 fs-1 text-[var(--faint)]">已添加</span>
                     ) : (
                       <Plus size={14} className="shrink-0 text-[var(--faint)]" />
                     )}
@@ -255,11 +257,11 @@ export default function GearSearch({
         </div>
 
         <div className="shrink-0 px-3 py-2 border-t border-[var(--border)] flex items-center gap-2">
-          <span className="text-[11px] text-[var(--faint)]">
+          <span className="fs-1 text-[var(--faint)]">
             {mode === 'replace' ? '选一个型号会覆盖参数，备注保留' : '回车可直接选第一条'}
           </span>
           <button
-            className="btn btn-ghost h-6 px-2 text-[12px] ml-auto"
+            className="btn btn-sm btn-ghost px-2 ml-auto"
             onClick={() => onManual(trimmed)}
           >
             手动填写{trimmed && mode === 'add' ? `「${trimmed}」` : ''}

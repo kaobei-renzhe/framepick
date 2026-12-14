@@ -96,21 +96,21 @@ export default function PortraitReview({ items, flags, onJudge, onUndo, onExit, 
   return (
     <div className="flex h-full flex-col bg-[var(--bg)]">
       <header className="flex h-12 shrink-0 items-center gap-2 border-b border-[var(--border)] bg-[var(--chrome)] px-3">
-        <button className="btn btn-ghost h-7 px-2 text-[12px]" onClick={onExit}>
+        <button className="btn btn-sm btn-ghost px-2" onClick={onExit}>
           <ArrowLeft size={14} strokeWidth={1.75} /> 退出队列
         </button>
-        <span className="text-[12px] text-[var(--muted)]">
+        <span className="fs-2 text-[var(--muted)]">
           待确认 <span className="tabular-nums">{queue.length ? index + 1 : 0}</span> /{' '}
           <span className="tabular-nums">{queue.length}</span>
         </span>
         <span className="ml-auto" />
         {last !== null && (
-          <button className="btn btn-ghost h-7 px-2 text-[12px]" onClick={() => void undo()} disabled={busy}>
+          <button className="btn btn-sm btn-ghost px-2" onClick={() => void undo()} disabled={busy}>
             <Undo2 size={14} strokeWidth={1.75} /> 撤回上一次
           </button>
         )}
         <button
-          className="btn btn-ghost h-7 px-2 text-[12px]"
+          className="btn btn-sm btn-ghost px-2"
           onClick={() => setHandled(new Set(queue.map((entry) => entry.id)))}
           disabled={!item}
         >
@@ -121,9 +121,9 @@ export default function PortraitReview({ items, flags, onJudge, onUndo, onExit, 
       <div className="grid min-h-0 flex-1 place-items-center p-4">
         {!item ? (
           <div className="text-center">
-            <div className="text-[15px] font-bold text-[var(--text)]">这批已经过完了</div>
-            <div className="mt-1 text-[12px] text-[var(--faint)]">没有待确认的照片了。</div>
-            <button className="btn btn-primary mt-4 h-10 px-4" onClick={onExit}>
+            <div className="fs-4 font-bold text-[var(--text)]">这批已经过完了</div>
+            <div className="mt-1 fs-2 text-[var(--faint)]">没有待确认的照片了。</div>
+            <button className="btn btn-lg btn-primary mt-4 px-4" onClick={onExit}>
               回人像工作台
             </button>
           </div>
@@ -142,28 +142,28 @@ export default function PortraitReview({ items, flags, onJudge, onUndo, onExit, 
                 draggable={false}
               />
             </button>
-            <div className="mt-2 flex items-center gap-2 text-[12px] text-[var(--muted)]">
+            <div className="mt-2 flex items-center gap-2 fs-2 text-[var(--muted)]">
               <span className="truncate">{item.name}</span>
               <span className="text-[var(--faint)]">·</span>
               <span>{reason}</span>
             </div>
             <div className="mt-4 flex items-center gap-2">
               <button
-                className="btn btn-primary h-10 flex-1 justify-center"
+                className="btn btn-lg btn-primary flex-1 justify-center"
                 onClick={() => void judge(1)}
                 disabled={busy}
               >
                 <Check size={16} strokeWidth={1.75} /> 是人像
               </button>
               <button
-                className="btn h-10 flex-1 justify-center"
+                className="btn btn-lg flex-1 justify-center"
                 onClick={() => void judge(0)}
                 disabled={busy}
               >
                 <X size={16} strokeWidth={1.75} /> 不是人像
               </button>
               <button
-                className="btn btn-ghost h-10 px-3"
+                className="btn btn-lg btn-ghost px-3"
                 onClick={() => advance(item.id)}
                 disabled={busy}
                 title="跳过这张"
@@ -172,7 +172,7 @@ export default function PortraitReview({ items, flags, onJudge, onUndo, onExit, 
                 <ArrowRight size={16} strokeWidth={1.75} />
               </button>
             </div>
-            <div className="mt-2 text-center text-[11px] text-[var(--faint)]">
+            <div className="mt-2 text-center fs-1 text-[var(--faint)]">
               Y 是人像 · N 不是人像 · 空格跳过 · Esc 退出
             </div>
           </div>

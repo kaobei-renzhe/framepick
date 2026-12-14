@@ -30,7 +30,7 @@ export default function AiDataNotice({ hint, className = '' }: AiDataNoticeProps
 
   return (
     <div
-      className={`rounded-xl border border-[var(--border)] bg-[var(--panel-2)] px-2.5 py-1.5 text-[11px] leading-4 ${className}`}
+      className={`rounded-xl border border-[var(--border)] bg-[var(--panel-2)] px-2.5 py-1.5 fs-1 leading-4 ${className}`}
     >
       <span
         className="mr-1.5 rounded border px-1 py-[1px] font-medium"

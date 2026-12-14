@@ -26,6 +26,8 @@ export interface ImportController {
   setImportOptions: Dispatch<SetStateAction<ImportOptions>>
   importRunning: boolean
   progress: ImportProgress | null
+  /** 进度卡来源：同步/恢复不提供暂停与取消 */
+  progressMode: 'import' | 'sync' | 'restore'
   /** 恢复备份等不走导入的流程也会用到进度条，结束后手动收起 */
   clearProgress: () => void
   importResult: ImportResult | null
@@ -33,6 +35,8 @@ export interface ImportController {
   pendingImport: PendingImport | null
   firstImportHint: number | null
   closeFirstImportHint: () => void
+  /** 仅收起提示，不写 localStorage（自动超时用） */
+  hideFirstImportHint: () => void
   startImport: (paths: string[], override?: ImportOptions) => Promise<void>
   importFiles: () => Promise<void>
   importFolder: () => Promise<void>
@@ -47,6 +51,7 @@ export function useImport({ library, notify, bump, setFilter }: ImportContext): 
   const [progress, setProgress] = useState<ImportProgress | null>(null)
   const [importOpen, setImportOpen] = useState(false)
   const [importRunning, setImportRunning] = useState(false)
+  const [progressMode, setProgressMode] = useState<'import' | 'sync' | 'restore'>('import')
   const [importResult, setImportResult] = useState<ImportResult | null>(null)
   const [pendingImport, setPendingImport] = useState<PendingImport | null>(null)
   const [importOptions, setImportOptions] = useState<ImportOptions>({
@@ -84,6 +89,10 @@ export function useImport({ library, notify, bump, setFilter }: ImportContext): 
     setFirstImportHint(null)
   }, [])
 
+  const hideFirstImportHint = useCallback((): void => {
+    setFirstImportHint(null)
+  }, [])
+
   const startImport = useCallback(
     async (paths: string[], override?: ImportOptions) => {
       if (!paths.length) return
@@ -93,6 +102,7 @@ export function useImport({ library, notify, bump, setFilter }: ImportContext): 
       setImportOpen(false)
       setImportResult(null)
       setProgress(null)
+      setProgressMode('import')
       setImportRunning(true)
       try {
         const result = await window.api.importPaths(paths, options)
@@ -144,6 +154,7 @@ export function useImport({ library, notify, bump, setFilter }: ImportContext): 
   /** 重试导入失败的记录：修好的会从「导入异常」里消失 */
   const retryFailedImports = useCallback(async (): Promise<void> => {
     // 上一轮导入的失败清单已经过时，先收起，避免修好后还挂着旧错误
+    setProgressMode('import')
     setImportResult(null)
     try {
       const result = await window.api.retryFailedImports()
@@ -172,6 +183,7 @@ export function useImport({ library, notify, bump, setFilter }: ImportContext): 
     setImportOpen(false)
     setImportResult(null)
     setProgress(null)
+    setProgressMode('sync')
     setImportRunning(true)
     try {
       const result = await window.api.syncLibrary()
@@ -205,12 +217,14 @@ export function useImport({ library, notify, bump, setFilter }: ImportContext): 
     setImportOptions,
     importRunning,
     progress,
+    progressMode,
     clearProgress,
     importResult,
     setImportResult,
     pendingImport,
     firstImportHint,
     closeFirstImportHint,
+    hideFirstImportHint,
     startImport,
     importFiles,
     importFolder,

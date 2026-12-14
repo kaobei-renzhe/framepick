@@ -1,7 +1,7 @@
 /**
  * 查看器 chrome 唯一可见性判定。
  * 用户正在交互（键盘聚焦 / 框选 / 档案面板 / 二级面板）时一律常显，绝不中途消失；
- * 其余情况：沉浸态只看指针是否在上下唤回带。
+ * 其余情况：沉浸态只看指针是否在上下左右四边唤回带。
  */
 export function isChromeVisible(input: {
   immersive: boolean

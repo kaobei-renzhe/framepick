@@ -214,13 +214,13 @@ function syncTags(
 export async function runAutoTag(
   onProgress: (progress: AutoTagProgress) => void
 ): Promise<AutoTagResult> {
-  if (running) throw new Error('自动分类正在执行')
-  if (isIndexing()) throw new Error('正在建立语义索引，等它跑完再分类')
+  if (running) throw new Error('自动归类正在执行')
+  if (isIndexing()) throw new Error('正在建立索引，等它跑完再归类')
   const model = activeModel()
   if (!resolveModelDir(model.id)) throw new Error(`${model.label} 模型还没下载，先在上面下载模型`)
 
   const status = autoTagStatus()
-  if (status.indexed === 0) throw new Error('还没有语义索引，先点「语义索引」建好再分类')
+  if (status.indexed === 0) throw new Error('还没有索引，先点「语义搜图」建好再归类')
 
   const settings = getAutoTagSettings()
   // 类目列表在函数开头读一次；内层逐张比对时不再查库

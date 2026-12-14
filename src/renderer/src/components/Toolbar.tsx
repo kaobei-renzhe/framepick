@@ -12,7 +12,6 @@ import {
   NotebookPen,
   RefreshCw,
   Save,
-  Search,
   SlidersHorizontal,
   Sparkles,
   Star,
@@ -23,6 +22,8 @@ import {
 import type { ClipStatus, FilterState, Folder, SemanticCapMode } from '@shared/types'
 import { FLAG_FILTER_NOT_PICKED, FLAG_FILTER_NOT_REJECTED } from '@shared/types'
 import { COLOR_OPTIONS } from '../lib/format'
+import SearchInput from './SearchInput'
+import { activeFilterCount, clearFilter, hasActiveFilter } from '@shared/filters'
 
 interface ToolbarProps {
   filter: FilterState
@@ -180,45 +181,10 @@ export default function Toolbar({
   }
 
   const patch = (next: Partial<FilterState>): void => onFilter({ ...filter, ...next })
-  const facetCount = Object.values(filter.facets ?? {}).reduce(
-    (sum, list) => sum + list.length,
-    0
-  )
-  const hasFilter =
-    Boolean(filter.query) ||
-    Boolean(filter.folderId) ||
-    Boolean(filter.dir) ||
-    Boolean(filter.errors) ||
-    (filter.tagIds?.length ?? 0) > 0 ||
-    facetCount > 0 ||
-    Boolean(filter.colorFamily) ||
-    Boolean(filter.orientation) ||
-    Boolean(filter.flag) ||
-    Boolean(filter.missing) ||
-    (filter.minRating ?? 0) > 0 ||
-    (filter.minAiScore ?? 0) > 0 ||
-    Boolean(filter.unscored) ||
-    Boolean(filter.pickAction) ||
-    (filter.onlyIds?.length ?? 0) > 0
+  const hasFilter = hasActiveFilter(filter)
 
   /** 折叠后用它提示还有几个条件在生效 */
-  const activeCount = [
-    filter.query,
-    filter.folderId,
-    filter.dir,
-    filter.errors,
-    filter.colorFamily,
-    filter.orientation,
-    filter.flag,
-    filter.missing,
-    (filter.minRating ?? 0) > 0,
-    (filter.minAiScore ?? 0) > 0,
-    filter.unscored,
-    filter.pickAction,
-    (filter.onlyIds?.length ?? 0) > 0,
-    (filter.tagIds?.length ?? 0) > 0,
-    facetCount > 0
-  ].filter(Boolean).length
+  const activeCount = activeFilterCount(filter)
 
   /** 当前选中的主色，用来在折叠按钮上点一个色点 */
   const activeColor = COLOR_OPTIONS.find((option) => option.value === filter.colorFamily)
@@ -231,45 +197,41 @@ export default function Toolbar({
 
   const pending = clipStatus ? Math.max(0, clipStatus.total - clipStatus.indexed) : 0
   const semanticTitle = semanticMode
-    ? `正在用画面语义搜索${clipStatus && pending > 0 ? `（已识图 ${clipStatus.indexed}/${clipStatus.total}）` : ''}，点此切回普通搜索`
+    ? `正在用画面语义搜索${clipStatus && pending > 0 ? `（已索引 ${clipStatus.indexed}/${clipStatus.total}）` : ''}，点此切回普通搜索`
     : '用自然语言描述画面来找图（本地模型，不上传）'
 
   return (
     <div className="relative z-20 shrink-0 bg-[var(--panel)] px-4 py-2">
       <div className="flex items-center gap-2">
-        <div className="relative flex-1 max-w-[420px]">
-          <Search
-            size={16} strokeWidth={1.75}
-            className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--faint)] pointer-events-none"
-          />
-          <input
-            className="input w-full"
-            data-search-input
-            style={{ paddingLeft: 32, paddingRight: 36 }}
-            placeholder={
-              semanticMode ? '描述画面，比如「海边的日落」…' : '搜索文件名、标签、备注…'
-            }
-            value={filter.query ?? ''}
-            onChange={(e) => patch({ query: e.target.value })}
-          />
-          <button
-            className={`absolute right-1 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-lg transition-colors ${
-              semanticMode
-                ? 'bg-[var(--accent-soft)] text-[var(--accent-2)]'
-                : 'text-[var(--faint)] hover:text-[var(--text)]'
-            }`}
-            onClick={onToggleSemantic}
-            title={semanticTitle}
-            aria-pressed={semanticMode}
-          >
-            <Sparkles size={16} strokeWidth={1.75} />
-          </button>
-        </div>
+        <SearchInput
+          className="flex-1 max-w-[420px]"
+          inputClassName="pr-9"
+          dataSearchInput
+          placeholder={
+            semanticMode ? '描述画面，比如「海边的日落」…' : '搜索文件名、标签、备注…'
+          }
+          value={filter.query ?? ''}
+          onChange={(value) => patch({ query: value })}
+          rightSlot={
+            <button
+              className={`absolute right-1 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-lg transition-colors ${
+                semanticMode
+                  ? 'bg-[var(--accent-soft)] text-[var(--accent-emphasis)]'
+                  : 'text-[var(--faint)] hover:text-[var(--text)]'
+              }`}
+              onClick={onToggleSemantic}
+              title={semanticTitle}
+              aria-pressed={semanticMode}
+            >
+              <Sparkles size={16} strokeWidth={1.75} />
+            </button>
+          }
+        />
 
         <span className="tb-sep" />
 
         <button
-          className={`btn h-8 px-2.5 shrink-0 ${
+          className={`btn px-2.5 shrink-0 ${
             filtersOpen || activeCount > 0
               ? 'border-transparent bg-[var(--accent-soft)] text-[var(--accent-text)]'
               : ''
@@ -282,7 +244,7 @@ export default function Toolbar({
         >
           <SlidersHorizontal size={16} strokeWidth={1.75} /> 筛选
           {activeCount > 0 && (
-            <span className="ml-1 grid h-[16px] min-w-[16px] place-items-center rounded-full bg-[var(--accent)] px-1 text-[11px] font-normal tabular-nums text-[var(--on-accent)]">
+            <span className="ml-1 grid h-[16px] min-w-[16px] place-items-center rounded-full bg-[var(--accent)] px-1 fs-1 font-normal tabular-nums text-[var(--on-accent)]">
               {activeCount}
             </span>
           )}
@@ -291,7 +253,7 @@ export default function Toolbar({
 
         {aiReady && aiVisionBlocked && (
           <span
-            className="rounded-lg border border-[var(--warn)]/40 px-2 py-[3px] text-[11px] leading-4 text-[var(--warn)]"
+            className="rounded-lg border border-[var(--warn)]/40 px-2 py-[3px] fs-1 leading-4 text-[var(--warn)]"
             title="当前模型看不了图。到设置 → 大模型里换一个视觉模型后，AI 入口会恢复。"
           >
             当前模型看不了图
@@ -299,7 +261,7 @@ export default function Toolbar({
         )}
 
         <select
-          className="input h-8 shrink-0 text-[13.5px]"
+          className="input h-8 shrink-0 fs-3"
           value={filter.sort ?? 'added'}
           onChange={(e) => patch({ sort: e.target.value as FilterState['sort'] })}
           title="排序方式"
@@ -316,8 +278,8 @@ export default function Toolbar({
 
         <div className="relative shrink-0">
           <button
-            className={`btn h-8 px-2.5 ${
-              viewOpen ? 'border-[var(--accent)] text-[var(--accent-2)]' : ''
+            className={`btn px-2.5 ${
+              viewOpen ? 'border-[var(--accent)] text-[var(--accent-emphasis)]' : ''
             }`}
             onClick={() => setViewOpen((open) => !open)}
             title="视图设置：缩略图大小与连拍展开"
@@ -328,8 +290,8 @@ export default function Toolbar({
           {viewOpen && (
             <>
               <div className="fixed inset-0 z-30" onClick={() => setViewOpen(false)} />
-              <div className="absolute right-0 top-9 z-40 w-[226px] rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-3 shadow-2xl">
-                <label className="block text-[11px] text-[var(--faint)]">缩略图大小</label>
+              <div className="absolute right-0 top-9 z-40 w-[226px] rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-3 shadow-[var(--shadow-3)]">
+                <label className="block fs-1 text-[var(--faint)]">缩略图大小</label>
                 <input
                   type="range"
                   min={150}
@@ -340,8 +302,8 @@ export default function Toolbar({
                   className="mt-1.5 w-full accent-[var(--accent)]"
                 />
                 <button
-                  className={`btn mt-3 h-7 w-full justify-center text-[12px] ${
-                    filter.expandBursts ? 'border-[var(--accent)] text-[var(--accent-2)]' : ''
+                  className={`btn btn-sm mt-3 w-full justify-center ${
+                    filter.expandBursts ? 'border-[var(--accent)] text-[var(--accent-emphasis)]' : ''
                   }`}
                   onClick={() => patch({ expandBursts: !filter.expandBursts })}
                   title="把连拍组拆开显示"
@@ -353,7 +315,7 @@ export default function Toolbar({
           )}
         </div>
 
-        <span className="ml-auto text-[12px] text-[var(--muted)] tabular-nums">
+        <span className="ml-auto fs-2 text-[var(--muted)] tabular-nums">
           {loading ? (
             <span className="inline-block h-3 w-10 animate-pulse rounded bg-[var(--panel-2)]" />
           ) : semanticSearch && semanticCap !== 'all' && semanticMatched > total ? (
@@ -365,7 +327,7 @@ export default function Toolbar({
       </div>
 
       {semanticSearch && (
-        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-2.5 py-1.5 text-[12px] text-[var(--muted)]">
+        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-2.5 py-1.5 fs-2 text-[var(--muted)]">
           <span className="text-[var(--faint)]">结果范围</span>
           {[
             { id: 'precise' as const, label: '精确', hint: '最像的 50 张' },
@@ -395,10 +357,10 @@ export default function Toolbar({
       )}
 
       {trashView && (
-        <div className="mt-2 flex items-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-2.5 py-1.5 text-[12px] text-[var(--muted)]">
+        <div className="mt-2 flex items-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-2.5 py-1.5 fs-2 text-[var(--muted)]">
           <Trash2 size={16} strokeWidth={1.75} className="shrink-0 text-[var(--faint)]" />
           回收站里的照片可以恢复；彻底删除只删记录和缩略图，原图不动。
-          <button className="btn h-6 px-2 text-[12px] ml-auto" onClick={onPurgeAllTrashed}>
+          <button className="btn btn-sm px-2 ml-auto" onClick={onPurgeAllTrashed}>
             清空回收站
           </button>
         </div>
@@ -487,7 +449,7 @@ export default function Toolbar({
 
         {filter.missing && (
           <button
-            className="btn h-7 px-2 text-[12px]"
+            className="btn btn-sm px-2"
             onClick={onClearMissing}
             title="把文件已丢失的索引记录移出图库；磁盘上的原图不受影响，可撤销"
           >
@@ -497,7 +459,7 @@ export default function Toolbar({
 
         {aiReady && canSmartFilter && (
           <button
-            className={`btn h-7 px-2 text-[12px] ${
+            className={`btn btn-sm px-2 ${
               aiRule ? 'border-transparent bg-[var(--accent-soft)] text-[var(--accent-text)]' : ''
             }`}
             onClick={onOpenSmartFilter}
@@ -514,7 +476,7 @@ export default function Toolbar({
         >
           <button
             type="button"
-            className={`inline-flex h-7 items-center gap-1 rounded-lg pl-2 text-[12px] ${
+            className={`inline-flex h-7 items-center gap-1 rounded-lg pl-2 fs-2 ${
               filter.colorFamily
                 ? 'pr-0.5 text-[var(--accent-text)]'
                 : 'pr-2 text-[var(--text)] hover:bg-[var(--panel-3)]'
@@ -551,7 +513,7 @@ export default function Toolbar({
 
         {filter.dir && (
           <button
-            className="btn h-7 px-2 text-[12px] max-w-[260px] border-transparent bg-[var(--accent-soft)] text-[var(--accent-text)]"
+            className="btn btn-sm px-2 max-w-[260px] border-transparent bg-[var(--accent-soft)] text-[var(--accent-text)]"
             onClick={() => patch({ dir: null })}
             title={filter.dir}
           >
@@ -563,7 +525,7 @@ export default function Toolbar({
 
         {aiRule && (
           <button
-            className="btn h-7 px-2 text-[12px] max-w-[260px] border-transparent bg-[var(--accent-soft)] text-[var(--accent-text)]"
+            className="btn btn-sm px-2 max-w-[260px] border-transparent bg-[var(--accent-soft)] text-[var(--accent-text)]"
             onClick={onClearAi}
             title={`AI 筛选：${aiRule}（点击取消）`}
           >
@@ -577,7 +539,7 @@ export default function Toolbar({
           <>
             {total > 0 && (
               <button
-                className="btn h-7 px-2 text-[12px]"
+                className="btn btn-sm px-2"
                 onClick={onRetryErrors}
                 title="重新读取这批文件，修好的会自动回到图库"
               >
@@ -585,7 +547,7 @@ export default function Toolbar({
               </button>
             )}
             <button
-              className="btn h-7 px-2 text-[12px] border-[var(--danger-border)] text-[var(--danger-text)]"
+              className="btn btn-sm px-2 border-[var(--danger-border)] text-[var(--danger-text)]"
               onClick={() => patch({ errors: false })}
             >
               导入异常
@@ -596,27 +558,10 @@ export default function Toolbar({
 
         {hasFilter && (
           <button
-            className="btn btn-ghost h-7 px-2 text-[12px]"
+            className="btn btn-sm btn-ghost px-2"
             onClick={() => {
               onClearAi()
-              onFilter({
-                sort: filter.sort,
-                query: '',
-                folderId: null,
-                dir: null,
-                tagIds: [],
-                facets: {},
-                colorFamily: null,
-                orientation: null,
-                minRating: 0,
-                minAiScore: 0,
-                unscored: false,
-                onlyIds: [],
-                flag: 0,
-                missing: false,
-                errors: false,
-                trashed: false
-              })
+              onFilter(clearFilter(filter))
             }}
           >
             <X size={16} strokeWidth={1.75} /> 清除筛选
@@ -628,7 +573,7 @@ export default function Toolbar({
             <>
               <input
                 autoFocus
-                className="input h-7 w-[150px] text-[12px]"
+                className="input h-7 w-[150px] fs-2"
                 placeholder="智能文件夹名称"
                 value={smartName}
                 onChange={(e) => setSmartName(e.target.value)}
@@ -640,13 +585,13 @@ export default function Toolbar({
                   }
                 }}
               />
-              <button className="btn h-7 px-2 text-[12px]" onClick={commitSmart}>
+              <button className="btn btn-sm px-2" onClick={commitSmart}>
                 保存
               </button>
             </>
           ) : (
             <button
-              className="btn btn-ghost h-7 px-2 text-[12px]"
+              className="btn btn-sm btn-ghost px-2"
               disabled={!hasFilter}
               onClick={() => setSaving(true)}
               title="把当前筛选条件保存成智能文件夹"
@@ -660,9 +605,9 @@ export default function Toolbar({
           {colorOpen && (
             <div className="mt-2 rounded-2xl border border-[var(--border)] bg-[var(--panel)] px-3 py-2">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] text-[var(--faint)]">按照片画面的主色筛图：</span>
+                <span className="fs-1 text-[var(--faint)]">按照片画面的主色筛图：</span>
                 <button
-                  className={`h-[24px] px-2 rounded-lg border text-[12px] transition-colors ${
+                  className={`h-[24px] px-2 rounded-lg border fs-2 transition-colors ${
                     filter.colorFamily
                       ? 'border-[var(--border)] bg-[var(--panel)] text-[var(--faint)]'
                       : 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
@@ -690,7 +635,7 @@ export default function Toolbar({
                   )
                 })}
               </div>
-              <div className="mt-1.5 text-[11px] leading-4 text-[var(--faint)]">
+              <div className="mt-1.5 fs-1 leading-4 text-[var(--faint)]">
                 主色是导入照片时从画面里提取的。点一个色块，只留下以这个色系为主的照片；再点同一个色块或「不限」就取消。这个条件也会一起存进智能文件夹。
               </div>
             </div>
@@ -703,18 +648,18 @@ export default function Toolbar({
           className="flex flex-wrap items-center gap-2 mt-2 rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-2.5 py-1.5"
           style={{ boxShadow: 'inset 2px 0 0 var(--accent)' }}
         >
-          <span className="text-[12px] text-[var(--accent-text)]">已选 {selectedIds.length} 张</span>
+          <span className="fs-2 text-[var(--accent-text)]">已选 {selectedIds.length} 张</span>
           {trashView ? (
             <div className="ml-auto flex items-center gap-1">
               <button
-                className="btn btn-ghost h-6 px-2 text-[12px]"
+                className="btn btn-sm btn-ghost px-2"
                 onClick={onRestoreSelected}
                 title="把选中的照片恢复到主图库"
               >
                 <RefreshCw size={16} strokeWidth={1.75} /> 恢复
               </button>
               <button
-                className="btn btn-ghost btn-danger h-6 px-2 text-[12px]"
+                className="btn btn-sm btn-ghost btn-danger px-2"
                 onClick={onPurgeSelected}
                 title="删除记录与缩略图缓存；磁盘上的原图不受影响，且无法撤销"
               >
@@ -728,7 +673,7 @@ export default function Toolbar({
                 {[1, 2, 3, 4, 5].map((n) => (
                   <button
                     key={n}
-                    className="w-[16px] text-[12px] text-[var(--muted)] hover:text-[var(--star)]"
+                    className="w-[16px] fs-2 text-[var(--muted)] hover:text-[var(--star)]"
                     onClick={() => onRateSelected(n)}
                   >
                     {n}
@@ -736,8 +681,8 @@ export default function Toolbar({
                 ))}
               </div>
               <button
-                className={`btn btn-ghost h-6 px-2 text-[12px] ${
-                  noteOpen ? 'border-[var(--accent)] text-[var(--accent-2)]' : ''
+                className={`btn btn-sm btn-ghost px-2 ${
+                  noteOpen ? 'border-[var(--accent)] text-[var(--accent-emphasis)]' : ''
                 }`}
                 onClick={() => setNoteOpen((open) => !open)}
                 title="给选中的照片批量写备注"
@@ -748,7 +693,7 @@ export default function Toolbar({
                 <div className="flex items-center gap-1 pl-2 border-l border-[var(--border)]">
                   <FolderPlus size={16} strokeWidth={1.75} className="text-[var(--muted)]" />
                   <select
-                    className="input h-6 text-[12px] bg-transparent border-0"
+                    className="input h-6 fs-2 bg-transparent border-0"
                     value=""
                     onChange={(e) => {
                       if (e.target.value) onAddToFolder(Number(e.target.value))
@@ -765,21 +710,21 @@ export default function Toolbar({
               )}
               <div className="flex items-center gap-1 pl-2 border-l border-[var(--border)]">
                 <button
-                  className="w-[20px] text-[12px] text-[var(--success)] hover:text-[var(--text)]"
+                  className="w-[20px] fs-2 text-[var(--success)] hover:text-[var(--text)]"
                   title="标为留用"
                   onClick={() => onFlagSelected(1)}
                 >
                   ✓
                 </button>
                 <button
-                  className="w-[20px] text-[12px] text-[var(--danger-text)] hover:text-[var(--text)]"
+                  className="w-[20px] fs-2 text-[var(--danger-text)] hover:text-[var(--text)]"
                   title="标为淘汰"
                   onClick={() => onFlagSelected(-1)}
                 >
                   ✕
                 </button>
                 <button
-                  className="w-[20px] text-[12px] text-[var(--muted)] hover:text-white"
+                  className="w-[20px] fs-2 text-[var(--muted)] hover:text-white"
                   title="清除旗标"
                   onClick={() => onFlagSelected(0)}
                 >
@@ -788,21 +733,21 @@ export default function Toolbar({
               </div>
               <div className="ml-auto flex items-center gap-1">
                 <button
-                  className="btn btn-ghost h-6 px-2 text-[12px]"
+                  className="btn btn-sm btn-ghost px-2"
                   onClick={onSaveDraft}
                   title="先存成「待交付」，之后在侧栏「选片交付」里生成浏览页"
                 >
                   <Archive size={16} strokeWidth={1.75} /> 存为待交付
                 </button>
                 <button
-                  className="btn btn-ghost h-6 px-2 text-[12px]"
+                  className="btn btn-sm btn-ghost px-2"
                   onClick={onExportPick}
                   title="把选中的照片生成一个能直接点开的浏览页"
                 >
                   <FileImage size={16} strokeWidth={1.75} /> 生成浏览页
                 </button>
                 <button
-                  className="btn btn-ghost h-6 px-2 text-[12px]"
+                  className="btn btn-sm btn-ghost px-2"
                   onClick={onExportFinals}
                   title="按尺寸/质量导出 JPEG，或原样复制原件到文件夹"
                 >
@@ -810,7 +755,7 @@ export default function Toolbar({
                 </button>
                 {aiReady && canScore && (
                   <button
-                    className="btn btn-ghost h-6 px-2 text-[12px]"
+                    className="btn btn-sm btn-ghost px-2"
                     disabled={aiScoring}
                     onClick={onScoreSelected}
                     title="用 AI 给选中的图评分（一次最多 12 张），结果会存进图库；本机模型不计额度"
@@ -820,17 +765,17 @@ export default function Toolbar({
                 )}
                 {aiReady && canAutoTag && onAutoTagSelected && (
                   <button
-                    className="btn btn-ghost h-6 px-2 text-[12px]"
+                    className="btn btn-sm btn-ghost px-2"
                     disabled={aiAutoTagging}
                     onClick={onAutoTagSelected}
-                    title="AI 自动分类（自定义模型，最多 12 张）。比本地零样本准；本机模型不计额度，外部服务会计入额度。"
+                    title="AI 分类（自定义模型，最多 12 张）。比本地零样本准；本机模型不计额度，外部服务会计入额度。"
                   >
                     <Tag size={16} strokeWidth={1.75} /> {aiAutoTagging ? '分类中…' : 'AI 分类'}
                   </button>
                 )}
                 {selectedIds.length >= 2 && (
                   <button
-                    className="btn btn-ghost h-6 px-2 text-[12px]"
+                    className="btn btn-sm btn-ghost px-2"
                     onClick={onStackSelected}
                     title="把选中的照片堆成一组"
                   >
@@ -838,7 +783,7 @@ export default function Toolbar({
                   </button>
                 )}
                 <button
-                  className="btn btn-ghost btn-danger h-6 px-2 text-[12px]"
+                  className="btn btn-sm btn-ghost btn-danger px-2"
                   onClick={onDeleteSelected}
                 >
                   <Trash2 size={16} strokeWidth={1.75} /> 移除
@@ -849,7 +794,7 @@ export default function Toolbar({
           {noteOpen && !trashView && (
             <div className="flex w-full items-center gap-2 border-t border-[var(--border)] pt-1.5">
               <input
-                className="input h-7 min-w-[160px] flex-1 text-[12px]"
+                className="input h-7 min-w-[160px] flex-1 fs-2"
                 placeholder={`写给这 ${selectedIds.length} 张的备注…`}
                 value={noteText}
                 onChange={(event) => setNoteText(event.target.value)}
@@ -875,7 +820,7 @@ export default function Toolbar({
                 ].map((entry) => (
                   <button
                     key={entry.label}
-                    className={`h-6 rounded-lg px-2 text-[12px] transition-colors ${
+                    className={`h-6 rounded-lg px-2 fs-2 transition-colors ${
                       noteAppend === entry.value
                         ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
                         : 'text-[var(--faint)] hover:text-[var(--text)]'
@@ -889,7 +834,7 @@ export default function Toolbar({
                 ))}
               </div>
               <button
-                className="btn h-7 shrink-0 px-2.5 text-[12px]"
+                className="btn btn-sm shrink-0 px-2.5"
                 disabled={!noteText.trim() || noteBusy}
                 onClick={() => void applyNote()}
               >
@@ -897,7 +842,7 @@ export default function Toolbar({
               </button>
             </div>
           )}
-          <button className="btn btn-ghost h-6 px-1.5" onClick={onClearSelection} title="取消选择">
+          <button className="btn btn-sm btn-ghost px-1.5" onClick={onClearSelection} title="取消选择">
             <X size={16} strokeWidth={1.75} />
           </button>
         </div>
@@ -942,7 +887,7 @@ function FilterSelect<T extends string | number>({
       >
         <button
           type="button"
-          className={`inline-flex h-7 items-center gap-1 rounded-lg pl-2 text-[12px] ${
+          className={`inline-flex h-7 items-center gap-1 rounded-lg pl-2 fs-2 ${
             active
               ? 'pr-0.5 text-[var(--accent-text)]'
               : 'pr-2 text-[var(--text)] hover:bg-[var(--panel-3)]'
@@ -980,7 +925,7 @@ function FilterSelect<T extends string | number>({
           <div className="fixed inset-0 z-30" onClick={() => onOpen(null)} />
           <div
             role="listbox"
-            className="absolute left-0 top-full z-40 mt-1 min-w-[176px] rounded-xl border border-[var(--border)] bg-[var(--panel)] p-1 shadow-2xl"
+            className="absolute left-0 top-full z-40 mt-1 min-w-[176px] rounded-xl border border-[var(--border)] bg-[var(--panel)] p-1 shadow-[var(--shadow-3)]"
           >
             {options.map((option) => {
               const selected = option.value === value
@@ -990,7 +935,7 @@ function FilterSelect<T extends string | number>({
                   type="button"
                   role="option"
                   aria-selected={selected}
-                  className={`flex h-7 w-full items-center rounded-lg px-2 text-left text-[12px] transition-colors ${
+                  className={`flex h-7 w-full items-center rounded-lg px-2 text-left fs-2 transition-colors ${
                     selected
                       ? 'bg-[var(--accent-soft)] font-semibold text-[var(--accent-text)]'
                       : 'text-[var(--text)] hover:bg-[var(--panel-2)]'

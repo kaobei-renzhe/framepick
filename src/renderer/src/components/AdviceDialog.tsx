@@ -6,6 +6,7 @@ import { thumbUrl } from '../lib/format'
 import { llmHint } from '../lib/llmHint'
 import { useAiQuotaHint } from '../hooks/useAiQuotaHint'
 import AiDataNotice from './AiDataNotice'
+import { useModalFocus } from '../hooks/useModalFocus'
 
 interface AdviceDialogProps {
   item: Item
@@ -32,6 +33,7 @@ function toPlainText(advice: PhotoAdvice): string {
 }
 
 export default function AdviceDialog({ item, onClose, onOpenSettings }: AdviceDialogProps) {
+  const modalRef = useModalFocus<HTMLDivElement>()
   const [phase, setPhase] = useState<Phase>('idle')
   const [advice, setAdvice] = useState<PhotoAdvice | null>(null)
   const [error, setError] = useState<{ code: LlmErrorCode; message: string } | null>(null)
@@ -73,16 +75,21 @@ export default function AdviceDialog({ item, onClose, onOpenSettings }: AdviceDi
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-[var(--overlay)] " onClick={onClose}>
       <div
-        className="w-[520px] max-h-[82vh] flex flex-col rounded-2xl border border-[var(--border)] bg-[var(--panel)] shadow-2xl"
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="advice-title"
+        tabIndex={-1}
+        className="w-[520px] max-h-[82vh] flex flex-col rounded-2xl border border-[var(--border)] bg-[var(--panel)] shadow-[var(--shadow-3)] outline-none"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="h-[46px] shrink-0 px-4 flex items-center gap-2 border-b border-[var(--border)]">
-          <Sparkles size={16} color="var(--accent-2)" />
-          <span className="text-[15px] font-bold">后期建议</span>
-          <span className="truncate text-[12px] text-[var(--faint)]" title={item.name}>
+          <Sparkles size={16} color="var(--accent-emphasis)" />
+          <span id="advice-title" className="fs-4 font-bold">后期建议</span>
+          <span className="truncate fs-2 text-[var(--faint)]" title={item.name}>
             {item.name}
           </span>
-          <button className="btn btn-ghost h-7 px-1.5 ml-auto" onClick={onClose} title="关闭（Esc）">
+          <button className="btn btn-sm btn-ghost px-1.5 ml-auto" onClick={onClose} title="关闭（Esc）" aria-label="关闭">
             <X size={16} />
           </button>
         </div>
@@ -92,7 +99,7 @@ export default function AdviceDialog({ item, onClose, onOpenSettings }: AdviceDi
             <div className="w-[64px] h-[64px] shrink-0 rounded-2xl overflow-hidden border border-[var(--border)]">
               <img src={thumbUrl(item.id)} alt={item.name} className="w-full h-full object-cover" />
             </div>
-            <div className="min-w-0 text-[12px] leading-5 text-[var(--faint)]">
+            <div className="min-w-0 fs-2 leading-5 text-[var(--faint)]">
               <div>
                 {item.width} × {item.height}
                 {item.ext ? ` · ${item.ext.replace('.', '').toUpperCase()}` : ''}
@@ -112,13 +119,13 @@ export default function AdviceDialog({ item, onClose, onOpenSettings }: AdviceDi
           <AiDataNotice hint={quotaHint} className="mt-3" />
 
           {phase === 'idle' && (
-            <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-3 text-[12px] leading-5 text-[var(--muted)]">
+            <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-3 fs-2 leading-5 text-[var(--muted)]">
               点了下面的「生成建议」才会调用模型，不点不会产生费用。
             </div>
           )}
 
           {phase === 'loading' && (
-            <div className="mt-5 flex items-center gap-2 text-[12px] text-[var(--muted)]">
+            <div className="mt-5 flex items-center gap-2 fs-2 text-[var(--muted)]">
               <Loader2 size={14} className="animate-spin" />
               正在看这张照片，整理修图方向…
             </div>
@@ -126,11 +133,11 @@ export default function AdviceDialog({ item, onClose, onOpenSettings }: AdviceDi
 
           {phase === 'error' && error && (
             <div className="mt-4 rounded-2xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-3 py-2.5">
-              <div className="flex items-start gap-1.5 text-[12px] leading-5 text-[var(--danger-text)]">
+              <div className="flex items-start gap-1.5 fs-2 leading-5 text-[var(--danger-text)]">
                 <AlertTriangle size={14} className="mt-0.5 shrink-0" />
                 <span>{llmHint(error.code, error.message)}</span>
               </div>
-              <div className="mt-1 text-[11px] leading-4 text-[var(--danger-text)] opacity-70">
+              <div className="mt-1 fs-1 leading-4 text-[var(--danger-text)] opacity-70">
                 {error.message}
               </div>
             </div>
@@ -139,20 +146,20 @@ export default function AdviceDialog({ item, onClose, onOpenSettings }: AdviceDi
           {phase === 'done' && advice && (
             <div className="mt-4 space-y-3">
               {advice.summary && (
-                <div className="rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-2.5 text-[12px] leading-5 text-[var(--accent-text)]">
+                <div className="rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-2.5 fs-2 leading-5 text-[var(--accent-text)]">
                   {advice.summary}
                 </div>
               )}
 
               {advice.directions.length > 0 && (
                 <div>
-                  <div className="text-[11px] text-[var(--faint)] mb-1.5">
+                  <div className="fs-1 text-[var(--faint)] mb-1.5">
                     修图方向
                   </div>
                   <ol className="space-y-1">
                     {advice.directions.map((entry, index) => (
-                      <li key={index} className="flex gap-2 text-[12px] leading-5 text-[var(--text)]">
-                        <span className="w-[16px] shrink-0 text-[var(--accent-2)]">{index + 1}.</span>
+                      <li key={index} className="flex gap-2 fs-2 leading-5 text-[var(--text)]">
+                        <span className="w-[16px] shrink-0 text-[var(--accent-emphasis)]">{index + 1}.</span>
                         <span>{entry}</span>
                       </li>
                     ))}
@@ -162,19 +169,19 @@ export default function AdviceDialog({ item, onClose, onOpenSettings }: AdviceDi
 
               {advice.parameters.length > 0 && (
                 <div>
-                  <div className="text-[11px] text-[var(--faint)] mb-1.5">
+                  <div className="fs-1 text-[var(--faint)] mb-1.5">
                     参数建议
                   </div>
                   <div className="rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] divide-y divide-[var(--border)]">
                     {advice.parameters.map((param, index) => (
                       <div key={index} className="px-2.5 py-2 flex items-start gap-2">
-                        <span className="w-[64px] shrink-0 text-[12px] text-[var(--muted)]">
+                        <span className="w-[64px] shrink-0 fs-2 text-[var(--muted)]">
                           {param.name}
                         </span>
-                        <span className="w-[54px] shrink-0 text-[12px] text-[var(--accent-text)]">
+                        <span className="w-[54px] shrink-0 fs-2 text-[var(--accent-text)]">
                           {param.value}
                         </span>
-                        <span className="text-[12px] leading-4 text-[var(--faint)]">{param.why}</span>
+                        <span className="fs-2 leading-4 text-[var(--faint)]">{param.why}</span>
                       </div>
                     ))}
                   </div>
@@ -183,14 +190,14 @@ export default function AdviceDialog({ item, onClose, onOpenSettings }: AdviceDi
 
               {advice.styleRefs.length > 0 && (
                 <div>
-                  <div className="text-[11px] text-[var(--faint)] mb-1.5">
+                  <div className="fs-1 text-[var(--faint)] mb-1.5">
                     风格参考
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {advice.styleRefs.map((entry) => (
                       <span
                         key={entry}
-                        className="rounded-lg border border-[var(--border)] px-1.5 py-0.5 text-[11px] text-[var(--muted)]"
+                        className="rounded-lg border border-[var(--border)] px-1.5 py-0.5 fs-1 text-[var(--muted)]"
                       >
                         {entry}
                       </span>
@@ -202,7 +209,7 @@ export default function AdviceDialog({ item, onClose, onOpenSettings }: AdviceDi
               {!advice.summary &&
                 advice.directions.length === 0 &&
                 advice.parameters.length === 0 && (
-                  <div className="text-[12px] text-[var(--faint)]">
+                  <div className="fs-2 text-[var(--faint)]">
                     模型这次没给出有效内容，换个模型或再生成一次试试。
                   </div>
                 )}
@@ -211,18 +218,18 @@ export default function AdviceDialog({ item, onClose, onOpenSettings }: AdviceDi
         </div>
 
         <div className="shrink-0 px-4 py-2.5 border-t border-[var(--border)] flex items-center gap-2">
-          <span className="text-[11px] text-[var(--faint)]">
+          <span className="fs-1 text-[var(--faint)]">
             {phase === 'done' ? '建议由大模型生成，仅供参考' : '不点按钮就不会发请求'}
           </span>
           <div className="ml-auto flex items-center gap-1.5">
             {phase === 'done' && (
-              <button className="btn btn-ghost h-7 px-2 text-[12px]" onClick={() => void copy()}>
+              <button className="btn btn-sm btn-ghost px-2" onClick={() => void copy()}>
                 <Copy size={14} /> {copied ? '已复制' : '复制'}
               </button>
             )}
             {needsSettings && (
               <button
-                className="btn h-7 px-2 text-[12px]"
+                className="btn btn-sm px-2"
                 onClick={() => {
                   onOpenSettings()
                   onClose()
@@ -232,7 +239,7 @@ export default function AdviceDialog({ item, onClose, onOpenSettings }: AdviceDi
               </button>
             )}
             <button
-              className="btn h-7 px-2 text-[12px]"
+              className="btn btn-sm px-2"
               disabled={phase === 'loading' || quotaHint?.level === 'hard'}
               title={
                 quotaHint?.level === 'hard'

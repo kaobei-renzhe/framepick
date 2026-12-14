@@ -51,6 +51,7 @@ docs/_internal/
 .windsurf/
 .aider*
 .continue/
+.workbuddy/
 
 # 测试与构建中间产物
 coverage/

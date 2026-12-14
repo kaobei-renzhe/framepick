@@ -6,7 +6,7 @@ describe('isChromeVisible', () => {
     expect(isChromeVisible({ immersive: false, peekBand: false })).toBe(true)
   })
 
-  it('沉浸态只有指针进入上下 68px 唤回带才可见', () => {
+  it('沉浸态只有指针进入四边 68px 唤回带才可见', () => {
     expect(isChromeVisible({ immersive: true, peekBand: false })).toBe(false)
     expect(isChromeVisible({ immersive: true, peekBand: true })).toBe(true)
   })

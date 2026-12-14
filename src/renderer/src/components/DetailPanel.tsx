@@ -8,7 +8,7 @@ interface DetailPanelProps {
   item: Item
   tags: Tag[]
   folders: Folder[]
-  /** AI 处理范围：超出范围的单张不显示 AI 操作 */
+  /** AI 作用的照片：超出范围的单张不显示 AI 操作 */
   aiScope: AiScope | null
   onClose: () => void
   onRefresh: () => void
@@ -50,7 +50,7 @@ export default function DetailPanel({
   canStudy,
   visionBlocked
 }: DetailPanelProps) {
-  // 超出 AI 处理范围时不显示任何 AI 操作，已评过的分数照常能看
+  // 超出 AI 作用的照片时不显示任何 AI 操作，已评过的分数照常能看
   const scopeBlocked = aiScope !== null && !inAiScope(item, aiScope)
   const scopeHint = scopeBlocked && aiScope ? outOfScopeText(item, aiScope) : ''
 
@@ -60,16 +60,16 @@ export default function DetailPanel({
       style={{ width: 'var(--detail-w, 320px)' }}
     >
       <div className="flex h-11 shrink-0 items-center gap-2 border-b border-[var(--border)] px-3">
-        <div className="truncate text-[13.5px] font-bold" title={item.name}>
+        <div className="truncate fs-3 font-bold" title={item.name}>
           {item.name}
         </div>
-        <button className="btn btn-ghost ml-auto h-6 px-1.5" onClick={onClose} title="关闭">
+        <button className="btn btn-sm btn-ghost ml-auto px-1.5" onClick={onClose} title="关闭">
           <X size={14} />
         </button>
       </div>
 
       {aiReady && visionBlocked && (
-        <div className="shrink-0 border-b border-[var(--border)] bg-[var(--panel-2)] px-3 py-1.5 text-[11px] leading-4 text-[var(--warn)]">
+        <div className="shrink-0 border-b border-[var(--border)] bg-[var(--panel-2)] px-3 py-1.5 fs-1 leading-4 text-[var(--warn)]">
           当前模型看不了图，AI 入口已停用；可在 设置 → 大模型 里换一个视觉模型。
         </div>
       )}

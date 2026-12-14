@@ -13,7 +13,7 @@ export function Section({
 }) {
   return (
     <div className={compact ? 'mt-3' : 'mt-4'}>
-      <div className="mb-1.5 flex items-center gap-1.5 text-[12px] font-normal text-[var(--faint)]">
+      <div className="mb-1.5 flex items-center gap-1.5 fs-2 font-normal text-[var(--faint)]">
         <span className="h-[3px] w-[3px] rounded-full bg-[var(--accent)] opacity-70" />
         {title}
       </div>
@@ -30,7 +30,7 @@ export function Section({
 
 export function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-start gap-2 text-[12px] leading-5">
+    <div className="flex items-start gap-2 fs-2 leading-5">
       <span className="w-[52px] shrink-0 text-[var(--faint)]">{label}</span>
       <span className="break-all text-[var(--text)]">{value}</span>
     </div>

@@ -27,6 +27,7 @@ import type {
   Folder,
   ImportDirNode,
   Item,
+  ItemQuality,
   PickApplyResult,
   PickExportResult,
   PickSessionSummary,
@@ -36,6 +37,7 @@ import type {
   Tag,
   VolumeStatus
 } from '@shared/types'
+import { filterSignature, hasActiveFilter, RESET_FILTER } from '@shared/filters'
 import Sidebar from './components/Sidebar'
 import Toolbar from './components/Toolbar'
 import Gallery from './components/Gallery'
@@ -72,7 +74,7 @@ import { inAiScope, loadAiScope, type AiScope } from './lib/aiScope'
 import { estimateBatchTokens } from './lib/aiCost'
 import { quotaHintForCapability } from './lib/aiQuota'
 import { llmHint } from './lib/llmHint'
-import { errorText, explainError } from './lib/errorHint'
+import { explainError } from './lib/errorHint'
 import { useLayoutSizes } from './hooks/useLayoutSizes'
 import { useAppearance } from './hooks/useAppearance'
 import { useLightbox } from './hooks/useLightbox'
@@ -119,7 +121,7 @@ export default function App() {
   const [stats, setStats] = useState<Stats>(EMPTY_STATS)
   /** 移动硬盘在线状态：盘拔掉时用横幅提示，避免用户以为照片丢了 */
   const [volume, setVolume] = useState<VolumeStatus | null>(null)
-  const [filter, setFilter] = useState<FilterState>({ sort: 'added' })
+  const [filter, setFilter] = useState<FilterState>(RESET_FILTER)
   const [thumbSize, setThumbSize] = useState(230)
   const [duplicatesOpen, setDuplicatesOpen] = useState(false)
   const [autoBackupOpen, setAutoBackupOpen] = useState(false)
@@ -146,7 +148,7 @@ export default function App() {
   const [aiCaps, setAiCaps] = useState<Record<string, boolean>>({})
   /** 当前模型看不了图：AI 入口不可用，但要在界面上说清楚原因 */
   const [aiVisionBlocked, setAiVisionBlocked] = useState(false)
-  /** AI 处理范围（星级 + 文件夹）：单张的 AI 入口据此显隐；null = 还没读回来 */
+  /** AI 作用的照片（星级 + 文件夹）：单张的 AI 入口据此显隐；null = 还没读回来 */
   const [aiScope, setAiScope] = useState<AiScope | null>(null)
   const [smartFilterOpen, setSmartFilterOpen] = useState(false)
   const [pickExportOpen, setPickExportOpen] = useState(false)
@@ -222,6 +224,33 @@ export default function App() {
   const applyItems = useCallback((list: Item[]) => {
     itemsRef.current = list
     setItems(list)
+    // 列表变化后，选区与当前项只保留仍在列表里的 id
+    const ids = new Set(list.map((item) => item.id))
+    setSelectedIds((prev) => {
+      const kept = prev.filter((id) => ids.has(id))
+      return kept.length === prev.length ? prev : kept
+    })
+    setActiveId((prev) => (prev !== null && !ids.has(prev) ? null : prev))
+  }, [setSelectedIds, setActiveId])
+
+  /** 原地更新已加载条目：评星/旗标/评分这类确定值的操作不必整表重拉 */
+  const patchItems = useCallback(
+    (ids: number[], patch: Partial<Item> | ((item: Item) => Partial<Item>)) => {
+      if (!ids.length) return
+      const targets = new Set(ids)
+      const next = itemsRef.current.map((item) => {
+        if (!targets.has(item.id)) return item
+        const delta = typeof patch === 'function' ? patch(item) : patch
+        return { ...item, ...delta }
+      })
+      itemsRef.current = next
+      setItems(next)
+    },
+    []
+  )
+
+  const refreshStats = useCallback(async () => {
+    setStats(await window.api.stats())
   }, [])
 
   const notify = useCallback((text: string) => setToast({ text }), [])
@@ -252,12 +281,14 @@ export default function App() {
     setImportOptions,
     importRunning,
     progress,
+    progressMode,
     clearProgress,
     importResult,
     setImportResult,
     pendingImport,
     firstImportHint,
     closeFirstImportHint,
+    hideFirstImportHint,
     startImport,
     importFiles,
     importFolder,
@@ -769,9 +800,10 @@ export default function App() {
         },
         false
       )
-      bump()
+      patchItems(ids, { rating })
+      void refreshStats().catch(() => undefined)
     },
-    [selectedIds, activeId, pushUndo, bump]
+    [selectedIds, activeId, pushUndo, patchItems, refreshStats]
   )
 
   const setFlagSelected = useCallback(
@@ -797,9 +829,10 @@ export default function App() {
         },
         false
       )
-      bump()
+      patchItems(ids, { flag })
+      void refreshStats().catch(() => undefined)
     },
-    [selectedIds, activeId, pushUndo, bump]
+    [selectedIds, activeId, pushUndo, patchItems, refreshStats]
   )
 
   /** 批量备注：追加交给主进程一条 SQL 完成，撤销按旧备注分组回写 */
@@ -828,13 +861,14 @@ export default function App() {
         false
       )
       notify(append ? `已给 ${ids.length} 张追加备注` : `已替换 ${ids.length} 张的备注`)
-      bump()
+      if (append) bump()
+      else patchItems(ids, { note: value })
     },
-    [selectedIds, activeId, pushUndo, notify, bump]
+    [selectedIds, activeId, pushUndo, notify, bump, patchItems]
   )
 
   /**
-   * 大模型版自动分类：与本地零样本写同一张 auto_tags，靠 model 前缀区分来源。
+   * 大模型版 AI 分类：与本地零样本写同一张 auto_tags，靠 model 前缀区分来源。
    * 定位是「少量精选照片的精确标注」——全库走这条路既贵又慢，所以只做手动触发。
    */
   const [aiAutoTagging, setAiAutoTagging] = useState(false)
@@ -849,7 +883,7 @@ export default function App() {
         return
       }
       const ok = await window.api.confirm(
-        'AI 自动分类',
+        'AI 分类',
         `本次会让 AI 判断 ${picked.length} 张照片的类目。` +
           (ids.length > 12 ? `\n超出单次上限的 ${ids.length - 12} 张本次不处理。` : '') +
           `\n\n${quotaHint.line}`
@@ -945,7 +979,44 @@ export default function App() {
           .filter(Boolean)
           .join('，')
         notify(`已评分 ${persisted} 张，平均 ${average} 分${extra ? `（${extra}）` : ''}`)
-        bump()
+        if (results.length) {
+          // 主进程已把结果落库；这里按同一份结果原地更新，避免整表重拉与 6 个元数据 IPC
+          let model = ''
+          try {
+            const status = await window.api.llmStatus()
+            const routed = status.settings.routing['photo.quality']
+            const entry =
+              (routed
+                ? status.settings.models.find((item) => item.id === routed)
+                : undefined) ??
+              status.settings.models.find((item) => item.id === status.settings.defaultModelId) ??
+              status.settings.models[0]
+            model = entry?.model ?? ''
+          } catch {
+            // 拿不到模型名时留空，详情面板会显示「未知模型」，不影响分数展示
+          }
+          const updatedAt = Date.now()
+          const qualityById = new Map<number, ItemQuality>(
+            results.map((score) => [
+              score.itemId,
+              {
+                composition: score.composition,
+                exposure: score.exposure,
+                color: score.color,
+                sharpness: score.sharpness,
+                overall: score.overall,
+                comment: score.comment.slice(0, 300),
+                model: model.slice(0, 80),
+                updatedAt
+              }
+            ])
+          )
+          patchItems(
+            results.map((score) => score.itemId),
+            (item) => ({ quality: qualityById.get(item.id) ?? item.quality })
+          )
+          void refreshStats().catch(() => undefined)
+        }
       } catch (error) {
         // IPC 层本身出错（例如主进程没准备好）时也要给用户回执，不能静默失败
         notify(`评分失败：${explainError(error)}`)
@@ -954,7 +1025,7 @@ export default function App() {
         setAiScoring(false)
       }
     },
-    [notify, bump]
+    [notify, patchItems, refreshStats]
   )
 
   const clearAiFilter = useCallback(() => {
@@ -1053,10 +1124,29 @@ export default function App() {
     )
   }, [])
 
+  // 所有「盖住主图库的弹层」都算 modal：任何一个开着，主图库快捷键一律让位
+  const modalOpen =
+    importOpen ||
+    duplicatesOpen ||
+    autoBackupOpen ||
+    autoTagOpen ||
+    relocateOpen ||
+    equipmentOpen ||
+    settingsOpen ||
+    helpOpen ||
+    adviceOpen ||
+    smartFilterOpen ||
+    pickExportOpen ||
+    finalsExportOpen ||
+    pickImportOpen ||
+    switcherOpen ||
+    (library !== null && useCaseLoaded && useCase === null) // 首次选择用途弹窗
+
   useShortcuts({
     portraitOpen,
     pickDeliveryOpen,
     helpOpen,
+    modalOpen,
     library,
     useCaseLoaded,
     useCase,
@@ -1101,41 +1191,47 @@ export default function App() {
     }
   }, [setActiveId, setSelectedIds])
 
-  const addSelectedToFolder = async (folderId: number): Promise<void> => {
-    const ids = selectedIds.length ? selectedIds : activeId ? [activeId] : []
-    if (!ids.length) return
-    await window.api.addToFolder(ids, folderId)
-    pushUndo(
-      `已加入「${folders.find((f) => f.id === folderId)?.name ?? ''}」`,
-      async () => {
-        await window.api.removeFromFolder(ids, folderId)
-      },
-      false
-    )
-    notify(`已加入「${folders.find((f) => f.id === folderId)?.name ?? ''}」`)
-    bump()
-  }
-
-  /** 右键菜单 / 拖拽共用的打标签：失败时把主进程的原因带出来 */
-  const addSelectedTag = async (tagId: number): Promise<void> => {
-    const ids = selectedIds.length ? selectedIds : activeId ? [activeId] : []
-    if (!ids.length) return
-    const name = tags.find((tag) => tag.id === tagId)?.name ?? ''
-    try {
-      await window.api.setTag(ids, tagId, true)
+  const addSelectedToFolder = useCallback(
+    async (folderId: number): Promise<void> => {
+      const ids = selectedIds.length ? selectedIds : activeId ? [activeId] : []
+      if (!ids.length) return
+      await window.api.addToFolder(ids, folderId)
       pushUndo(
-        `已打上「${name}」`,
+        `已加入「${folders.find((f) => f.id === folderId)?.name ?? ''}」`,
         async () => {
-          await window.api.setTag(ids, tagId, false)
+          await window.api.removeFromFolder(ids, folderId)
         },
         false
       )
-      notify(`已打上「${name}」`)
+      notify(`已加入「${folders.find((f) => f.id === folderId)?.name ?? ''}」`)
       bump()
-    } catch (error) {
-      notify(`打标签失败：${errorText(error)}`)
-    }
-  }
+    },
+    [selectedIds, activeId, folders, pushUndo, notify, bump]
+  )
+
+  /** 右键菜单 / 拖拽共用的打标签：失败时把主进程的原因带出来 */
+  const addSelectedTag = useCallback(
+    async (tagId: number): Promise<void> => {
+      const ids = selectedIds.length ? selectedIds : activeId ? [activeId] : []
+      if (!ids.length) return
+      const name = tags.find((tag) => tag.id === tagId)?.name ?? ''
+      try {
+        await window.api.setTag(ids, tagId, true)
+        pushUndo(
+          `已打上「${name}」`,
+          async () => {
+            await window.api.setTag(ids, tagId, false)
+          },
+          false
+        )
+        notify(`已打上「${name}」`)
+        bump()
+      } catch (error) {
+        notify(`打标签失败：${explainError(error)}`)
+      }
+    },
+    [selectedIds, activeId, tags, pushUndo, notify, bump]
+  )
 
   /** 右键先把这张选上（已在多选里就保持多选），再在鼠标位置弹菜单 */
   const openItemContextMenu = useCallback(
@@ -1148,34 +1244,38 @@ export default function App() {
     []
   )
 
-  const handleDropItems = async (
-    ids: number[],
-    target: { folderId?: number; tagId?: number }
-  ): Promise<void> => {
-    if (!ids.length) return
-    try {
-      if (target.folderId) {
-        await window.api.addToFolder(ids, target.folderId)
-        pushUndo(`已加入「${folders.find((f) => f.id === target.folderId)?.name ?? ''}」`, async () => {
-          await window.api.removeFromFolder(ids, target.folderId as number)
-        })
+  const handleDropItems = useCallback(
+    async (
+      ids: number[],
+      target: { folderId?: number; tagId?: number }
+    ): Promise<void> => {
+      if (!ids.length) return
+      try {
+        if (target.folderId) {
+          await window.api.addToFolder(ids, target.folderId)
+          pushUndo(`已加入「${folders.find((f) => f.id === target.folderId)?.name ?? ''}」`, async () => {
+            await window.api.removeFromFolder(ids, target.folderId as number)
+          })
+        }
+        if (target.tagId) {
+          await window.api.setTag(ids, target.tagId, true)
+          pushUndo(`已打上「${tags.find((t) => t.id === target.tagId)?.name ?? ''}」`, async () => {
+            await window.api.setTag(ids, target.tagId as number, false)
+          })
+        }
+        bump()
+      } catch (error) {
+        // 目标可能在拖拽途中被删掉，别静默失败
+        notify(`拖入失败：${explainError(error)}`)
       }
-      if (target.tagId) {
-        await window.api.setTag(ids, target.tagId, true)
-        pushUndo(`已打上「${tags.find((t) => t.id === target.tagId)?.name ?? ''}」`, async () => {
-          await window.api.setTag(ids, target.tagId as number, false)
-        })
-      }
-      bump()
-    } catch (error) {
-      // 目标可能在拖拽途中被删掉，别静默失败
-      notify(`拖入失败：${errorText(error)}`)
-    }
-  }
+    },
+    [folders, tags, pushUndo, bump, notify]
+  )
 
   /** 右键菜单条目：回收站视图只给恢复与彻底删除，主库给完整动作 */
-  const buildItemMenu = (item: Item): ContextMenuEntry[] => {
-    const ids = selectedIds.includes(item.id) ? selectedIds : [item.id]
+  const buildItemMenu = useCallback(
+    (item: Item): ContextMenuEntry[] => {
+      const ids = selectedIds.includes(item.id) ? selectedIds : [item.id]
     const base: ContextMenuEntry[] = [
       {
         id: 'open',
@@ -1277,87 +1377,116 @@ export default function App() {
         danger: true,
         onSelect: () => void deleteSelected()
       }
+      ]
+    },
+    [
+      selectedIds,
+      filter.trashed,
+      openLightbox,
+      restoreSelected,
+      purgeSelected,
+      tags,
+      folders,
+      addSelectedTag,
+      addSelectedToFolder,
+      notify,
+      rateSelected,
+      stackSelected,
+      deleteSelected
     ]
-  }
+  )
 
-  const saveSmart = async (name: string): Promise<void> => {
-    if (!name.trim()) return
-    await window.api.saveSmart(name.trim(), filter)
-    notify(`已保存智能文件夹「${name.trim()}」`)
-    bump()
-  }
-
-  const createFolder = async (name: string, parentId: number | null = null): Promise<void> => {
-    if (!name.trim()) return
-    try {
-      await window.api.createFolder(name.trim(), parentId)
+  const saveSmart = useCallback(
+    async (name: string): Promise<void> => {
+      if (!name.trim()) return
+      await window.api.saveSmart(name.trim(), filter)
+      notify(`已保存智能文件夹「${name.trim()}」`)
       bump()
-    } catch (error) {
-      notify(`新建文件夹失败：${errorText(error)}`)
-    }
-  }
+    },
+    [filter, notify, bump]
+  )
 
-  const renameFolder = async (id: number, name: string): Promise<void> => {
-    if (!name.trim()) return
-    try {
-      await window.api.renameFolder(id, name.trim())
-      bump()
-    } catch (error) {
-      notify(`重命名失败：${errorText(error)}`)
-    }
-  }
+  const createFolder = useCallback(
+    async (name: string, parentId: number | null = null): Promise<void> => {
+      if (!name.trim()) return
+      try {
+        await window.api.createFolder(name.trim(), parentId)
+        bump()
+      } catch (error) {
+        notify(`新建文件夹失败：${explainError(error)}`)
+      }
+    },
+    [bump, notify]
+  )
 
-  const moveFolder = async (
-    id: number,
-    parentId: number | null,
-    index: number
-  ): Promise<void> => {
-    try {
-      await window.api.moveFolder(id, parentId, index)
-      bump()
-    } catch (error) {
-      notify(`移动文件夹失败：${errorText(error)}`)
-    }
-  }
+  const renameFolder = useCallback(
+    async (id: number, name: string): Promise<void> => {
+      if (!name.trim()) return
+      try {
+        await window.api.renameFolder(id, name.trim())
+        bump()
+      } catch (error) {
+        notify(`重命名失败：${explainError(error)}`)
+      }
+    },
+    [bump, notify]
+  )
+
+  const moveFolder = useCallback(
+    async (id: number, parentId: number | null, index: number): Promise<void> => {
+      try {
+        await window.api.moveFolder(id, parentId, index)
+        bump()
+      } catch (error) {
+        notify(`移动文件夹失败：${explainError(error)}`)
+      }
+    },
+    [bump, notify]
+  )
 
   /** 把当前选中的照片设为文件夹封面；没有选中就给出提示 */
-  const setFolderCover = async (folderId: number): Promise<void> => {
-    const id = activeId ?? selectedIds[0] ?? null
-    const item = id ? itemsRef.current.find((entry) => entry.id === id) : null
-    if (!item) {
-      notify('先在文件夹里选一张照片，再设为封面')
-      return
-    }
-    try {
-      await window.api.setFolderCover(folderId, item.id)
-      notify(`已把「${item.name}」设为封面`)
-      bump()
-    } catch (error) {
-      notify(`设置封面失败：${errorText(error)}`)
-    }
-  }
+  const setFolderCover = useCallback(
+    async (folderId: number): Promise<void> => {
+      const id = activeId ?? selectedIds[0] ?? null
+      const item = id ? itemsRef.current.find((entry) => entry.id === id) : null
+      if (!item) {
+        notify('先在文件夹里选一张照片，再设为封面')
+        return
+      }
+      try {
+        await window.api.setFolderCover(folderId, item.id)
+        notify(`已把「${item.name}」设为封面`)
+        bump()
+      } catch (error) {
+        notify(`设置封面失败：${explainError(error)}`)
+      }
+    },
+    [activeId, selectedIds, notify, bump]
+  )
 
-  const rescan = async (): Promise<void> => {
+  const rescan = useCallback(async (): Promise<void> => {
     const result = await window.api.rescan()
     notify(`扫描完成 · 丢失 ${result.missing} · 恢复 ${result.restored}`)
     bump()
-  }
+  }, [notify, bump])
 
-  const backupLibrary = async (): Promise<void> => {
+  const backupLibrary = useCallback(async (): Promise<void> => {
     try {
       const result = await window.api.backupLibrary()
       if (result) notify(`备份完成 · ${formatBytes(result.size)}`)
     } catch (error) {
       notify(`备份失败：${explainError(error)}`)
     }
-  }
+  }, [notify])
 
-  const restoreLibrary = async (): Promise<void> => {
+  const restoreLibrary = useCallback(async (): Promise<void> => {
     try {
       const dir = await window.api.restoreLibrary()
       if (!dir) return
+      undoRef.current = [] // 撤销栈绑定当前图库，恢复后清空
+      setToast(null)
       setLibrary(dir)
-      setFilter({ sort: 'added' })
+      setFilter({ ...RESET_FILTER })
       setSelectedIds([])
       setActiveId(null)
       setExpandedGroups([])
@@ -1372,66 +1501,69 @@ export default function App() {
       // 恢复时补齐缩略图会走导入进度条，结束后要收起来
       clearProgress()
     }
-  }
+  }, [notify, bump, clearProgress])
 
-  const exportCsv = async (): Promise<void> => {
+  const exportCsv = useCallback(async (): Promise<void> => {
     try {
       const result = await window.api.exportCsv()
       if (result) notify(`已导出 ${result.count} 条素材清单`)
     } catch (error) {
       notify(`导出失败：${explainError(error)}`)
     }
-  }
+  }, [notify])
 
-  const downloadClipModel = async (modelId?: EmbeddingModelId): Promise<boolean> => {
-    try {
-      setClipDownload({ received: 0, total: 0, file: '' })
-      await window.api.clipDownloadModel(modelId)
-      setToast({ text: '识图模型下载完成' })
-      setClipStatus(await window.api.clipStatus())
-      return true
-    } catch (error) {
-      notify(`模型下载失败：${explainError(error)}`)
-      return false
-    } finally {
-      setClipDownload(null)
-    }
-  }
+  const downloadClipModel = useCallback(
+    async (modelId?: EmbeddingModelId): Promise<boolean> => {
+      try {
+        setClipDownload({ received: 0, total: 0, file: '' })
+        await window.api.clipDownloadModel(modelId)
+        setToast({ text: '语义搜图模型下载完成' })
+        setClipStatus(await window.api.clipStatus())
+        return true
+      } catch (error) {
+        notify(`模型下载失败：${explainError(error)}`)
+        return false
+      } finally {
+        setClipDownload(null)
+      }
+    },
+    [notify]
+  )
 
-  const startClipIndex = async (): Promise<void> => {
+  const startClipIndex = useCallback(async (): Promise<void> => {
     try {
       setClipCardMinimized(false)
       setClipProgress({ done: 0, total: 0, current: '' })
       const result = await window.api.clipIndex()
       notify(
         result.cancelled
-          ? `识图已停止 · 本次新增 ${result.indexed} 张`
-          : `识图完成 · 新增 ${result.indexed} 张${result.failed ? ` · 失败 ${result.failed}` : ''}`
+          ? `语义搜图已停止 · 本次新增 ${result.indexed} 张`
+          : `语义搜图完成 · 新增 ${result.indexed} 张${result.failed ? ` · 失败 ${result.failed}` : ''}`
       )
       setClipStatus(await window.api.clipStatus())
       bump()
     } catch (error) {
-      notify(`识图失败：${explainError(error)}`)
+      notify(`语义搜图失败：${explainError(error)}`)
     } finally {
       setClipProgress(null)
     }
-  }
+  }, [notify, bump])
 
-  const ensureClipIndex = async (): Promise<void> => {
+  const ensureClipIndex = useCallback(async (): Promise<void> => {
     const status = await window.api.clipStatus()
     setClipStatus(status)
     if (!status.modelReady) {
       const ok = await window.api.confirm(
-        '描述搜图需要先下载识图模型',
+        '描述搜图需要先下载语义搜图模型',
         `${status.modelLabel} 模型约 ${formatBytes(status.modelBytes)}，只会下载一次，保存到本机。继续吗？`
       )
       if (!ok) return
       if (!(await downloadClipModel(status.modelId))) return
     }
     await startClipIndex()
-  }
+  }, [downloadClipModel, startClipIndex])
 
-  const toggleSemantic = async (): Promise<void> => {
+  const toggleSemantic = useCallback(async (): Promise<void> => {
     if (semanticMode) {
       setSemanticMode(false)
       return
@@ -1441,7 +1573,7 @@ export default function App() {
 
     if (!status.modelReady) {
       const ok = await window.api.confirm(
-        '描述搜图需要先下载识图模型',
+        '描述搜图需要先下载语义搜图模型',
         `${status.modelLabel} 模型约 ${formatBytes(status.modelBytes)}，只会下载一次，保存到本机。继续吗？`
       )
       if (!ok) return
@@ -1453,32 +1585,40 @@ export default function App() {
     setClipStatus(fresh)
     setSemanticMode(true)
     if (fresh.total > fresh.indexed && !fresh.running) {
-      notify('正在后台识别照片，完成后就能按描述搜')
+      notify('正在后台建立索引，完成后就能按描述搜')
       void startClipIndex()
     }
-  }
+  }, [semanticMode, downloadClipModel, startClipIndex, notify])
 
-  const findSimilar = async (id: number): Promise<void> => {
-    try {
-      const item = itemsRef.current.find((entry) => entry.id === id)
-      const result = await window.api.clipSimilar(id, 200)
-      setSimilar({ id, name: item?.name ?? '当前照片' })
-      applyItems(result.items)
-      setTotal(result.total)
-      setSelectedIds([])
-      setActiveId(null)
-    } catch (error) {
-      notify(`找相似失败：${explainError(error)}`)
-    }
-  }
+  const findSimilar = useCallback(
+    async (id: number): Promise<void> => {
+      try {
+        const item = itemsRef.current.find((entry) => entry.id === id)
+        const result = await window.api.clipSimilar(id, 200)
+        setSimilar({ id, name: item?.name ?? '当前照片' })
+        applyItems(result.items)
+        setTotal(result.total)
+        setSelectedIds([])
+        setActiveId(null)
+      } catch (error) {
+        notify(`找相似失败：${explainError(error)}`)
+      }
+    },
+    [applyItems, notify]
+  )
 
-  const exitSimilar = (): void => {
+  const exitSimilar = useCallback((): void => {
     setSimilar(null)
     bump()
-  }
+  }, [bump])
 
   const activeItem = items.find((i) => i.id === activeId) ?? null
   const lightboxIndex = items.findIndex((i) => i.id === lightboxId)
+
+  // 灯箱里的照片被筛选/删除掉后自动关闭，避免 lightboxId 悬空锁死快捷键
+  useEffect(() => {
+    if (lightboxId !== null && lightboxIndex < 0) closeLightbox()
+  }, [lightboxId, lightboxIndex, closeLightbox])
   const contextMenuItem = contextMenu ? items.find((i) => i.id === contextMenu.id) ?? null : null
 
   /** 选片页按相册里的顺序编号，而不是按用户点选的先后 */
@@ -1632,7 +1772,7 @@ export default function App() {
   useEffect(() => window.api.onMenuAction(handleMenuAction), [handleMenuAction])
 
   useGlobalKeys({
-    enabled: !lightboxId && !settingsOpen && !helpOpen && !importOpen,
+    enabled: !lightboxId && !modalOpen,
     onView: (view) => handleMenuAction(`view.${view}`),
     onSearch: () => document.querySelector<HTMLInputElement>('[data-search-input]')?.focus(),
     onSettings: () => openSettings('appearance'),
@@ -1649,18 +1789,7 @@ export default function App() {
 
   // 条件/排序/模式变化时让瀑布流回到顶部
   const listResetKey = [
-    filter.sort ?? '',
-    filter.query ?? '',
-    filter.folderId ?? '',
-    filter.dir ?? '',
-    filter.errors ? 'errors' : '',
-    (filter.tagIds ?? []).join(','),
-    filter.colorFamily ?? '',
-    filter.orientation ?? '',
-    filter.minRating ?? 0,
-    filter.flag ?? 0,
-    filter.missing ? 'missing' : '',
-    (filter.onlyIds ?? []).join(','),
+    filterSignature(filter),
     semanticMode ? `sem${capMode}` : '',
     similar ? `sim${similar.id}` : ''
   ].join('|')
@@ -1669,23 +1798,28 @@ export default function App() {
   const semanticSearch = semanticMode && !similar && Boolean((filter.query ?? '').trim())
 
   /** 热切换图库：主进程已经换好库，这里只重置视图状态 */
-  const switchLibrary = (dir: string): void => {
-    setSwitcherOpen(false)
-    setLibrary(dir)
-    setFilter({ sort: 'added' })
-    setSelectedIds([])
-    setActiveId(null)
-    setExpandedGroups([])
-    setSemanticMode(false)
-    setSimilar(null)
-    setOtherHint(null)
-    setPickDeliveryOpen(false)
-    closeLightbox()
-    bump()
-  }
+  const switchLibrary = useCallback(
+    (dir: string): void => {
+      setSwitcherOpen(false)
+      undoRef.current = [] // 撤销栈绑定当前图库，切库清空
+      setToast(null)
+      setLibrary(dir)
+      setFilter({ ...RESET_FILTER })
+      setSelectedIds([])
+      setActiveId(null)
+      setExpandedGroups([])
+      setSemanticMode(false)
+      setSimilar(null)
+      setOtherHint(null)
+      setPickDeliveryOpen(false)
+      closeLightbox()
+      bump()
+    },
+    [closeLightbox, bump]
+  )
 
   /** 零结果提示：切到命中的第一个库，并把查询词一起带过去 */
-  const openOtherLibrary = async (): Promise<void> => {
+  const openOtherLibrary = useCallback(async (): Promise<void> => {
     const target = otherHint?.matches[0]
     if (!target) return
     const query = filter.query ?? ''
@@ -1694,15 +1828,182 @@ export default function App() {
       switchLibrary(dir)
       setFilter({ sort: 'added', query })
     } catch (error) {
-      notify(`切换图库失败：${errorText(error)}`)
+      notify(`切换图库失败：${explainError(error)}`)
     }
-  }
+  }, [otherHint, filter.query, switchLibrary, notify])
+
+  /** 收敛传给 Sidebar 的函数 props：引用稳定，避免无关重渲染 */
+  const sidebarActions = useMemo(
+    () => ({
+      onFilter: (next: FilterState): void => {
+        setFilter(next)
+        setSelectedIds([])
+        setActiveId(null)
+      },
+      onGrowFeature: growFeature,
+      onImportFiles: openImportDialog,
+      onImportFolder: openImportDialog,
+      onPortrait: (): void => {
+        growFeature('portrait')
+        growFeature('facets')
+        setPortraitOpen(true)
+      },
+      onSync: (): void => {
+        void syncLibrary()
+      },
+      onRescan: rescan,
+      onDuplicates: (): void => setDuplicatesOpen(true),
+      onSwitch: (): void => setSwitcherOpen(true),
+      onBackup: backupLibrary,
+      onRestore: restoreLibrary,
+      onExport: exportCsv,
+      onAutoBackup: (): void => setAutoBackupOpen(true),
+      onIndexClip: (): void => {
+        void ensureClipIndex()
+      },
+      onAutoTag: (): void => setAutoTagOpen(true),
+      onRelocate: (): void => setRelocateOpen(true),
+      onPickDelivery: (): void => {
+        growFeature('delivery')
+        setPickDeliveryOpen(true)
+      },
+      onEquipment: (): void => setEquipmentOpen(true),
+      onSettings: (): void => openSettings('appearance'),
+      onCreateFolder: createFolder,
+      onRenameFolder: renameFolder,
+      onMoveFolder: moveFolder,
+      onSetFolderCover: setFolderCover,
+      onDropItems: handleDropItems,
+      onDeleteFolder: async (id: number): Promise<void> => {
+        const ok = await window.api.confirm(
+          '删除这个文件夹？',
+          '里面的照片不会被删除；子文件夹会移到上一级。'
+        )
+        if (ok) {
+          await window.api.deleteFolder(id)
+          if (filter.folderId === id) setFilter({ ...filter, folderId: null })
+          bump()
+        }
+      },
+      onDeleteTag: async (id: number): Promise<void> => {
+        const ok = await window.api.confirm('删除这个标签？', '标签会从所有照片上移除。')
+        if (ok) {
+          await window.api.deleteTag(id)
+          setFilter({ ...filter, tagIds: (filter.tagIds ?? []).filter((t) => t !== id) })
+          bump()
+        }
+      },
+      onTagNest: async (childId: number, parentId: number | null): Promise<void> => {
+        try {
+          await window.api.setTagParent(childId, parentId)
+          bump()
+        } catch (error) {
+          notify(explainError(error))
+        }
+      },
+      onDeleteSmart: async (id: number): Promise<void> => {
+        await window.api.deleteSmart(id)
+        bump()
+      }
+    }),
+    [
+      filter,
+      bump,
+      notify,
+      openImportDialog,
+      growFeature,
+      syncLibrary,
+      rescan,
+      backupLibrary,
+      restoreLibrary,
+      exportCsv,
+      ensureClipIndex,
+      openSettings,
+      createFolder,
+      renameFolder,
+      moveFolder,
+      setFolderCover,
+      handleDropItems
+    ]
+  )
+
+  /** 收敛传给 Toolbar 的函数 props：引用稳定，避免无关重渲染 */
+  const toolbarActions = useMemo(
+    () => ({
+      onFilter: (next: FilterState): void => setFilter(next),
+      onThumbSize: (size: number): void => setThumbSize(size),
+      onRateSelected: rateSelected,
+      onFlagSelected: setFlagSelected,
+      onStackSelected: stackSelected,
+      onScoreSelected: (): void => {
+        void scoreItems(selectedIds)
+      },
+      onAutoTagSelected: (): void => {
+        void autoTagItems(selectedIds)
+      },
+      onOpenSmartFilter: (): void => setSmartFilterOpen(true),
+      onClearAi: clearAiFilter,
+      onSemanticCap: (mode: SemanticCapMode): void => setCapMode(mode),
+      onToggleSemantic: (): void => {
+        void toggleSemantic()
+      },
+      onAddToFolder: addSelectedToFolder,
+      onDeleteSelected: deleteSelected,
+      onClearMissing: clearMissing,
+      onRetryErrors: (): void => {
+        void retryFailedImports()
+      },
+      onRestoreSelected: (): void => {
+        void restoreSelected()
+      },
+      onPurgeSelected: (): void => {
+        void purgeSelected()
+      },
+      onPurgeAllTrashed: (): void => {
+        void purgeAllTrashed()
+      },
+      onClearSelection: (): void => setSelectedIds([]),
+      onBulkNote: bulkNoteSelected,
+      onSaveSmart: saveSmart,
+      onSaveDraft: (): void => {
+        void savePickDraft()
+      },
+      onExportPick: (): void => {
+        setPickExportDraft(null)
+        setPickExportOpen(true)
+      },
+      onExportFinals: (): void => {
+        setFinalsExportIds(null)
+        setFinalsExportOpen(true)
+      }
+    }),
+    [
+      selectedIds,
+      rateSelected,
+      setFlagSelected,
+      stackSelected,
+      scoreItems,
+      autoTagItems,
+      clearAiFilter,
+      toggleSemantic,
+      addSelectedToFolder,
+      deleteSelected,
+      clearMissing,
+      retryFailedImports,
+      restoreSelected,
+      purgeSelected,
+      purgeAllTrashed,
+      bulkNoteSelected,
+      saveSmart,
+      savePickDraft
+    ]
+  )
 
   if (booting) {
     return (
       <div className="h-full flex flex-col">
         {titleBar}
-        <div className="flex-1 grid place-items-center border-t border-[var(--border)] text-[var(--faint)] text-[13.5px]">正在打开图库…</div>
+        <div className="flex-1 grid place-items-center border-t border-[var(--border)] text-[var(--faint)] fs-3">正在打开图库…</div>
       </div>
     )
   }
@@ -1717,7 +2018,7 @@ export default function App() {
             onReady={(dir) => {
               setIndexMissing(null)
               setLibrary(dir)
-              setFilter({ sort: 'added' })
+              setFilter({ ...RESET_FILTER })
               setSelectedIds([])
               setActiveId(null)
               setSemanticMode(false)
@@ -1764,76 +2065,11 @@ export default function App() {
           smarts={smarts}
           dirTree={dirTree}
           filter={filter}
-          onFilter={(next) => {
-            setFilter(next)
-            setSelectedIds([])
-            setActiveId(null)
-          }}
-          onImportFiles={openImportDialog}
-          onImportFolder={openImportDialog}
           useCase={useCase ?? 'pro'}
           grownFeatures={grownFeatures}
-          onGrowFeature={growFeature}
-          onPortrait={() => {
-            growFeature('portrait')
-            growFeature('facets')
-            setPortraitOpen(true)
-          }}
-          onSync={() => void syncLibrary()}
-          onRescan={rescan}
-          onDuplicates={() => setDuplicatesOpen(true)}
-          onSwitch={() => setSwitcherOpen(true)}
-          onBackup={backupLibrary}
-          onRestore={restoreLibrary}
-          onExport={exportCsv}
-          onAutoBackup={() => setAutoBackupOpen(true)}
           clipStatus={clipStatus}
-          onIndexClip={() => void ensureClipIndex()}
-          onAutoTag={() => setAutoTagOpen(true)}
-          onRelocate={() => setRelocateOpen(true)}
-          onPickDelivery={() => {
-            growFeature('delivery')
-            setPickDeliveryOpen(true)
-          }}
           lastRelocateDir={lastRelocateDir}
-          onEquipment={() => setEquipmentOpen(true)}
-          onSettings={() => openSettings('appearance')}
-          onCreateFolder={createFolder}
-          onRenameFolder={renameFolder}
-          onMoveFolder={moveFolder}
-          onSetFolderCover={setFolderCover}
-          onDropItems={handleDropItems}
-          onDeleteFolder={async (id) => {
-            const ok = await window.api.confirm(
-              '删除这个文件夹？',
-              '里面的照片不会被删除；子文件夹会移到上一级。'
-            )
-            if (ok) {
-              await window.api.deleteFolder(id)
-              if (filter.folderId === id) setFilter({ ...filter, folderId: null })
-              bump()
-            }
-          }}
-          onDeleteTag={async (id) => {
-            const ok = await window.api.confirm('删除这个标签？', '标签会从所有照片上移除。')
-            if (ok) {
-              await window.api.deleteTag(id)
-              setFilter({ ...filter, tagIds: (filter.tagIds ?? []).filter((t) => t !== id) })
-              bump()
-            }
-          }}
-          onTagNest={async (childId, parentId) => {
-            try {
-              await window.api.setTagParent(childId, parentId)
-              bump()
-            } catch (error) {
-              notify(explainError(error))
-            }
-          }}
-          onDeleteSmart={async (id) => {
-            await window.api.deleteSmart(id)
-            bump()
-          }}
+          {...sidebarActions}
         />
 
         <ResizeHandle
@@ -1848,7 +2084,7 @@ export default function App() {
 
         <div className="flex-1 flex flex-col min-w-0">
           {volume && (volume.libraryOffline || volume.offlineSources.length > 0) && (
-            <div className="shrink-0 flex items-center gap-2 bg-[var(--warn-soft)] px-4 py-2 text-[12px] text-[var(--text)]">
+            <div className="shrink-0 flex items-center gap-2 bg-[var(--warn-soft)] px-4 py-2 fs-2 text-[var(--text)]">
               <TriangleAlert size={14} className="text-[var(--warn)] shrink-0" />
               <span>
                 {volume.libraryOffline
@@ -1856,7 +2092,7 @@ export default function App() {
                   : `有 ${volume.offlineSources.length} 个导入目录所在磁盘未连接，插回后会自动接回。`}
               </span>
               <button
-                className="btn ml-auto h-6 px-2 text-[12px]"
+                className="btn btn-sm ml-auto px-2"
                 onClick={() => setRelocateOpen(true)}
               >
                 重新定位
@@ -1865,24 +2101,15 @@ export default function App() {
           )}
           <Toolbar
             filter={filter}
-            onFilter={setFilter}
             total={total}
             loading={loading}
             selectedIds={selectedIds}
             folders={folders}
             thumbSize={thumbSize}
-            onThumbSize={setThumbSize}
-            onRateSelected={rateSelected}
-            onFlagSelected={setFlagSelected}
-            onStackSelected={stackSelected}
-            onScoreSelected={() => void scoreItems(selectedIds)}
-            onAutoTagSelected={() => void autoTagItems(selectedIds)}
             canAutoTag={aiCaps['photo.autoTag'] !== false}
             aiAutoTagging={aiAutoTagging}
             aiScoring={aiScoring}
             aiRule={aiRule}
-            onOpenSmartFilter={() => setSmartFilterOpen(true)}
-            onClearAi={clearAiFilter}
             aiReady={aiReady}
             aiVisionBlocked={aiVisionBlocked}
             canScore={aiCaps['photo.quality'] !== false}
@@ -1890,37 +2117,17 @@ export default function App() {
             semanticMode={semanticMode}
             semanticSearch={semanticSearch}
             semanticCap={capMode}
-            onSemanticCap={setCapMode}
             semanticMatched={matched}
             clipStatus={clipStatus}
-            onToggleSemantic={() => void toggleSemantic()}
-            onAddToFolder={addSelectedToFolder}
-            onDeleteSelected={deleteSelected}
-            onClearMissing={clearMissing}
-            onRetryErrors={() => void retryFailedImports()}
             trashView={Boolean(filter.trashed)}
-            onRestoreSelected={() => void restoreSelected()}
-            onPurgeSelected={() => void purgeSelected()}
-            onPurgeAllTrashed={() => void purgeAllTrashed()}
-            onClearSelection={() => setSelectedIds([])}
-            onBulkNote={bulkNoteSelected}
-            onSaveSmart={saveSmart}
-            onSaveDraft={() => void savePickDraft()}
-            onExportPick={() => {
-              setPickExportDraft(null)
-              setPickExportOpen(true)
-            }}
-            onExportFinals={() => {
-              setFinalsExportIds(null)
-              setFinalsExportOpen(true)
-            }}
+            {...toolbarActions}
           />
           {similar && (
-            <div className="shrink-0 px-4 py-2 bg-[var(--panel)] flex items-center gap-3 text-[12px]">
+            <div className="shrink-0 px-4 py-2 bg-[var(--panel)] flex items-center gap-3 fs-2">
               <span className="text-[var(--text)]">
                 与「{similar.name}」相似 · {total} 张
               </span>
-              <button className="btn h-6 px-2 text-[12px] ml-auto" onClick={exitSimilar}>
+              <button className="btn btn-sm px-2 ml-auto" onClick={exitSimilar}>
                 返回全部
               </button>
             </div>
@@ -1946,20 +2153,7 @@ export default function App() {
             onImportFiles={openImportDialog}
             otherHint={otherHint}
             onOpenOtherLibrary={() => void openOtherLibrary()}
-            hasFilter={
-              Boolean(filter.query) ||
-              Boolean(filter.folderId) ||
-              Boolean(filter.dir) ||
-              Boolean(filter.errors) ||
-              (filter.tagIds?.length ?? 0) > 0 ||
-              Boolean(filter.colorFamily) ||
-              Boolean(filter.orientation) ||
-              Boolean(filter.flag) ||
-              Boolean(filter.missing) ||
-              Boolean(filter.trashed) ||
-              Boolean(filter.pickAction) ||
-              (filter.minRating ?? 0) > 0
-            }
+            hasFilter={hasActiveFilter(filter)}
           />
         </div>
 
@@ -2000,10 +2194,10 @@ export default function App() {
       </div>
 
       {dragging && (
-        <div className="absolute inset-0 z-40 grid place-items-center bg-[rgba(9,11,15,0.82)]  pointer-events-none">
-          <div className="px-10 py-8 rounded-2xl border-2 border-dashed border-[var(--accent)] text-center">
-            <div className="text-[18px] text-[var(--accent-2)] font-bold">松手就收进图库</div>
-            <div className="text-[12px] text-[var(--muted)] mt-1">支持文件夹、文件与照片网址</div>
+        <div className="absolute inset-0 z-40 grid place-items-center bg-[rgba(9,11,15,0.82)] pointer-events-none">
+          <div className="px-10 py-8 rounded-2xl border-2 border-dashed border-[var(--drop-fg)] text-center">
+            <div className="fs-5 text-[var(--drop-fg)] font-bold">松手就收进图库</div>
+            <div className="fs-2 text-[var(--drop-fg-muted)] mt-1">支持文件夹、文件与照片网址</div>
           </div>
         </div>
       )}
@@ -2020,6 +2214,7 @@ export default function App() {
         progress={progress}
         running={importRunning}
         result={importResult}
+        mode={progressMode}
         onPause={() => void window.api.pauseImport()}
         onResume={() => void window.api.resumeImport()}
         onCancel={() => {
@@ -2027,6 +2222,8 @@ export default function App() {
           notify('正在停止导入…')
         }}
         onDismiss={() => setImportResult(null)}
+        onRetryErrors={() => void retryFailedImports()}
+        onViewErrors={() => setFilter((prev) => ({ ...prev, errors: true }))}
       />
 
       {firstImportHint !== null && (
@@ -2042,6 +2239,7 @@ export default function App() {
             setPickDeliveryOpen(true)
           }}
           onClose={closeFirstImportHint}
+          onAutoHide={hideFirstImportHint}
         />
       )}
 
@@ -2050,9 +2248,9 @@ export default function App() {
       )}
 
       {clipDownload && (
-        <div className="absolute bottom-[86px] left-1/2 -translate-x-1/2 z-[60] w-[360px] rounded-2xl border border-[var(--border)] bg-[var(--panel)] px-4 py-3 shadow-2xl">
-          <div className="flex items-center justify-between text-[12px] mb-2">
-            <span className="text-[var(--muted)] truncate pr-3">正在下载识图模型</span>
+        <div className="absolute bottom-[86px] left-1/2 -translate-x-1/2 z-[60] w-[360px] rounded-2xl border border-[var(--border)] bg-[var(--panel)] px-4 py-3 shadow-[var(--shadow-3)]">
+          <div className="flex items-center justify-between fs-2 mb-2">
+            <span className="text-[var(--muted)] truncate pr-3">正在下载语义搜图模型</span>
             <span className="text-[var(--text)] tabular-nums">
               {clipDownload.total
                 ? `${Math.round((clipDownload.received / clipDownload.total) * 100)}%`
@@ -2076,9 +2274,9 @@ export default function App() {
 
       {clipProgress && !clipDownload && (
         clipCardMinimized ? (
-          <div className="absolute bottom-[86px] left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--panel)] px-3 py-1.5 shadow-2xl">
-            <span className="text-[12px] text-[var(--muted)]">识图</span>
-            <span className="text-[12px] text-[var(--text)] tabular-nums">
+          <div className="absolute bottom-[86px] left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--panel)] px-3 py-1.5 shadow-[var(--shadow-3)]">
+            <span className="fs-2 text-[var(--muted)]">语义搜图</span>
+            <span className="fs-2 text-[var(--text)] tabular-nums">
               {clipProgress.total ? `${clipProgress.done}/${clipProgress.total}` : '正在准备…'}
               {clipProgress.total
                 ? ` · ${Math.round((clipProgress.done / clipProgress.total) * 100)}%`
@@ -2093,10 +2291,10 @@ export default function App() {
             </button>
           </div>
         ) : (
-          <div className="absolute bottom-[86px] left-1/2 -translate-x-1/2 z-40 w-[360px] rounded-2xl border border-[var(--border)] bg-[var(--panel)] px-4 py-3 shadow-2xl">
-            <div className="flex items-center justify-between text-[12px] mb-2">
+          <div className="absolute bottom-[86px] left-1/2 -translate-x-1/2 z-40 w-[360px] rounded-2xl border border-[var(--border)] bg-[var(--panel)] px-4 py-3 shadow-[var(--shadow-3)]">
+            <div className="flex items-center justify-between fs-2 mb-2">
               <span className="text-[var(--muted)] truncate pr-3">
-                识图 {clipProgress.current || (clipProgress.total ? '' : '正在准备…')}
+                正在索引 {clipProgress.current || (clipProgress.total ? '' : '正在准备…')}
               </span>
               <span className="flex items-center gap-1 shrink-0">
                 <span className="text-[var(--text)] tabular-nums">
@@ -2125,15 +2323,15 @@ export default function App() {
             </div>
             <div className="mt-2 flex items-center gap-1.5">
               <button
-                className="btn btn-ghost btn-danger h-6 px-2 text-[12px]"
+                className="btn btn-sm btn-ghost btn-danger px-2"
                 onClick={() => {
                   void window.api.clipCancel()
-                  notify('正在停止语义索引…')
+                  notify('正在停止索引…')
                 }}
               >
                 停止索引
               </button>
-              <span className="ml-auto text-[11px] text-[var(--faint)]">
+              <span className="ml-auto fs-1 text-[var(--faint)]">
                 只占用 2 个 CPU 线程
               </span>
             </div>
@@ -2145,12 +2343,14 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="absolute bottom-4 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--panel)] px-4 py-2 text-[13.5px] text-[var(--text)] shadow-xl"
+          className={`absolute ${
+            firstImportHint !== null ? 'bottom-[72px]' : 'bottom-4'
+          } left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--panel)] px-4 py-2 fs-3 text-[var(--text)] shadow-[var(--shadow-2)]`}
         >
           <span>{toast.text}</span>
           {toast.undo && (
             <button
-              className="text-[var(--accent-2)] hover:underline"
+              className="text-[var(--accent-emphasis)] hover:underline"
               onClick={() => void undoLast()}
             >
               撤销

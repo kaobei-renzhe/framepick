@@ -10,7 +10,7 @@ export interface PerfTabProps {
   aiScoring: boolean
   canScore: boolean
   canAdvice: boolean
-  /** 这张不在 AI 处理范围内：不渲染任何 AI 按钮，只说明原因 */
+  /** 这张不在 AI 作用的照片内：不渲染任何 AI 按钮，只说明原因 */
   scopeBlocked?: boolean
   scopeHint?: string
   onScore: () => void
@@ -35,12 +35,12 @@ export default function PerfTab({
         <Section title="AI 评分">
           <div className="flex items-baseline gap-1.5">
             <span
-              className="text-[26px] font-bold leading-none tabular-nums"
+              className="fs-6 font-bold leading-none tabular-nums"
               style={{ color: scoreColor(item.quality.overall) }}
             >
               {item.quality.overall}
             </span>
-            <span className="text-[11px] text-[var(--faint)]">/ 100</span>
+            <span className="fs-1 text-[var(--faint)]">/ 100</span>
           </div>
           <div className="mt-2 space-y-1.5">
             {(
@@ -52,7 +52,7 @@ export default function PerfTab({
               ] as Array<[string, number]>
             ).map(([label, value]) => (
               <div key={label} className="flex items-center gap-2">
-                <span className="w-[42px] shrink-0 text-[11px] text-[var(--faint)]">{label}</span>
+                <span className="w-[42px] shrink-0 fs-1 text-[var(--faint)]">{label}</span>
                 <span className="h-[4px] flex-1 overflow-hidden rounded-full bg-[var(--panel-2)]">
                   <span
                     className="block h-full rounded-full"
@@ -62,30 +62,30 @@ export default function PerfTab({
                     }}
                   />
                 </span>
-                <span className="w-[22px] shrink-0 text-right text-[11px] tabular-nums text-[var(--muted)]">
+                <span className="w-[22px] shrink-0 text-right fs-1 tabular-nums text-[var(--muted)]">
                   {value}
                 </span>
               </div>
             ))}
           </div>
           {item.quality.comment && (
-            <div className="mt-2 text-[12px] leading-4 text-[var(--muted)]">
+            <div className="mt-2 fs-2 leading-4 text-[var(--muted)]">
               {item.quality.comment}
             </div>
           )}
-          <div className="mt-1.5 text-[11px] leading-4 text-[var(--faint)]">
+          <div className="mt-1.5 fs-1 leading-4 text-[var(--faint)]">
             {item.quality.model || '未知模型'} · {formatDate(item.quality.updatedAt)}
           </div>
         </Section>
       ) : (
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-3 text-[12px] leading-5 text-[var(--faint)]">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-3 fs-2 leading-5 text-[var(--faint)]">
           这张还没有 AI 评分。
         </div>
       )}
 
       {scopeBlocked ? (
-        <div className="mt-3 rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-2.5 py-2 text-[11px] leading-4 text-[var(--faint)]">
-          {scopeHint || '这张不在「AI 作用的照片」里'}，所以这里不显示 AI 评分和后期建议。想用的话，去「设置 → 语义索引 → AI 作用的照片」放宽条件。
+        <div className="mt-3 rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-2.5 py-2 fs-1 leading-4 text-[var(--faint)]">
+          {scopeHint || '这张不在「AI 作用的照片」里'}，所以这里不显示 AI 评分和后期建议。想用的话，去「设置 → 语义搜图 → AI 作用的照片」放宽条件。
         </div>
       ) : (
         (canScore || canAdvice) && (
@@ -98,7 +98,7 @@ export default function PerfTab({
             >
               {canScore && (
                 <button
-                  className="btn h-7 px-2 text-[12px]"
+                  className="btn btn-sm px-2"
                   onClick={onScore}
                   disabled={aiScoring || quotaHint?.level === 'hard'}
                   title={
@@ -107,17 +107,17 @@ export default function PerfTab({
                       : '用 AI 评估构图、曝光、色彩、清晰度，结果存进图库（会调用模型）'
                   }
                 >
-                  <Gauge size={14} color="var(--accent-2)" />
+                  <Gauge size={14} color="var(--accent-emphasis)" />
                   {aiScoring ? '评分中…' : item.quality ? '重新评分' : 'AI 评分'}
                 </button>
               )}
               {canAdvice && (
                 <button
-                  className="btn h-7 px-2 text-[12px]"
+                  className="btn btn-sm px-2"
                   onClick={onAdvice}
                   title="让 AI 给出修图方向、参数调整与风格参考（会调用模型）"
                 >
-                  <Sparkles size={14} color="var(--accent-2)" /> AI 后期建议
+                  <Sparkles size={14} color="var(--accent-emphasis)" /> AI 后期建议
                 </button>
               )}
             </div>
@@ -125,7 +125,7 @@ export default function PerfTab({
         )
       )}
 
-      <div className="mt-3 text-[11px] leading-4 text-[var(--faint)]">
+      <div className="mt-3 fs-1 leading-4 text-[var(--faint)]">
         评分和评语只存在存照里，不会写进 XMP；写进照片旁边的是你自己打的星级、旗标和标签。
       </div>
     </div>

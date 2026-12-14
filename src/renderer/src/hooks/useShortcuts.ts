@@ -8,6 +8,8 @@ export interface ShortcutOptions {
   pickDeliveryOpen: boolean
   /** 帮助弹层打开时，主图库不再抢键盘 */
   helpOpen: boolean
+  /** 任意弹层（设置/导入/智能筛选/导出…）打开时为 true：主图库不抢键盘 */
+  modalOpen: boolean
   library: string | null
   useCaseLoaded: boolean
   useCase: AppUseCase | null
@@ -39,15 +41,32 @@ export function useShortcuts(options: ShortcutOptions): void {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
+      // 别的处理器已经处理掉的键（弹层自己的 Esc 等）不要再抢
+      if (e.defaultPrevented) return
       const o = latest.current
+      // 任意弹层打开：主图库彻底让位（弹层自己处理 Esc 和按键）
+      if (o.modalOpen) return
       // 人像工作台 / 选片交付 / 帮助弹层有自己的一套交互，主图库不要再抢键
       if (o.portraitOpen || o.pickDeliveryOpen || o.helpOpen) return
       if (o.library && o.useCaseLoaded && o.useCase === null) return
       const el = document.activeElement as HTMLElement | null
       const typing =
-        !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)
+        !!el &&
+        (el.tagName === 'INPUT' ||
+          el.tagName === 'TEXTAREA' ||
+          el.tagName === 'SELECT' ||
+          el.isContentEditable)
 
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !typing) {
+      // 输入态先让路：Esc 只退出输入（blur 触发 onBlur 保存），绝不关面板
+      if (typing) {
+        if (e.key === 'Escape') {
+          e.preventDefault()
+          el.blur()
+        }
+        return
+      }
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault()
         void o.undoLast()
         return
@@ -61,7 +80,6 @@ export function useShortcuts(options: ShortcutOptions): void {
       }
       // 灯箱打开时，键盘交给灯箱自己，别把后面的列表也动了
       if (o.lightboxId) return
-      if (typing) return
 
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
         // 只全选"当前已加载"的图片：不去主进程拉全库 id，避免一次选中上万张后再逐条发 IPC
@@ -79,6 +97,8 @@ export function useShortcuts(options: ShortcutOptions): void {
         })
         return
       }
+      // 带修饰键的组合留给系统与全局快捷键（Ctrl+1/2/3 切视图等），不再当评分/旗标/导航
+      if (e.ctrlKey || e.metaKey || e.altKey) return
       // macOS 键盘的主删除键是 Backspace，Windows 上不认它，免得误删
       const macDelete = e.key === 'Backspace' && window.env?.platform === 'darwin'
       if ((e.key === 'Delete' || macDelete) && (o.selectedIds.length || o.activeId)) {
@@ -86,7 +106,13 @@ export function useShortcuts(options: ShortcutOptions): void {
         void o.deleteSelected()
         return
       }
-      if (/^[0-5]$/.test(e.key) && (o.selectedIds.length || o.activeId)) {
+      if (
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        /^[0-5]$/.test(e.key) &&
+        (o.selectedIds.length || o.activeId)
+      ) {
         e.preventDefault()
         void o.rateSelected(Number(e.key))
         return

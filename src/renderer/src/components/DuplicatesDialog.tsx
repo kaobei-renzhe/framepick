@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Copy, Trash2, X } from 'lucide-react'
 import type { DuplicateGroup } from '@shared/types'
 import { formatBytes, thumbUrl } from '../lib/format'
+import { useModalFocus } from '../hooks/useModalFocus'
 
 interface DuplicatesDialogProps {
   onClose: () => void
@@ -9,6 +10,7 @@ interface DuplicatesDialogProps {
 }
 
 export default function DuplicatesDialog({ onClose, onRemove }: DuplicatesDialogProps) {
+  const modalRef = useModalFocus<HTMLDivElement>()
   const [groups, setGroups] = useState<DuplicateGroup[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -25,6 +27,14 @@ export default function DuplicatesDialog({ onClose, onRemove }: DuplicatesDialog
     void load()
   }, [load])
 
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
   const removeDuplicates = async (group: DuplicateGroup): Promise<void> => {
     await onRemove(group.items.slice(1).map((i) => i.id))
     await load()
@@ -35,27 +45,32 @@ export default function DuplicatesDialog({ onClose, onRemove }: DuplicatesDialog
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-[var(--overlay)] " onClick={onClose}>
       <div
-        className="w-[760px] max-h-[80vh] rounded-2xl border border-[var(--border)] bg-[var(--panel)] shadow-2xl flex flex-col"
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="duplicates-title"
+        tabIndex={-1}
+        className="w-[760px] max-h-[80vh] rounded-2xl border border-[var(--border)] bg-[var(--panel)] shadow-[var(--shadow-3)] flex flex-col outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="h-[48px] shrink-0 px-4 flex items-center gap-2 border-b border-[var(--border)]">
-          <Copy size={16} color="var(--accent-2)" />
-          <span className="text-[15px] font-bold">重复照片</span>
+          <Copy size={16} color="var(--accent-emphasis)" />
+          <span id="duplicates-title" className="fs-4 font-bold">重复照片</span>
           {!loading && (
-            <span className="text-[12px] text-[var(--faint)]">
+            <span className="fs-2 text-[var(--faint)]">
               {groups.length} 组 · 可清理 {total} 张
             </span>
           )}
-          <button className="btn btn-ghost h-7 px-1.5 ml-auto" onClick={onClose}>
+          <button type="button" aria-label="关闭" className="btn btn-sm btn-ghost px-1.5 ml-auto" onClick={onClose}>
             <X size={16} />
           </button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-4">
-          {loading && <div className="py-16 text-center text-[13.5px] text-[var(--muted)]">正在比对…</div>}
+          {loading && <div className="py-16 text-center fs-3 text-[var(--muted)]">正在比对…</div>}
 
           {!loading && groups.length === 0 && (
-            <div className="py-16 text-center text-[13.5px] text-[var(--muted)]">
+            <div className="py-16 text-center fs-3 text-[var(--muted)]">
               没有发现重复或高度相似的照片
             </div>
           )}
@@ -64,9 +79,9 @@ export default function DuplicatesDialog({ onClose, onRemove }: DuplicatesDialog
             {groups.map((group) => (
               <div key={group.hash} className="rounded-2xl border border-[var(--border)] p-3">
                 <div className="flex items-center gap-2 mb-2">
-                  <span className="text-[12px] text-[var(--muted)]">{group.items.length} 张相似</span>
+                  <span className="fs-2 text-[var(--muted)]">{group.items.length} 张相似</span>
                   <button
-                    className="btn btn-ghost h-6 px-2 ml-auto text-[12px] btn-danger"
+                    className="btn btn-sm btn-ghost px-2 ml-auto btn-danger"
                     onClick={() => void removeDuplicates(group)}
                   >
                     <Trash2 size={14} /> 保留第一张，移除其余
@@ -83,11 +98,11 @@ export default function DuplicatesDialog({ onClose, onRemove }: DuplicatesDialog
                           loading="lazy"
                         />
                       </div>
-                      <div className="mt-1 text-[11px] text-[var(--muted)] truncate" title={item.path}>
+                      <div className="mt-1 fs-1 text-[var(--muted)] truncate select-text" title={item.path}>
                         {i === 0 ? '保留 · ' : ''}
                         {item.name}
                       </div>
-                      <div className="text-[11px] text-[var(--faint)]">{formatBytes(item.size)}</div>
+                      <div className="fs-1 text-[var(--faint)]">{formatBytes(item.size)}</div>
                     </div>
                   ))}
                 </div>

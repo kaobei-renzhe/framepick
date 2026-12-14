@@ -92,6 +92,7 @@
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit",
     "check:contrast": "node scripts/check-contrast.mjs",
+    "check:ui-guards": "node scripts/check-ui-guards.mjs",
     "verify:dist": "node scripts/verify-dist.mjs",
     "test": "vitest run",
     "bench": "node scripts/bench.mjs",

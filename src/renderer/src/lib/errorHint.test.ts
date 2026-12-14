@@ -1,3 +1,6 @@
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { errorText, explainError, friendlyError } from './errorHint'
 
@@ -53,5 +56,33 @@ describe('errorText / explainError', () => {
       explainError(new Error("Error invoking remote method 'import:paths': Error: 无法解码 HEIC"))
     ).toContain('HEIF 图像扩展')
     expect(explainError(new Error('boom'))).toBe('boom')
+  })
+})
+
+describe('渲染层错误处理守卫', () => {
+  it('不再手写错误清洗或直出 Error.message', () => {
+    const root = fileURLToPath(new URL('..', import.meta.url))
+    const files: string[] = []
+    const walk = (dir: string): void => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name)
+        if (entry.isDirectory()) walk(full)
+        else if (/\.(tsx|ts)$/.test(entry.name) && !/\.test\./.test(entry.name)) files.push(full)
+      }
+    }
+    walk(root)
+    const offenders: string[] = []
+    for (const file of files) {
+      if (file.endsWith(`${join('lib', 'errorHint.ts')}`)) continue
+      const text = readFileSync(file, 'utf8')
+      if (
+        /as Error\)\??\.message/.test(text) ||
+        text.includes('Error invoking remote method') ||
+        /function (?:errorText|cleanError|explainError)\(/.test(text)
+      ) {
+        offenders.push(file.slice(root.length + 1))
+      }
+    }
+    expect(offenders).toEqual([])
   })
 })

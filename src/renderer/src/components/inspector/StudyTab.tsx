@@ -24,6 +24,7 @@ import { llmHint } from '../../lib/llmHint'
 import { modLabel } from '../../lib/platform'
 import { useAiQuotaHint } from '../../hooks/useAiQuotaHint'
 import AiDataNotice from '../AiDataNotice'
+import { explainError } from '../../lib/errorHint'
 
 export interface StudyTabProps {
   item: Item
@@ -32,7 +33,7 @@ export interface StudyTabProps {
   aiReady?: boolean
   /** 读片对话能力是否开启 */
   canAsk?: boolean
-  /** 这张不在 AI 处理范围内：隐藏所有 AI 入口，只留手工笔记 */
+  /** 这张不在 AI 作用的照片内：隐藏所有 AI 入口，只留手工笔记 */
   scopeBlocked?: boolean
   scopeHint?: string
   /** 灯箱用：把最新线程同步出去，圈选层跟着增删刷新 */
@@ -67,11 +68,6 @@ function modeLabel(mode: NoteMode): string {
   return mode === 'study' ? '研读' : '复盘'
 }
 
-function errorText(error: unknown): string {
-  return String((error as Error)?.message ?? error)
-    .replace(/^Error invoking remote method '[^']+':\s*/, '')
-    .replace(/^Error:\s*/, '')
-}
 
 function threadHistory(thread: NoteThread): SocraticTurn[] {
   return [
@@ -144,7 +140,7 @@ export default function StudyTab({
       if (currentItemId.current !== targetId) return
       setThreads([])
       onNotesChange?.([])
-      setError(`读取笔记失败：${errorText(err)}`)
+      setError(`读取笔记失败：${explainError(err)}`)
     }
   }, [item.id, onNotesChange])
 
@@ -195,7 +191,7 @@ export default function StudyTab({
       if (region) onRegionChange?.(null)
       await load()
     } catch (err) {
-      setError(`保存笔记失败：${errorText(err)}`)
+      setError(`保存笔记失败：${explainError(err)}`)
     } finally {
       setBusy(false)
     }
@@ -259,7 +255,7 @@ export default function StudyTab({
       })
       await load()
     } catch (err) {
-      setAiError(`AI 反问失败：${errorText(err)}`)
+      setAiError(`AI 反问失败：${explainError(err)}`)
       await load()
     } finally {
       setAiBusy(false)
@@ -296,7 +292,7 @@ export default function StudyTab({
       setFollowFor(null)
       await load()
     } catch (err) {
-      setError(`保存追问失败：${errorText(err)}`)
+      setError(`保存追问失败：${explainError(err)}`)
     } finally {
       setFollowBusy(false)
     }
@@ -332,7 +328,7 @@ export default function StudyTab({
       await window.api.notes.remove(thread.root.id)
       await load()
     } catch (err) {
-      setError(`删除失败：${errorText(err)}`)
+      setError(`删除失败：${explainError(err)}`)
     }
   }
 
@@ -348,19 +344,19 @@ export default function StudyTab({
       onReferenceChange?.()
     } catch (err) {
       setReference(!next)
-      setError(`保存参考片状态失败：${errorText(err)}`)
+      setError(`保存参考片状态失败：${explainError(err)}`)
     }
   }
 
   return (
     <div className={compact ? 'space-y-2.5 p-2.5' : 'space-y-3 p-3'}>
       <div className="flex items-center gap-1">
-        <span className="text-[12px] font-medium text-[var(--text)]">模式</span>
+        <span className="fs-2 font-medium text-[var(--text)]">模式</span>
         <div className="ml-auto flex rounded-lg border border-[var(--border)] p-0.5">
           {(['study', 'review'] as NoteMode[]).map((entry) => (
             <button
               key={entry}
-              className={`h-6 rounded-lg px-2 text-[11px] transition-colors ${
+              className={`h-6 rounded-lg px-2 fs-1 transition-colors ${
                 mode === entry
                   ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
                   : 'text-[var(--faint)] hover:text-[var(--text)]'
@@ -383,11 +379,11 @@ export default function StudyTab({
           checked={reference}
           onChange={() => void toggleReference()}
         />
-        <span className="text-[12px] text-[var(--text)]">参考片（学习用）</span>
-        <span className="ml-auto text-[11px] text-[var(--faint)]">按学别人拍法的方式提问</span>
+        <span className="fs-2 text-[var(--text)]">参考片（学习用）</span>
+        <span className="ml-auto fs-1 text-[var(--faint)]">按学别人拍法的方式提问</span>
       </label>
 
-      <div className="text-[11px] leading-4 text-[var(--faint)]">
+      <div className="fs-1 leading-4 text-[var(--faint)]">
         {!aiReady
           ? '大模型未启用，仍可手工记笔记；到「设置 → 大模型」配置后就能让老师反问。'
           : scopeBlocked
@@ -398,12 +394,12 @@ export default function StudyTab({
       </div>
 
       {error && (
-        <div className="rounded-2xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-2.5 py-2 text-[11px] leading-4 text-[var(--danger-text)]">
+        <div className="rounded-2xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-2.5 py-2 fs-1 leading-4 text-[var(--danger-text)]">
           {error}
         </div>
       )}
       {aiError && (
-        <div className="rounded-2xl border border-[var(--warn)]/40 bg-[var(--panel-2)] px-2.5 py-2 text-[11px] leading-4 text-[var(--warn)]">
+        <div className="rounded-2xl border border-[var(--warn)]/40 bg-[var(--panel-2)] px-2.5 py-2 fs-1 leading-4 text-[var(--warn)]">
           <div className="flex items-start gap-1.5">
             <AlertTriangle size={14} className="mt-0.5 shrink-0" />
             <span>{aiError}</span>
@@ -414,13 +410,13 @@ export default function StudyTab({
       <AiDataNotice hint={aiQuotaHint} />
 
       {threads === null ? (
-        <div className="py-6 text-center text-[12px] text-[var(--faint)]">读取笔记…</div>
+        <div className="py-6 text-center fs-2 text-[var(--faint)]">读取笔记…</div>
       ) : ordered.length === 0 ? (
         <div className="grid place-items-center rounded-2xl border border-dashed border-[var(--border)] bg-transparent px-3 py-7 text-center">
           <div>
             <BookOpen size={24} className="mx-auto mb-1.5 text-[var(--faint)] opacity-60" />
-            <div className="text-[12px] text-[var(--muted)]">还没有研读笔记</div>
-            <div className="mt-1 text-[11px] leading-4 text-[var(--faint)]">
+            <div className="fs-2 text-[var(--muted)]">还没有研读笔记</div>
+            <div className="mt-1 fs-1 leading-4 text-[var(--faint)]">
               写下：这块为什么吸引你、用了什么手法、下次怎么用。
             </div>
           </div>
@@ -446,7 +442,7 @@ export default function StudyTab({
                     : 'border-[var(--border)]'
                 }`}
               >
-                <div className="flex items-center gap-1.5 text-[11px] text-[var(--faint)]">
+                <div className="flex items-center gap-1.5 fs-1 text-[var(--faint)]">
                   <span className="rounded-lg bg-[var(--accent-soft)] px-1 py-0.5 text-[var(--accent-text)]">
                     {modeLabel(thread.root.mode)}
                   </span>
@@ -463,7 +459,7 @@ export default function StudyTab({
                   </button>
                 </div>
 
-                <div className="mt-1.5 whitespace-pre-wrap text-[12px] leading-5 text-[var(--text)]">
+                <div className="mt-1.5 whitespace-pre-wrap fs-2 leading-5 text-[var(--text)]">
                   {thread.root.body}
                 </div>
 
@@ -471,15 +467,15 @@ export default function StudyTab({
                   <div className="mt-2 space-y-1.5 border-l border-[var(--border)] pl-2">
                     {thread.replies.map((reply) => (
                       <div key={reply.id}>
-                        <div className="flex items-center gap-1 text-[11px] text-[var(--faint)]">
-                          <span className={reply.author === 'ai' ? 'text-[var(--accent-2)]' : ''}>
+                        <div className="flex items-center gap-1 fs-1 text-[var(--faint)]">
+                          <span className={reply.author === 'ai' ? 'text-[var(--accent-emphasis)]' : ''}>
                             {reply.author === 'ai' ? 'AI' : '我'}
                           </span>
                           <span>{noteKindLabel(reply)}</span>
                           <span className="ml-auto tabular-nums">{formatDate(reply.createdAt)}</span>
                         </div>
                         <div
-                          className={`mt-0.5 whitespace-pre-wrap text-[12px] leading-4 ${
+                          className={`mt-0.5 whitespace-pre-wrap fs-2 leading-4 ${
                             reply.author === 'ai'
                               ? 'text-[var(--accent-text)]'
                               : 'text-[var(--text)]'
@@ -493,7 +489,7 @@ export default function StudyTab({
                 )}
 
                 {thinking && (
-                  <div className="mt-2 flex items-center gap-1.5 text-[11px] text-[var(--muted)]">
+                  <div className="mt-2 flex items-center gap-1.5 fs-1 text-[var(--muted)]">
                     <Loader2 size={14} className="animate-spin" /> 老师正在想…
                   </div>
                 )}
@@ -501,7 +497,7 @@ export default function StudyTab({
                 {followFor === thread.root.id ? (
                   <div className="mt-2">
                     <textarea
-                      className="input h-[48px] w-full resize-none py-1.5 text-[12px] leading-5"
+                      className="input h-[48px] w-full resize-none py-1.5 fs-2 leading-5"
                       placeholder="继续追问，或补一句自己的观察…"
                       value={followDraft}
                       autoFocus
@@ -515,7 +511,7 @@ export default function StudyTab({
                     />
                     <div className="mt-1 flex flex-wrap items-center gap-1">
                       <button
-                        className="btn h-6 px-2 text-[11px]"
+                        className="btn btn-sm px-2 fs-1"
                         disabled={followBusy || aiBusy || !followDraft.trim()}
                         onClick={() => void submitFollow(thread)}
                       >
@@ -524,14 +520,14 @@ export default function StudyTab({
                       {aiAvailable && (
                         <>
                           <button
-                            className="btn h-6 px-2 text-[11px]"
+                            className="btn btn-sm px-2 fs-1"
                             disabled={aiBusy || aiHardBlocked || !followDraft.trim()}
                             onClick={() => void submitFollowWithAi(thread, false)}
                           >
                             <Sparkles size={14} /> 问 AI
                           </button>
                           <button
-                            className="btn btn-ghost h-6 px-2 text-[11px]"
+                            className="btn btn-sm btn-ghost px-2 fs-1"
                             disabled={aiBusy || aiHardBlocked || !followDraft.trim()}
                             onClick={() => void submitFollowWithAi(thread, true)}
                           >
@@ -540,7 +536,7 @@ export default function StudyTab({
                         </>
                       )}
                       <button
-                        className="btn btn-ghost ml-auto h-6 px-1.5"
+                        className="btn btn-sm btn-ghost ml-auto px-1.5"
                         onClick={() => {
                           setFollowFor(null)
                           setFollowDraft('')
@@ -553,7 +549,7 @@ export default function StudyTab({
                   </div>
                 ) : (
                   <button
-                    className="mt-1.5 flex items-center gap-1 text-[11px] text-[var(--faint)] hover:text-[var(--text)]"
+                    className="mt-1.5 flex items-center gap-1 fs-1 text-[var(--faint)] hover:text-[var(--text)]"
                     onClick={() => {
                       setFollowFor(thread.root.id)
                       setFollowDraft('')
@@ -573,8 +569,8 @@ export default function StudyTab({
           <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
             {onDrawingChange && (
               <button
-                className={`btn h-6 px-2 text-[11px] ${
-                  drawing ? 'border-[var(--accent)] text-[var(--accent-2)]' : ''
+                className={`btn btn-sm px-2 fs-1 ${
+                  drawing ? 'border-[var(--accent)] text-[var(--accent-emphasis)]' : ''
                 }`}
                 onClick={() => onDrawingChange(!drawing)}
                 title="在图上拖拽圈出一块区域，提问时带上它"
@@ -583,7 +579,7 @@ export default function StudyTab({
               </button>
             )}
             {region ? (
-              <span className="flex items-center gap-1 text-[11px] text-[var(--accent-text)]">
+              <span className="flex items-center gap-1 fs-1 text-[var(--accent-text)]">
                 已框选一块区域 · {Math.round(region.w * 100)}% × {Math.round(region.h * 100)}%
                 <button
                   className="grid h-5 w-5 place-items-center rounded-lg text-[var(--faint)] hover:bg-[var(--panel-2)] hover:text-[var(--text)]"
@@ -594,12 +590,12 @@ export default function StudyTab({
                 </button>
               </span>
             ) : (
-              !drawing && <span className="text-[11px] text-[var(--faint)]">不框就按整张图提问</span>
+              !drawing && <span className="fs-1 text-[var(--faint)]">不框就按整张图提问</span>
             )}
           </div>
         )}
         <textarea
-          className="input h-[70px] w-full resize-none py-1.5 text-[12px] leading-5"
+          className="input h-[70px] w-full resize-none py-1.5 fs-2 leading-5"
           placeholder={
             mode === 'study'
               ? '从这张图里看到了什么？想学哪一手？'
@@ -615,10 +611,10 @@ export default function StudyTab({
           }}
         />
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] text-[var(--faint)]">{modLabel} + Enter 保存</span>
+          <span className="fs-1 text-[var(--faint)]">{modLabel} + Enter 保存</span>
           <div className="ml-auto flex flex-wrap items-center gap-1">
             <button
-              className="btn h-7 px-2 text-[11px]"
+              className="btn btn-sm px-2 fs-1"
               disabled={busy || aiBusy || !draft.trim()}
               onClick={() => void submit()}
             >
@@ -627,7 +623,7 @@ export default function StudyTab({
             {aiAvailable && (
               <>
                 <button
-                  className="btn h-7 px-2 text-[11px]"
+                  className="btn btn-sm px-2 fs-1"
                   disabled={aiBusy || aiHardBlocked || !draft.trim()}
                   onClick={() => void submitWithAi(false)}
                   title={
@@ -642,7 +638,7 @@ export default function StudyTab({
                   {rootThinking ? '老师思考中…' : 'AI 反问'}
                 </button>
                 <button
-                  className="btn btn-ghost h-7 px-2 text-[11px]"
+                  className="btn btn-sm btn-ghost px-2 fs-1"
                   disabled={aiBusy || aiHardBlocked || !draft.trim()}
                   onClick={() => void submitWithAi(true)}
                   title={aiHardBlocked ? '今日外部 AI 额度已用完' : '跳过反问，直接给答案'}
@@ -655,7 +651,7 @@ export default function StudyTab({
         </div>
       </div>
 
-      <div className="text-[11px] leading-4 text-[var(--faint)]">
+      <div className="fs-1 leading-4 text-[var(--faint)]">
         {aiAvailable
           ? '手工记的和 AI 回的，都记在这条笔记下面。'
           : '现在写的是纯文字笔记，不依赖大模型。'}

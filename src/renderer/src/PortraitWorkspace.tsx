@@ -19,31 +19,26 @@ import Lightbox from './components/Lightbox'
 import PhotoInspector from './components/inspector/PhotoInspector'
 import PortraitReview from './components/PortraitReview'
 import PortraitStatusCard from './components/PortraitStatusCard'
+import { explainError } from './lib/errorHint'
 
 interface PortraitWorkspaceProps {
   onBack: () => void
   /** 大模型总开关与读片对话能力 */
   aiReady: boolean
   canAsk: boolean
-  /** AI 处理范围：超出范围的单张不显示 AI 操作 */
+  /** AI 作用的照片：超出范围的单张不显示 AI 操作 */
   aiScope: AiScope | null
   onAddToPick: (ids: number[]) => Promise<void>
-  /** 空状态没有可用判定时，直接去跑一次自动分类 */
+  /** 空状态没有可用判定时，直接去跑一次自动归类 */
   onAutoTag: () => void
   /** 了解可选的人像检测模型 */
   onHelp: () => void
-  /** 自动分类等外部操作完成后递增，用来重新读照片与降级结论 */
+  /** 自动归类等外部操作完成后递增，用来重新读照片与降级结论 */
   refreshTick: number
 }
 
 const PAGE_LIMIT = 500
 
-function errorText(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error)
-  return message
-    .replace(/^Error invoking remote method '[^']+':\s*/, '')
-    .replace(/^Error:\s*/, '')
-}
 
 /**
  * 人像工作台：左维度 / 中瀑布流 / 右详情。
@@ -124,18 +119,18 @@ export default function PortraitWorkspace({
       setItems(result.items)
       setTotal(result.total)
     } catch (error) {
-      setMessage(`读取照片失败：${errorText(error)}`)
+      setMessage(`读取照片失败：${explainError(error)}`)
     } finally {
       setLoading(false)
     }
   }, [picked, folderId])
 
   useEffect(() => {
-    void loadFacets().catch((error) => setMessage(`读取维度失败：${errorText(error)}`))
+    void loadFacets().catch((error) => setMessage(`读取维度失败：${explainError(error)}`))
   }, [loadFacets])
 
   useEffect(() => {
-    void loadFolders().catch((error) => setMessage(`读取文件夹失败：${errorText(error)}`))
+    void loadFolders().catch((error) => setMessage(`读取文件夹失败：${explainError(error)}`))
     void loadTags().catch(() => undefined)
   }, [loadFolders, loadTags])
 
@@ -143,7 +138,7 @@ export default function PortraitWorkspace({
     void loadItems()
   }, [loadItems])
 
-  // 自动分类 / 设置关闭后，App 会递增 refreshTick；重读照片与降级结论
+  // 自动归类 / 设置关闭后，App 会递增 refreshTick；重读照片与降级结论
   useEffect(() => {
     if (refreshTick === 0) return
     void loadItems()
@@ -167,7 +162,7 @@ export default function PortraitWorkspace({
     try {
       setPortraitStatus(await window.api.portraitStatus())
     } catch (error) {
-      setPortraitMsg(`读取人像模型状态失败：${errorText(error)}`)
+      setPortraitMsg(`读取人像模型状态失败：${explainError(error)}`)
     }
   }, [])
 
@@ -175,7 +170,7 @@ export default function PortraitWorkspace({
     void loadPortraitStatus()
   }, [loadPortraitStatus])
 
-  // 先读降级结论：人工 > 模型缓存 > 自动分类「人像」；没有检测模型也能筛
+  // 先读降级结论：人工 > 模型缓存 > 自动归类「人像」；没有检测模型也能筛
   useEffect(() => {
     if (items.length === 0) return
     let alive = true
@@ -235,7 +230,7 @@ export default function PortraitWorkspace({
       void window.api.portraitStatus().then(setPortraitStatus).catch(() => undefined)
     })()
       .catch((error) => {
-        if (scanToken.current === token) setPortraitMsg(`人像识别失败：${errorText(error)}`)
+        if (scanToken.current === token) setPortraitMsg(`人像识别失败：${explainError(error)}`)
       })
       .finally(() => {
         if (scanToken.current === token) {
@@ -284,7 +279,7 @@ export default function PortraitWorkspace({
     [items, activeId]
   )
   const targets = selection.length ? selection : activeId ? [activeId] : []
-  // AI 处理范围外的人像照不显示 AI 对话入口
+  // AI 作用的照片外的人像照不显示 AI 对话入口
   const currentScopeBlocked = Boolean(current && aiScope && !inAiScope(current, aiScope))
   const currentScopeHint =
     current && currentScopeBlocked && aiScope ? outOfScopeText(current, aiScope) : ''
@@ -358,7 +353,7 @@ export default function PortraitWorkspace({
       }
       await Promise.all([loadItems(), loadFacets()])
     } catch (error) {
-      setMessage(`标记失败：${errorText(error)}`)
+      setMessage(`标记失败：${explainError(error)}`)
     }
   }
 
@@ -371,7 +366,7 @@ export default function PortraitWorkspace({
       setAddingValueFor(null)
       await loadFacets()
     } catch (error) {
-      setMessage(`新增取值失败：${errorText(error)}`)
+      setMessage(`新增取值失败：${explainError(error)}`)
     }
   }
 
@@ -384,7 +379,7 @@ export default function PortraitWorkspace({
       setCreatingFacet(false)
       await loadFacets()
     } catch (error) {
-      setMessage(`新建维度失败：${errorText(error)}`)
+      setMessage(`新建维度失败：${explainError(error)}`)
     }
   }
 
@@ -403,7 +398,7 @@ export default function PortraitWorkspace({
       })
       await Promise.all([loadFacets(), loadItems()])
     } catch (error) {
-      setMessage(`删除失败：${errorText(error)}`)
+      setMessage(`删除失败：${explainError(error)}`)
     }
   }
 
@@ -453,7 +448,7 @@ export default function PortraitWorkspace({
       })
       await loadPortraitStatus()
     } catch (error) {
-      setMessage(`人工判定失败：${errorText(error)}`)
+      setMessage(`人工判定失败：${explainError(error)}`)
     }
   }
 
@@ -470,7 +465,7 @@ export default function PortraitWorkspace({
       })
       await loadPortraitStatus()
     } catch (error) {
-      setMessage(`清除判定失败：${errorText(error)}`)
+      setMessage(`清除判定失败：${explainError(error)}`)
     }
   }
 
@@ -480,7 +475,7 @@ export default function PortraitWorkspace({
       await window.api.bulkUpdate(targets, { rating })
       await loadItems()
     } catch (error) {
-      setMessage(`设置星级失败：${errorText(error)}`)
+      setMessage(`设置星级失败：${explainError(error)}`)
     }
   }
 
@@ -490,7 +485,7 @@ export default function PortraitWorkspace({
       await window.api.bulkUpdate(targets, { flag })
       await loadItems()
     } catch (error) {
-      setMessage(`设置去留失败：${errorText(error)}`)
+      setMessage(`设置去留失败：${explainError(error)}`)
     }
   }
 
@@ -511,18 +506,18 @@ export default function PortraitWorkspace({
       ) : (
         <>
           <header className="h-12 shrink-0 px-3 flex items-center gap-2 border-b border-[var(--border)] bg-[var(--chrome)]">
-            <button className="btn btn-ghost h-8 px-2 text-[12px]" onClick={onBack}>
+            <button className="btn btn-sm btn-ghost px-2" onClick={onBack}>
               <ArrowLeft size={16} strokeWidth={1.75} /> 图库
             </button>
             <div className="flex items-center gap-2">
-              <span className="text-[15px] font-bold">人像</span>
-              <span className="text-[12px] text-[var(--muted)] tabular-nums">
+              <span className="fs-4 font-bold">人像</span>
+              <span className="fs-2 text-[var(--muted)] tabular-nums">
                 {loading ? '正在读取' : `${shownItems.length} 张`}
                 {selection.length > 0 ? ` · 已选 ${selection.length}` : ''}
               </span>
             </div>
             <select
-              className="input h-8 min-w-[150px] max-w-[220px] text-[12px]"
+              className="input h-8 min-w-[150px] max-w-[220px] fs-2"
               value={folderId ?? ''}
               onChange={(event) => {
                 const value = event.target.value
@@ -541,12 +536,12 @@ export default function PortraitWorkspace({
             </select>
             {/* 列数切换＝缩略图大小。光秃秃的数字看不出含义，前面加「每行」标注 */}
             <div className="flex items-center gap-1.5" title="调整每行显示几张，也就是缩略图大小">
-              <span className="text-[11px] text-[var(--faint)]">每行</span>
+              <span className="fs-1 text-[var(--faint)]">每行</span>
               <div className="flex items-center rounded-lg border border-[var(--border)] bg-[var(--card)] p-0.5">
                 {[2, 3, 4].map((n) => (
                   <button
                     key={n}
-                    className={`h-7 w-7 rounded-lg text-[12px] tabular-nums ${
+                    className={`h-7 w-7 rounded-lg fs-2 tabular-nums ${
                       columns === n
                         ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
                         : 'text-[var(--faint)] hover:text-[var(--text)]'
@@ -563,7 +558,7 @@ export default function PortraitWorkspace({
             </div>
             {statusFilter !== 'all' && (
               <button
-                className="inline-flex items-center gap-1 h-7 px-2 rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[12px] text-[var(--accent-text)]"
+                className="inline-flex items-center gap-1 h-7 px-2 rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] fs-2 text-[var(--accent-text)]"
                 onClick={() => setStatusFilter('all')}
                 title="返回全部人像"
               >
@@ -573,7 +568,7 @@ export default function PortraitWorkspace({
             )}
             {reviewCount > 0 && portraitStatus?.modelReady && (
               <button
-                className="inline-flex items-center gap-1.5 h-8 px-2 rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[12px] text-[var(--accent-text)]"
+                className="inline-flex items-center gap-1.5 h-8 px-2 rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] fs-2 text-[var(--accent-text)]"
                 onClick={() => setReviewOpen(true)}
                 title="过待确认"
               >
@@ -582,7 +577,7 @@ export default function PortraitWorkspace({
             )}
             <span className="ml-auto" />
             <button
-              className="btn btn-ghost h-8 w-8 p-0"
+              className="btn btn-ghost w-8 p-0"
               onClick={() => void Promise.all([loadItems(), loadFacets(), loadFolders()])}
               title="重新读取照片与维度"
             >
@@ -591,7 +586,7 @@ export default function PortraitWorkspace({
           </header>
 
           {message && (
-            <div className="shrink-0 px-3 py-1.5 text-[12px] text-[var(--danger-text)] bg-[var(--danger-soft)] border-b border-[var(--danger-border)]">
+            <div className="shrink-0 px-3 py-1.5 fs-2 text-[var(--danger-text)] bg-[var(--danger-soft)] border-b border-[var(--danger-border)]">
               {message}
             </div>
           )}
@@ -611,16 +606,16 @@ export default function PortraitWorkspace({
                     />
                   ) : (
                     <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3">
-                      <div className="text-[12px] font-medium text-[var(--text)]">
-                        当前按自动分类筛选
+                      <div className="fs-2 font-medium text-[var(--text)]">
+                        当前按自动归类筛选
                       </div>
-                      <div className="mt-1 text-[11px] leading-4 text-[var(--faint)]">
+                      <div className="mt-1 fs-1 leading-4 text-[var(--faint)]">
                         零样本「人像」只适合粗筛；导入本地检测模型会更准。
                       </div>
                     </div>
                   )
                 ) : (
-                  <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 text-[12px] text-[var(--faint)]">
+                  <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 fs-2 text-[var(--faint)]">
                     正在读取人像状态…
                   </div>
                 )}
@@ -649,12 +644,12 @@ export default function PortraitWorkspace({
                           strokeWidth={1.75}
                           className={`transition-transform ${open ? '' : '-rotate-90'}`}
                         />
-                        <span className="text-[12px] font-bold text-[var(--text)]">{facet.name}</span>
-                        <span className="text-[11px] text-[var(--faint)]">
+                        <span className="fs-2 font-bold text-[var(--text)]">{facet.name}</span>
+                        <span className="fs-1 text-[var(--faint)]">
                           {facet.multi ? '可多选' : '单选'}
                         </span>
                         {active.length > 0 && (
-                          <span className="ml-auto text-[11px] tabular-nums text-[var(--accent-text)]">
+                          <span className="ml-auto fs-1 tabular-nums text-[var(--accent-text)]">
                             {active.length}
                           </span>
                         )}
@@ -666,7 +661,7 @@ export default function PortraitWorkspace({
                             return (
                               <button
                                 key={value.id}
-                                className={`inline-flex items-center gap-1 h-[23px] px-1.5 rounded-lg border text-[12px] transition-colors ${
+                                className={`inline-flex items-center gap-1 h-[23px] px-1.5 rounded-lg border fs-2 transition-colors ${
                                   on
                                     ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
                                     : 'border-[var(--border)] bg-[var(--panel-2)] text-[var(--faint)] hover:text-[var(--text)]'
@@ -681,7 +676,7 @@ export default function PortraitWorkspace({
                             )
                           })}
                           <button
-                            className="inline-flex items-center h-[23px] px-1.5 rounded-lg border border-dashed border-[var(--border)] text-[11px] text-[var(--faint)] hover:text-[var(--text)]"
+                            className="inline-flex items-center h-[23px] px-1.5 rounded-lg border border-dashed border-[var(--border)] fs-1 text-[var(--faint)] hover:text-[var(--text)]"
                             onClick={() => {
                               setAddingValueFor(addingValueFor === facet.id ? null : facet.id)
                               setValueDraft('')
@@ -691,14 +686,14 @@ export default function PortraitWorkspace({
                             <Plus size={12} strokeWidth={1.75} />
                           </button>
                           {facet.values.length === 0 && (
-                            <span className="text-[11px] text-[var(--faint)]">还没有选项</span>
+                            <span className="fs-1 text-[var(--faint)]">还没有选项</span>
                           )}
                         </div>
                       )}
                       {open && addingValueFor === facet.id && (
                         <div className="flex items-center gap-1 px-2 pb-2">
                           <input
-                            className="input h-7 min-w-0 flex-1 text-[12px]"
+                            className="input h-7 min-w-0 flex-1 fs-2"
                             value={valueDraft}
                             autoFocus
                             placeholder="新增选项"
@@ -708,7 +703,7 @@ export default function PortraitWorkspace({
                               if (event.key === 'Escape') setAddingValueFor(null)
                             }}
                           />
-                          <button className="btn h-7 px-2 text-[12px]" onClick={() => void addValue(facet.id)}>
+                          <button className="btn btn-sm px-2" onClick={() => void addValue(facet.id)}>
                             加
                           </button>
                         </div>
@@ -722,7 +717,7 @@ export default function PortraitWorkspace({
               {creatingFacet ? (
                 <div className="flex items-center gap-1 px-1">
                   <input
-                    className="input h-8 min-w-0 flex-1 text-[12px]"
+                    className="input h-8 min-w-0 flex-1 fs-2"
                     value={facetDraft}
                     autoFocus
                     placeholder="维度名，如 服装"
@@ -732,20 +727,20 @@ export default function PortraitWorkspace({
                       if (event.key === 'Escape') setCreatingFacet(false)
                     }}
                   />
-                  <button className="btn h-8 px-2 text-[12px]" onClick={() => void addFacet()}>
+                  <button className="btn btn-sm px-2" onClick={() => void addFacet()}>
                     建
                   </button>
                 </div>
               ) : (
                 <button
-                  className="btn btn-ghost h-8 w-full justify-center text-[12px]"
+                  className="btn btn-sm btn-ghost w-full justify-center"
                   onClick={() => setCreatingFacet(true)}
                 >
                   <Plus size={14} strokeWidth={1.75} /> 新建维度
                 </button>
               )}
               <button
-                className="mt-3 flex w-full items-center justify-between px-2 py-1.5 text-[11px] text-[var(--faint)] hover:text-[var(--text)]"
+                className="mt-3 flex w-full items-center justify-between px-2 py-1.5 fs-1 text-[var(--faint)] hover:text-[var(--text)]"
                 onClick={() => setStatusFilter('excluded')}
               >
                 <span>被判无人</span>
@@ -762,10 +757,10 @@ export default function PortraitWorkspace({
                 </div>
               ) : items.length === 0 ? (
                 <div className="h-full grid place-items-center">
-                  <div className="max-w-[320px] text-center text-[12px] leading-5 text-[var(--faint)]">
+                  <div className="max-w-[320px] text-center fs-2 leading-5 text-[var(--faint)]">
                     这个范围里还没有照片。
                     <div className="mt-2">
-                      <button className="btn btn-ghost h-8 px-2 text-[12px]" onClick={onBack}>
+                      <button className="btn btn-sm btn-ghost px-2" onClick={onBack}>
                         回图库导入
                       </button>
                     </div>
@@ -773,7 +768,7 @@ export default function PortraitWorkspace({
                 </div>
               ) : shownItems.length === 0 ? (
                 <div className="h-full grid place-items-center">
-                  <div className="max-w-[340px] text-center text-[12px] leading-5 text-[var(--faint)]">
+                  <div className="max-w-[340px] text-center fs-2 leading-5 text-[var(--faint)]">
                     {statusFilter === 'excluded' ? (
                       '这个范围里没有被判无人的照片。'
                     ) : portraitScanning && portraitProgress ? (
@@ -782,28 +777,28 @@ export default function PortraitWorkspace({
                       '正在读取人像状态…'
                     ) : !portraitStatus.modelReady ? (
                       <>
-                        <div className="text-[14px] font-bold text-[var(--text)]">
+                        <div className="fs-3 font-bold text-[var(--text)]">
                           还没有可用来筛选的人像判定
                         </div>
-                        <div className="mt-1.5 text-[12px] leading-5 text-[var(--muted)]">
-                          先跑一次「自动分类」（本地运行，不需要联网，几分钟），
+                        <div className="mt-1.5 fs-2 leading-5 text-[var(--muted)]">
+                          先跑一次「自动归类」（本地运行，不需要联网，几分钟），
                           跑完「人像」这一类就会被识别出来。
                         </div>
                         <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
                           <button
-                            className="btn btn-primary h-8 px-3 text-[12px]"
+                            className="btn btn-sm btn-primary px-3"
                             onClick={onAutoTag}
                           >
-                            去跑自动分类
+                            去跑自动归类
                           </button>
                           <button
-                            className="btn btn-ghost h-8 px-2 text-[12px]"
+                            className="btn btn-sm btn-ghost px-2"
                             onClick={onHelp}
                           >
                             了解人像检测
                           </button>
                         </div>
-                        <div className="mt-2 text-[11px] leading-4 text-[var(--faint)]">
+                        <div className="mt-2 fs-1 leading-4 text-[var(--faint)]">
                           零样本「人像」只适合粗筛；导入本地检测模型会更准。
                         </div>
                       </>
@@ -817,7 +812,7 @@ export default function PortraitWorkspace({
                     {statusFilter !== 'all' && (
                       <div className="mt-2">
                         <button
-                          className="btn btn-ghost h-8 px-2 text-[12px]"
+                          className="btn btn-sm btn-ghost px-2"
                           onClick={() => setStatusFilter('all')}
                         >
                           返回人像
@@ -830,7 +825,7 @@ export default function PortraitWorkspace({
                 <>
                   {portraitScanning && portraitProgress && (
                     <div className="mb-2 rounded-2xl border border-[var(--border)] bg-[var(--card)] px-2.5 py-2">
-                      <div className="flex items-center justify-between text-[12px] text-[var(--muted)]">
+                      <div className="flex items-center justify-between fs-2 text-[var(--muted)]">
                         <span>正在辨认人像</span>
                         <span className="tabular-nums">
                           {portraitProgress.done} / {portraitProgress.total}
@@ -849,19 +844,40 @@ export default function PortraitWorkspace({
                     </div>
                   )}
                   {portraitMsg && (
-                    <div className="mb-2 text-[12px] text-[var(--danger-text)]">{portraitMsg}</div>
+                    <div className="mb-2 fs-2 text-[var(--danger-text)]">{portraitMsg}</div>
                   )}
-                  <div style={{ columnCount: columns, columnGap: 16 }}>
+                  <div
+                    role="listbox"
+                    aria-multiselectable="true"
+                    aria-label="人像照片"
+                    style={{ columnCount: columns, columnGap: 16 }}
+                  >
                     {shownItems.map((item, index) => {
                       const on = selectionSet.has(item.id)
                       const marks = item.tags.filter((tag) => valueName.has(tag.id)).slice(0, 3)
+                      const markNames = marks
+                        .map((tag) => valueName.get(tag.id)?.name)
+                        .filter(Boolean)
                       return (
                         <button
                           key={item.id}
+                          type="button"
+                          role="option"
+                          aria-selected={on}
+                          aria-label={[item.name, on ? '已选' : '', ...markNames]
+                            .filter(Boolean)
+                            .join('，')}
+                          tabIndex={0}
                           data-gallery-id={item.id}
                           className="group relative block w-full mb-4 break-inside-avoid text-left rounded-2xl overflow-hidden bg-[var(--card)] shadow-[var(--shadow-1)] hover:shadow-[var(--shadow-2)]"
                           onClick={(event) => selectCard(item, event)}
                           onDoubleClick={() => setLightIndex(index)}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter' || event.key === ' ') {
+                              event.preventDefault()
+                              setLightIndex(index)
+                            }
+                          }}
                         >
                           <img
                             src={thumbUrl(item.id, 'mid')}
@@ -889,7 +905,7 @@ export default function PortraitWorkspace({
                             >
                               <div className="flex flex-wrap gap-1">
                                 {marks.map((tag) => (
-                                  <span key={tag.id} className="text-[11px] text-white/85">
+                                  <span key={tag.id} className="fs-1 text-white/85">
                                     {valueName.get(tag.id)?.name}
                                   </span>
                                 ))}
@@ -908,8 +924,8 @@ export default function PortraitWorkspace({
               <div className="shrink-0 border-b border-[var(--border)] p-2.5">
                 {targets.length === 0 ? (
                   <>
-                    <div className="text-[13.5px] font-bold text-[var(--text)]">本场人像</div>
-                    <div className="mt-1 text-[11px] leading-4 text-[var(--muted)]">
+                    <div className="fs-3 font-bold text-[var(--text)]">本场人像</div>
+                    <div className="mt-1 fs-1 leading-4 text-[var(--muted)]">
                       {portraitStatus?.modelReady
                         ? `已确认 ${
                             (portraitStatus.confirmedByModel ?? 0) +
@@ -917,14 +933,14 @@ export default function PortraitWorkspace({
                           } · 可能 ${portraitStatus.likely ?? 0} · 待确认 ${
                             portraitStatus.unresolved ?? 0
                           }`
-                        : '当前按自动分类的「人像」类目筛选；导入检测模型会更准。'}
+                        : '当前按自动归类的「人像」类目筛选；导入检测模型会更准。'}
                     </div>
                     {reviewCount > 0 && portraitStatus?.modelReady && (
-                      <button className="btn btn-primary mt-2 h-9 w-full" onClick={() => setReviewOpen(true)}>
+                      <button className="btn btn-lg btn-primary mt-2 w-full" onClick={() => setReviewOpen(true)}>
                         开始过待确认
                       </button>
                     )}
-                    <div className="mt-3 space-y-1 text-[11px] leading-4 text-[var(--faint)]">
+                    <div className="mt-3 space-y-1 fs-1 leading-4 text-[var(--faint)]">
                       <div>1. 先过待确认</div>
                       <div>2. 留用 / 淘汰</div>
                       <div>3. 加入选片</div>
@@ -932,13 +948,13 @@ export default function PortraitWorkspace({
                   </>
                 ) : (
                   <>
-                    <div className="truncate text-[12px] font-bold text-[var(--text)]">
+                    <div className="truncate fs-2 font-bold text-[var(--text)]">
                       {targets.length === 1 && current ? current.name : `已选 ${targets.length} 张`}
                     </div>
                     {targets.length === 1 && current && (
                       <div className="mt-2 flex items-center gap-1">
                         <button
-                          className={`h-7 rounded-lg px-2 text-[11px] ${
+                          className={`h-7 rounded-lg px-2 fs-1 ${
                             portraitFlags[current.id]?.override === 1
                               ? 'bg-[var(--accent-soft)] text-[var(--accent-text)] font-bold'
                               : 'text-[var(--muted)] hover:bg-[var(--panel-2)]'
@@ -948,7 +964,7 @@ export default function PortraitWorkspace({
                           是人像
                         </button>
                         <button
-                          className={`h-7 rounded-lg px-2 text-[11px] ${
+                          className={`h-7 rounded-lg px-2 fs-1 ${
                             portraitFlags[current.id]?.override === 0
                               ? 'bg-[var(--panel-3)] text-[var(--danger-text)] font-bold'
                               : 'text-[var(--muted)] hover:bg-[var(--panel-2)]'
@@ -958,7 +974,7 @@ export default function PortraitWorkspace({
                           不是
                         </button>
                         <button
-                          className="h-7 rounded-lg px-2 text-[11px] text-[var(--faint)] hover:bg-[var(--panel-2)]"
+                          className="h-7 rounded-lg px-2 fs-1 text-[var(--faint)] hover:bg-[var(--panel-2)]"
                           onClick={() => void clearPortraitVerdict(current.id)}
                         >
                           清除
@@ -969,7 +985,7 @@ export default function PortraitWorkspace({
                       {[1, 2, 3, 4, 5].map((n) => (
                         <button
                           key={n}
-                          className={`h-6 w-6 rounded text-[12px] tabular-nums ${
+                          className={`h-6 w-6 rounded fs-2 tabular-nums ${
                             current && targets.length === 1 && current.rating >= n
                               ? 'text-[var(--star)]'
                               : 'text-[var(--muted)] hover:text-[var(--star)]'
@@ -982,18 +998,18 @@ export default function PortraitWorkspace({
                       ))}
                     </div>
                     <div className="mt-1.5 flex items-center gap-1">
-                      <button className="btn btn-ghost h-7 px-2 text-[11px]" onClick={() => void flagTargets(1)}>
+                      <button className="btn btn-sm btn-ghost px-2 fs-1" onClick={() => void flagTargets(1)}>
                         留用
                       </button>
-                      <button className="btn btn-ghost h-7 px-2 text-[11px]" onClick={() => void flagTargets(-1)}>
+                      <button className="btn btn-sm btn-ghost px-2 fs-1" onClick={() => void flagTargets(-1)}>
                         淘汰
                       </button>
-                      <button className="btn btn-ghost h-7 px-2 text-[11px]" onClick={() => void flagTargets(0)}>
+                      <button className="btn btn-sm btn-ghost px-2 fs-1" onClick={() => void flagTargets(0)}>
                         清除
                       </button>
                     </div>
                     <button
-                      className="btn btn-primary mt-2 h-9 w-full"
+                      className="btn btn-lg btn-primary mt-2 w-full"
                       onClick={() => void onAddToPick(targets)}
                     >
                       加入选片
@@ -1018,7 +1034,7 @@ export default function PortraitWorkspace({
                     }}
                   />
                 ) : (
-                  <div className="p-3 text-[12px] leading-5 text-[var(--faint)]">
+                  <div className="p-3 fs-2 leading-5 text-[var(--faint)]">
                     点一张看细节；Ctrl 点选多张。
                     <br />
                     选中后这里会出现可选的动作。

@@ -37,7 +37,7 @@ export interface LlmAutoTagResult {
 
 export const autoTagCapability: LlmCapability<{ itemIds: number[] }, LlmAutoTagResult> = {
   id: 'photo.autoTag',
-  title: 'AI 自动分类（自定义模型）',
+  title: 'AI 分类（自定义模型）',
   description: '让当前模型判断照片属于哪个类目。比本地零样本准，本机模型不上传，外部服务按张计量。',
   maxItems: 12,
   async run(ctx, input) {

@@ -1,4 +1,4 @@
-/** AI 处理范围：星级门槛 + 文件夹范围（空数组表示不限） */
+/** AI 作用的照片：星级门槛 + 文件夹范围（空数组表示不限） */
 export interface AiScope {
   minRating: number
   folderIds: number[]

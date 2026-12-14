@@ -29,8 +29,8 @@ function Row({
       title={hint}
     >
       <span className={`h-1.5 w-1.5 rounded-full ${tone === 'accent' ? 'bg-[var(--accent)]' : 'bg-[var(--faint)]'}`} />
-      <span className="text-[12px] text-[var(--muted)]">{label}</span>
-      <span className="ml-auto text-[15px] font-bold tabular-nums text-[var(--text)]">{count}</span>
+      <span className="fs-2 text-[var(--muted)]">{label}</span>
+      <span className="ml-auto fs-4 font-bold tabular-nums text-[var(--text)]">{count}</span>
     </button>
   )
 }
@@ -40,12 +40,12 @@ export default function PortraitStatusCard({ status, onShowConfirmed, onShowLike
   const confirmed = status.confirmedByModel + status.confirmedByHuman
   return (
     <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-2">
-      <div className="px-2 pb-1 pt-0.5 text-[11px] text-[var(--faint)]">本场人像</div>
+      <div className="px-2 pb-1 pt-0.5 fs-1 text-[var(--faint)]">本场人像</div>
       <Row label="已确认" count={confirmed} hint="模型确认或你确认的人像" onClick={onShowConfirmed} tone="accent" />
       <Row label="可能" count={status.likely} hint="模型把握不大，值得看一眼" onClick={onShowLikely} />
       <Row label="待确认" count={status.unresolved} hint="还没检测，或检测失败" onClick={onShowReview} />
       {status.staleOverrides > 0 && (
-        <div className="px-2 pb-1 pt-2 text-[11px] leading-4 text-[var(--muted)]">
+        <div className="px-2 pb-1 pt-2 fs-1 leading-4 text-[var(--muted)]">
           模型已更新，{status.staleOverrides} 张人工判定仍保留
         </div>
       )}

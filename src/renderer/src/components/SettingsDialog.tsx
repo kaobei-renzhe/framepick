@@ -54,6 +54,8 @@ import {
   type ThumbQualityPref
 } from '@shared/thumbs'
 import { formatBytes } from '../lib/format'
+import { useModalFocus } from '../hooks/useModalFocus'
+import { explainError } from '../lib/errorHint'
 
 /** 设置面板的左侧分类 */
 export type SettingsTab = 'appearance' | 'llm' | 'semantic' | 'storage' | 'about'
@@ -69,7 +71,7 @@ interface SettingsDialogProps {
   /** 瀑布流缩略图清晰度，改完立即生效 */
   thumbQuality: ThumbQualityPref
   onThumbQuality: (pref: ThumbQualityPref) => void
-  /** 全部文件夹，用来选 AI 处理的文件夹范围 */
+  /** 全部文件夹，用来选 AI 作用的照片的文件夹范围 */
   folders: Folder[]
   /** 当前图库路径；切换图库后分类类目要重新读 */
   library: string | null
@@ -81,7 +83,7 @@ interface SettingsDialogProps {
 const TABS: Array<{ id: SettingsTab; label: string; hint: string; Icon: typeof Monitor }> = [
   { id: 'appearance', label: '外观', hint: '主题与界面风格', Icon: Palette },
   { id: 'llm', label: '大模型', hint: '服务商与密钥', Icon: Sparkles },
-  { id: 'semantic', label: '语义索引', hint: '识图与自动识图', Icon: Cpu },
+  { id: 'semantic', label: '语义搜图', hint: '语义搜图与自动归类', Icon: Cpu },
   { id: 'storage', label: '存储位置', hint: '索引与缓存放在哪', Icon: HardDrive },
   { id: 'about', label: '关于', hint: '版本与数据位置', Icon: Info }
 ]
@@ -121,14 +123,14 @@ function PathRow({
   return (
     <div className="flex items-start gap-2 px-3 py-2.5">
       <div className="min-w-0 flex-1">
-        <div className="text-[11px] text-[var(--faint)]">{label}</div>
-        <div className="break-all text-[12px] leading-4 text-[var(--text)]">
+        <div className="fs-1 text-[var(--faint)]">{label}</div>
+        <div className="break-all fs-2 leading-4 text-[var(--text)] select-text">
           {path ?? emptyHint}
         </div>
       </div>
       {path && (
         <button
-          className="btn btn-ghost h-6 px-1.5 shrink-0"
+          className="btn btn-sm btn-ghost px-1.5 shrink-0"
           title="打开这个目录"
           onClick={() => onOpen(path)}
         >
@@ -223,6 +225,7 @@ export default function SettingsDialog({
   onClose,
   initialTab = 'appearance'
 }: SettingsDialogProps) {
+  const modalRef = useModalFocus<HTMLDivElement>()
   const [tab, setTab] = useState<SettingsTab>(initialTab)
   const [saving, setSaving] = useState(false)
   const [skinSaving, setSkinSaving] = useState(false)
@@ -232,7 +235,7 @@ export default function SettingsDialog({
   const [modelMsg, setModelMsg] = useState<string | null>(null)
   const [scoreMinRating, setScoreMinRating] = useState<number | null>(null)
   const [scoreCounts, setScoreCounts] = useState<{ matched: number; total: number } | null>(null)
-  /** AI 处理的文件夹范围；null = 还没读回来 */
+  /** AI 作用的照片的文件夹范围；null = 还没读回来 */
   const [scopeFolders, setScopeFolders] = useState<number[] | null>(null)
   const [scoreBusy, setScoreBusy] = useState(false)
   const [llm, setLlm] = useState<LlmStatus | null>(null)
@@ -364,7 +367,7 @@ export default function SettingsDialog({
       .catch(() => setUpdateEnabled(false))
   }, [])
 
-  // 类目按图库隔离：切到语义索引或换图库时重新读一次
+  // 类目按图库隔离：切到语义搜图或换图库时重新读一次
   useEffect(() => {
     if (tab !== 'semantic') return
     let alive = true
@@ -399,17 +402,9 @@ export default function SettingsDialog({
     try {
       await window.api.openPath(path)
     } catch (error) {
-      setOpenError(
-        `打不开 ${path}：${String((error as Error).message).replace(
-          /^Error invoking remote method '[^']+': /,
-          ''
-        )}`
-      )
+      setOpenError(`打不开 ${path}：${explainError(error)}`)
     }
   }
-
-  const errorText = (error: unknown): string =>
-    String((error as Error).message).replace(/^Error invoking remote method '[^']+': /, '')
 
   const addCategory = async (): Promise<void> => {
     const name = categoryDraft.trim()
@@ -422,7 +417,7 @@ export default function SettingsDialog({
       setCategoryDraft('')
     } catch (error) {
       setCategoryError(true)
-      setCategoryMsg(errorText(error))
+      setCategoryMsg(explainError(error))
     } finally {
       setCategoryBusy(false)
     }
@@ -440,7 +435,7 @@ export default function SettingsDialog({
       setCategoryEditing(null)
     } catch (error) {
       setCategoryError(true)
-      setCategoryMsg(errorText(error))
+      setCategoryMsg(explainError(error))
     } finally {
       setCategoryBusy(false)
     }
@@ -459,7 +454,7 @@ export default function SettingsDialog({
       }
     } catch (error) {
       setPortraitError(true)
-      setPortraitMsg(errorText(error))
+      setPortraitMsg(explainError(error))
     } finally {
       setPortraitBusy(false)
     }
@@ -469,7 +464,7 @@ export default function SettingsDialog({
     if (portraitBusy) return
     const ok = await window.api.confirm(
       '移除人像检测模型？',
-      '移除后会回到自动分类的降级筛选，已有人工判定与自动分类标签不受影响。'
+      '移除后会回到自动归类的降级筛选，已有人工判定与自动归类标签不受影响。'
     )
     if (!ok) return
     setPortraitBusy(true)
@@ -477,10 +472,10 @@ export default function SettingsDialog({
     setPortraitError(false)
     try {
       setPortraitStatus(await window.api.portraitRemoveModel())
-      setPortraitMsg('已移除，人像工作台回到自动分类筛选')
+      setPortraitMsg('已移除，人像工作台回到自动归类筛选')
     } catch (error) {
       setPortraitError(true)
-      setPortraitMsg(errorText(error))
+      setPortraitMsg(explainError(error))
     } finally {
       setPortraitBusy(false)
     }
@@ -509,7 +504,7 @@ export default function SettingsDialog({
       )
     } catch (error) {
       setCategoryError(true)
-      setCategoryMsg(errorText(error))
+      setCategoryMsg(explainError(error))
     } finally {
       setCategoryBusy(false)
     }
@@ -528,7 +523,7 @@ export default function SettingsDialog({
       setTransferMsg(`已导出全部偏好与 ${result.gear} 台设备：${result.path}`)
     } catch (error) {
       setTransferError(true)
-      setTransferMsg(`导出失败：${errorText(error)}`)
+      setTransferMsg(`导出失败：${explainError(error)}`)
     } finally {
       setTransferBusy(null)
     }
@@ -556,7 +551,7 @@ export default function SettingsDialog({
       setNeedReload(true)
     } catch (error) {
       setTransferError(true)
-      setTransferMsg(`导入失败：${errorText(error)}`)
+      setTransferMsg(`导入失败：${explainError(error)}`)
     } finally {
       setTransferBusy(null)
     }
@@ -576,7 +571,7 @@ export default function SettingsDialog({
       setDiagMsg(`已导出到 ${result.path}（${formatBytes(result.bytes)}）`)
     } catch (error) {
       setDiagError(true)
-      setDiagMsg(`导出失败：${errorText(error)}`)
+      setDiagMsg(`导出失败：${explainError(error)}`)
     } finally {
       setDiagBusy(false)
     }
@@ -590,7 +585,7 @@ export default function SettingsDialog({
       await window.api.openLogDir()
     } catch (error) {
       setDiagError(true)
-      setDiagMsg(`打开日志目录失败：${errorText(error)}`)
+      setDiagMsg(`打开日志目录失败：${explainError(error)}`)
     }
   }
 
@@ -612,7 +607,7 @@ export default function SettingsDialog({
     }
   }
 
-  /** 改 AI 处理的文件夹范围：空数组表示全部文件夹 */
+  /** 改 AI 作用的照片的文件夹范围：空数组表示全部文件夹 */
   const changeScopeFolders = async (next: number[]): Promise<void> => {
     if (scoreBusy) return
     setScoreBusy(true)
@@ -690,7 +685,7 @@ export default function SettingsDialog({
         }`
       )
     } catch (error) {
-      setXmpMsg(`导出 XMP 失败：${(error as Error).message}`)
+      setXmpMsg(`导出 XMP 失败：${explainError(error)}`)
     } finally {
       setXmpBusy(false)
       setXmpProgress(null)
@@ -727,7 +722,7 @@ export default function SettingsDialog({
         `已导入 ${imported.imported} 张${imported.failed ? ` · ${imported.failed} 张失败` : ''}`
       )
     } catch (error) {
-      setXmpMsg(`检查外部修改失败：${(error as Error).message}`)
+      setXmpMsg(`检查外部修改失败：${explainError(error)}`)
     } finally {
       setXmpBusy(false)
       setXmpProgress(null)
@@ -791,7 +786,7 @@ export default function SettingsDialog({
         .join('，')
       setIndexMsg(`已移动到新位置${detail ? `（${detail}）` : ''}`)
     } catch (error) {
-      setIndexMsg(`移动失败：${(error as Error).message}`)
+      setIndexMsg(`移动失败：${explainError(error)}`)
     } finally {
       setIndexBusy(false)
     }
@@ -938,9 +933,9 @@ export default function SettingsDialog({
     <div className="space-y-2">
       {llmEditing === 'new' && (
         <label className="block">
-          <span className="text-[11px] text-[var(--faint)]">厂商预设</span>
+          <span className="fs-1 text-[var(--faint)]">厂商预设</span>
           <select
-            className="input h-7 text-[12px] w-full mt-1"
+            className="input h-7 fs-2 w-full mt-1"
             value={LLM_MODEL_PRESETS.find((preset) => preset.baseUrl === llmForm.baseUrl)?.id ?? ''}
             onChange={(event) => {
               const preset = LLM_MODEL_PRESETS.find((entry) => entry.id === event.target.value)
@@ -969,18 +964,18 @@ export default function SettingsDialog({
 
       <div className="grid grid-cols-2 gap-2">
         <label className="block">
-          <span className="text-[11px] text-[var(--faint)]">显示名称</span>
+          <span className="fs-1 text-[var(--faint)]">显示名称</span>
           <input
-            className="input h-7 text-[12px] w-full mt-1"
+            className="input h-7 fs-2 w-full mt-1"
             value={llmForm.name}
             onChange={(event) => patchForm({ name: event.target.value })}
             placeholder="例如 DeepSeek V3"
           />
         </label>
         <label className="block">
-          <span className="text-[11px] text-[var(--faint)]">模型名</span>
+          <span className="fs-1 text-[var(--faint)]">模型名</span>
           <input
-            className="input h-7 text-[12px] w-full mt-1"
+            className="input h-7 fs-2 w-full mt-1"
             value={llmForm.model}
             onChange={(event) => patchForm({ model: event.target.value })}
             placeholder="例如 gpt-4o-mini / qwen-vl-max"
@@ -990,21 +985,21 @@ export default function SettingsDialog({
 
       <div className="grid grid-cols-[1fr_90px] gap-2">
         <label className="block">
-          <span className="text-[11px] text-[var(--faint)]">接口地址</span>
+          <span className="fs-1 text-[var(--faint)]">接口地址</span>
           <input
-            className="input h-7 text-[12px] w-full mt-1"
+            className="input h-7 fs-2 w-full mt-1"
             value={llmForm.baseUrl}
             onChange={(event) => patchForm({ baseUrl: event.target.value })}
             placeholder="https://api.example.com/v1"
           />
         </label>
         <label className="block">
-          <span className="text-[11px] text-[var(--faint)]">超时（秒）</span>
+          <span className="fs-1 text-[var(--faint)]">超时（秒）</span>
           <input
             type="number"
             min={5}
             max={300}
-            className="input h-7 text-[12px] w-full mt-1"
+            className="input h-7 fs-2 w-full mt-1"
             value={llmForm.timeoutSeconds}
             onChange={(event) => patchForm({ timeoutSeconds: event.target.value })}
           />
@@ -1013,26 +1008,26 @@ export default function SettingsDialog({
 
       <div className="grid grid-cols-2 gap-2">
         <label className="block">
-          <span className="text-[11px] text-[var(--faint)]">温度（留空用推荐值）</span>
+          <span className="fs-1 text-[var(--faint)]">温度（留空用推荐值）</span>
           <input
             type="number"
             min={0}
             max={2}
             step={0.05}
-            className="input h-7 text-[12px] w-full mt-1"
+            className="input h-7 fs-2 w-full mt-1"
             value={llmForm.temperature}
             onChange={(event) => patchForm({ temperature: event.target.value })}
             placeholder="评分 0.2 / 研读 0.65"
           />
         </label>
         <label className="block">
-          <span className="text-[11px] text-[var(--faint)]">单次回复长度（留空用推荐值）</span>
+          <span className="fs-1 text-[var(--faint)]">单次回复长度（留空用推荐值）</span>
           <input
             type="number"
             min={16}
             max={32000}
             step={64}
-            className="input h-7 text-[12px] w-full mt-1"
+            className="input h-7 fs-2 w-full mt-1"
             value={llmForm.maxOutputTokens}
             onChange={(event) => patchForm({ maxOutputTokens: event.target.value })}
             placeholder="评分 400 / 建议 800"
@@ -1048,7 +1043,7 @@ export default function SettingsDialog({
             checked={llmForm.vision}
             onChange={(event) => patchForm({ vision: event.target.checked })}
           />
-          <span className="text-[12px]">能看图</span>
+          <span className="fs-2">能看图</span>
         </label>
         <label className="flex cursor-pointer items-center gap-1.5">
           <input
@@ -1057,13 +1052,13 @@ export default function SettingsDialog({
             checked={llmForm.jsonMode}
             onChange={(event) => patchForm({ jsonMode: event.target.checked })}
           />
-          <span className="text-[12px]">支持 JSON 模式</span>
+          <span className="fs-2">支持 JSON 模式</span>
         </label>
         <div className="ml-auto flex items-center gap-1.5">
-          <button className="btn btn-ghost h-7 px-2 text-[12px]" onClick={() => setLlmEditing(null)}>
+          <button className="btn btn-sm btn-ghost px-2" onClick={() => setLlmEditing(null)}>
             取消
           </button>
-          <button className="btn h-7 px-2.5 text-[12px]" onClick={() => void commitModel()}>
+          <button className="btn btn-sm px-2.5" onClick={() => void commitModel()}>
             保存模型
           </button>
         </div>
@@ -1092,13 +1087,13 @@ export default function SettingsDialog({
       const status = await window.api.selectEmbeddingModel(id)
       setModelMsg(
         status.total > status.indexed
-          ? `已切换到 ${label}：旧模型索引保留，随时能切回；新模型还有 ${status.total - status.indexed} 张需要重建索引，点侧栏「语义索引」或开启「闲时自动建立」慢慢跑。`
+          ? `已切换到 ${label}：旧模型索引保留，随时能切回；新模型还有 ${status.total - status.indexed} 张需要重建索引，点侧栏「语义搜图」或开启「闲时自动建立」慢慢跑。`
           : `已切换到 ${label}：旧模型索引保留，新模型的索引已就绪。`
       )
       await refreshModels()
       return true
     } catch (error) {
-      setModelMsg(`切换失败：${(error as Error).message}`)
+      setModelMsg(`切换失败：${explainError(error)}`)
       return false
     } finally {
       setModelBusy(null)
@@ -1114,11 +1109,11 @@ export default function SettingsDialog({
       const ok = await switchModel(model.id, model.label)
       if (ok) {
         setModelMsg(
-          `已下载并切换到 ${model.label}；旧模型索引保留。点侧栏「语义索引」或等「闲时自动建立」跑完新索引后就能用`
+          `已下载并切换到 ${model.label}；旧模型索引保留。点侧栏「语义搜图」或等「闲时自动建立」跑完新索引后就能用`
         )
       }
     } catch (error) {
-      setModelMsg(`下载失败：${(error as Error).message}`)
+      setModelMsg(`下载失败：${explainError(error)}`)
     } finally {
       setModelBusy(null)
     }
@@ -1128,7 +1123,7 @@ export default function SettingsDialog({
     if (modelBusy || model.active) return
     const ok = await window.api.confirm(
       `切换到 ${model.label}？`,
-      '旧模型的索引会保留，但新模型需要重新建立语义索引才能用于搜图与自动分类。'
+      '旧模型的索引会保留，但新模型需要重新建立索引才能用于搜图与自动归类。'
     )
     if (ok) await switchModel(model.id, model.label)
   }
@@ -1197,13 +1192,18 @@ export default function SettingsDialog({
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-[var(--overlay)] " onClick={onClose}>
       <div
-        className="w-[760px] h-[560px] max-h-[86vh] flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--panel)] shadow-2xl"
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="settings-title"
+        tabIndex={-1}
+        className="w-[760px] h-[560px] max-h-[86vh] flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--panel)] shadow-[var(--shadow-3)] outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="h-[48px] px-4 flex items-center gap-2 border-b border-[var(--border)] shrink-0">
-          <SettingsIcon size={16} color="var(--accent-2)" />
-          <span className="text-[15px] font-bold">设置</span>
-          <button className="btn btn-ghost h-7 px-1.5 ml-auto" onClick={onClose}>
+          <SettingsIcon size={16} color="var(--accent-emphasis)" />
+          <span id="settings-title" className="fs-4 font-bold">设置</span>
+          <button type="button" aria-label="关闭" className="btn btn-sm btn-ghost px-1.5 ml-auto" onClick={onClose}>
             <X size={16} />
           </button>
         </div>
@@ -1224,15 +1224,17 @@ export default function SettingsDialog({
                   aria-current={active ? 'page' : undefined}
                 >
                   <div className="flex items-center gap-2">
-                    <Icon size={14} color={active ? 'var(--accent-2)' : 'var(--muted)'} />
+                    <Icon size={14} color={active ? 'var(--accent-emphasis)' : 'var(--muted)'} />
                     <span
-                      className={`text-[13.5px] ${active ? 'text-[var(--accent-text)]' : 'text-[var(--text)]'}`}
+                      className={`fs-3 ${active ? 'text-[var(--accent-text)]' : 'text-[var(--text)]'}`}
                     >
                       {label}
                     </span>
                   </div>
                   <div
-                    className="mt-0.5 truncate pl-[22px] text-[11px] leading-4 text-[var(--faint)]"
+                    className={`mt-0.5 truncate pl-[22px] fs-1 leading-4 ${
+                      active ? 'text-[var(--muted)]' : 'text-[var(--faint)]'
+                    }`}
                     title={hint}
                   >
                     {hint}
@@ -1246,7 +1248,7 @@ export default function SettingsDialog({
             {tab === 'appearance' && (
               <>
                 <div>
-                  <div className="text-[13.5px] mb-2">主题</div>
+                  <div className="fs-3 mb-2">主题</div>
                   <div className="grid grid-cols-3 gap-1.5">
                     {THEME_OPTIONS.map(({ value, label, hint, Icon }) => {
                       const active = theme === value
@@ -1262,15 +1264,15 @@ export default function SettingsDialog({
                           onClick={() => void pick(value)}
                         >
                           <div className="flex items-center gap-1.5">
-                            <Icon size={14} color={active ? 'var(--accent-2)' : 'var(--muted)'} />
+                            <Icon size={14} color={active ? 'var(--accent-emphasis)' : 'var(--muted)'} />
                             <span
-                              className={`text-[12px] ${active ? 'text-[var(--accent-text)]' : 'text-[var(--text)]'}`}
+                              className={`fs-2 ${active ? 'text-[var(--accent-text)]' : 'text-[var(--text)]'}`}
                             >
                               {label}
                             </span>
                           </div>
                           <div
-                            className={`mt-1 text-[11px] leading-4 ${
+                            className={`mt-1 fs-1 leading-4 ${
                               active ? 'text-[var(--muted)]' : 'text-[var(--faint)]'
                             }`}
                           >
@@ -1280,13 +1282,13 @@ export default function SettingsDialog({
                       )
                     })}
                   </div>
-                  <div className="mt-2 text-[12px] leading-4 text-[var(--faint)]">
+                  <div className="mt-2 fs-2 leading-4 text-[var(--faint)]">
                     选择后会立刻生效，下次启动也沿用这次的选择。
                   </div>
                 </div>
 
                 <div>
-                  <div className="text-[13.5px] mb-2">界面风格</div>
+                  <div className="fs-3 mb-2">界面风格</div>
                   <div className="grid grid-cols-3 gap-2">
                     {SKINS.map((item) => {
                       const active = item.id === skin
@@ -1305,33 +1307,33 @@ export default function SettingsDialog({
                             {item.swatches.map((color) => (
                               <span
                                 key={color}
-                                className="h-7 flex-1 rounded-[5px] border border-white/10"
+                                className="h-7 flex-1 rounded-lg border border-white/10"
                                 style={{ background: color }}
                               />
                             ))}
                           </div>
                           <div className="mt-1.5 flex items-center gap-1">
                             <span
-                              className={`text-[12px] ${active ? 'text-[var(--accent-text)]' : 'text-[var(--text)]'}`}
+                              className={`fs-2 ${active ? 'text-[var(--accent-text)]' : 'text-[var(--text)]'}`}
                             >
                               {item.name}
                             </span>
-                            {active && <Check size={14} color="var(--accent-2)" />}
+                            {active && <Check size={14} color="var(--accent-emphasis)" />}
                           </div>
-                          <div className={`mt-0.5 text-[11px] leading-4 ${active ? 'text-[var(--muted)]' : 'text-[var(--faint)]'}`}>
+                          <div className={`mt-0.5 fs-1 leading-4 ${active ? 'text-[var(--muted)]' : 'text-[var(--faint)]'}`}>
                             {item.hint}
                           </div>
                         </button>
                       )
                     })}
                   </div>
-                  <div className="mt-2 text-[12px] leading-4 text-[var(--faint)]">
+                  <div className="mt-2 fs-2 leading-4 text-[var(--faint)]">
                     「{activeSkin.name}」已应用。除「默认」外，其余风格会固定深/浅，上方的主题开关对它们不起作用。
                   </div>
                 </div>
 
                 <div>
-                  <div className="text-[13.5px] mb-2">照片清晰度</div>
+                  <div className="fs-3 mb-2">照片清晰度</div>
                   <div className="space-y-1.5">
                     {THUMB_QUALITY_OPTIONS.map((item) => {
                       const active = item.id === thumbQuality
@@ -1348,31 +1350,31 @@ export default function SettingsDialog({
                           <ImageIcon
                             size={14}
                             className="mt-0.5 shrink-0"
-                            color={active ? 'var(--accent-2)' : 'var(--muted)'}
+                            color={active ? 'var(--accent-emphasis)' : 'var(--muted)'}
                           />
                           <div className="min-w-0 flex-1">
                             <span
-                              className={`text-[12px] ${active ? 'text-[var(--accent-text)]' : 'text-[var(--text)]'}`}
+                              className={`fs-2 ${active ? 'text-[var(--accent-text)]' : 'text-[var(--text)]'}`}
                             >
                               {item.label}
                             </span>
-                            <div className={`mt-0.5 text-[11px] leading-4 ${active ? 'text-[var(--muted)]' : 'text-[var(--faint)]'}`}>
+                            <div className={`mt-0.5 fs-1 leading-4 ${active ? 'text-[var(--muted)]' : 'text-[var(--faint)]'}`}>
                               {item.hint}
                             </div>
                           </div>
-                          {active && <Check size={14} color="var(--accent-2)" className="mt-0.5 shrink-0" />}
+                          {active && <Check size={14} color="var(--accent-emphasis)" className="mt-0.5 shrink-0" />}
                         </button>
                       )
                     })}
                   </div>
-                  <div className="mt-2 text-[12px] leading-4 text-[var(--faint)]">
+                  <div className="mt-2 fs-2 leading-4 text-[var(--faint)]">
                     只影响瀑布流里的小图，点开来看的始终是原图。选「自动」会按卡片大小和屏幕像素密度挑档，
                     缩略图拉大或竖构图自动上高清；切换后立刻重新加载，偏好自动记住。
                   </div>
                 </div>
 
                 <div>
-                  <div className="text-[13.5px] mb-2">使用方式</div>
+                  <div className="fs-3 mb-2">使用方式</div>
                   <div className="grid grid-cols-2 gap-1.5">
                     {USE_CASE_OPTIONS.map(({ value, label, hint, Icon }) => {
                       const active = useCase === value
@@ -1387,15 +1389,15 @@ export default function SettingsDialog({
                           onClick={() => onUseCase(value)}
                         >
                           <div className="flex items-center gap-1.5">
-                            <Icon size={14} color={active ? 'var(--accent-2)' : 'var(--muted)'} />
+                            <Icon size={14} color={active ? 'var(--accent-emphasis)' : 'var(--muted)'} />
                             <span
-                              className={`text-[12px] ${active ? 'text-[var(--accent-text)]' : 'text-[var(--text)]'}`}
+                              className={`fs-2 ${active ? 'text-[var(--accent-text)]' : 'text-[var(--text)]'}`}
                             >
                               {label}
                             </span>
                           </div>
                           <div
-                            className={`mt-1 text-[11px] leading-4 ${
+                            className={`mt-1 fs-1 leading-4 ${
                               active ? 'text-[var(--muted)]' : 'text-[var(--faint)]'
                             }`}
                           >
@@ -1405,7 +1407,7 @@ export default function SettingsDialog({
                       )
                     })}
                   </div>
-                  <div className="mt-2 text-[12px] leading-4 text-[var(--faint)]">
+                  <div className="mt-2 fs-2 leading-4 text-[var(--faint)]">
                     「整理照片」只是把摄影入口收进侧栏的「更多」，用过一次后自动回到导航，功能不会少。
                   </div>
                 </div>
@@ -1415,23 +1417,23 @@ export default function SettingsDialog({
             {tab === 'llm' && (
               <>
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[13.5px]">模型服务</span>
+                  <span className="fs-3">模型服务</span>
                   {llm && (
-                    <span className="ml-auto text-[11px] text-[var(--faint)]">
+                    <span className="ml-auto fs-1 text-[var(--faint)]">
                       {llm.encryption === 'os' ? '密钥由系统加密保存' : '系统加密不可用'}
                     </span>
                   )}
                 </div>
 
                 {!llm ? (
-                  <div className="text-[12px] text-[var(--faint)]">读取配置中…</div>
+                  <div className="fs-2 text-[var(--faint)]">读取配置中…</div>
                 ) : (
                   <>
                     <div className="rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] p-3">
                       <div className="flex items-start gap-3">
                         <div className="min-w-0">
-                          <div className="text-[13.5px]">启用 AI 能力（本机或自定义模型）</div>
-                          <div className="text-[11px] leading-4 text-[var(--faint)] mt-0.5">
+                          <div className="fs-3">启用 AI 能力（本机或自定义模型）</div>
+                          <div className="fs-1 leading-4 text-[var(--faint)] mt-0.5">
                             默认关闭。关闭后相册里不会出现 AI
                             按钮，也不会联网；开启后只有你点 AI 按钮才会调用。本机模型不联网，外部模型才会发送图片。
                           </div>
@@ -1456,14 +1458,14 @@ export default function SettingsDialog({
                     </div>
 
                     {llm.encryption === 'unavailable' && (
-                      <div className="text-[11px] leading-4 text-[var(--danger-text)]">
+                      <div className="fs-1 leading-4 text-[var(--danger-text)]">
                         系统加密不可用，已拒绝保存明文密钥；请先在系统里启用凭据保护。
                       </div>
                     )}
 
                     <div className="space-y-2">
                       {llm.settings.models.length === 0 && (
-                        <div className="text-[12px] text-[var(--faint)]">
+                        <div className="fs-2 text-[var(--faint)]">
                           还没有模型，点下面的「添加模型」加一个。
                         </div>
                       )}
@@ -1477,14 +1479,14 @@ export default function SettingsDialog({
                             className="rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] p-3 space-y-2"
                           >
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-[13.5px] text-[var(--text)]">{model.name}</span>
+                              <span className="fs-3 text-[var(--text)]">{model.name}</span>
                               {isDefault && (
-                                <span className="rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] px-1.5 py-[1px] text-[11px] text-[var(--accent-text)]">
+                                <span className="rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] px-1.5 py-[1px] fs-1 text-[var(--accent-text)]">
                                   默认
                                 </span>
                               )}
                               <span
-                                className={`rounded-lg border px-1.5 py-[1px] text-[11px] ${
+                                className={`rounded-lg border px-1.5 py-[1px] fs-1 ${
                                   model.vision
                                     ? 'border-[var(--success)]/40 text-[var(--success)]'
                                     : 'border-[var(--warn)]/40 text-[var(--warn)]'
@@ -1493,7 +1495,7 @@ export default function SettingsDialog({
                                 {model.vision ? '视觉 ✓' : '视觉不可用'}
                               </span>
                               <span
-                                className={`rounded-lg border px-1.5 py-[1px] text-[11px] ${
+                                className={`rounded-lg border px-1.5 py-[1px] fs-1 ${
                                   model.locality === 'local'
                                     ? 'border-[var(--success)]/40 text-[var(--success)]'
                                     : 'border-[var(--border)] text-[var(--faint)]'
@@ -1501,12 +1503,12 @@ export default function SettingsDialog({
                               >
                                 {model.locality === 'local' ? '本机 · 不计额度' : '外部 · 计入额度'}
                               </span>
-                              <span className="rounded-lg border border-[var(--border)] px-1.5 py-[1px] text-[11px] text-[var(--faint)]">
+                              <span className="rounded-lg border border-[var(--border)] px-1.5 py-[1px] fs-1 text-[var(--faint)]">
                                 {model.locality === 'local' ? '无需 Key' : hint ? '已存 Key' : '未存 Key'}
                               </span>
                               <div className="ml-auto flex items-center gap-1">
                                 <button
-                                  className="btn btn-ghost h-6 px-2 text-[12px]"
+                                  className="btn btn-sm btn-ghost px-2"
                                   disabled={testingId !== null || (model.locality === 'external' && !hint)}
                                   onClick={() => void testModel(model.id)}
                                   title="先测文本，再发一张 32×32 照片确认能不能看图"
@@ -1515,20 +1517,20 @@ export default function SettingsDialog({
                                 </button>
                                 {!isDefault && (
                                   <button
-                                    className="btn btn-ghost h-6 px-2 text-[12px]"
+                                    className="btn btn-sm btn-ghost px-2"
                                     onClick={() => void setDefaultModel(model.id)}
                                   >
                                     设为默认
                                   </button>
                                 )}
                                 <button
-                                  className="btn btn-ghost h-6 px-2 text-[12px]"
+                                  className="btn btn-sm btn-ghost px-2"
                                   onClick={() => startEditModel(model)}
                                 >
                                   编辑
                                 </button>
                                 <button
-                                  className="btn btn-ghost btn-danger h-6 px-2 text-[12px]"
+                                  className="btn btn-sm btn-ghost btn-danger px-2"
                                   onClick={() => void removeModel(model)}
                                 >
                                   删除
@@ -1536,23 +1538,23 @@ export default function SettingsDialog({
                               </div>
                             </div>
 
-                            <div className="break-all text-[11px] leading-4 text-[var(--faint)]">
+                            <div className="break-all fs-1 leading-4 text-[var(--faint)]">
                               {model.vendor} ·{' '}
                               {model.provider === 'anthropic' ? 'Anthropic' : 'OpenAI 兼容'} ·{' '}
                               {model.model || '未填模型名'}
                             </div>
-                            <div className="break-all text-[11px] leading-4 text-[var(--faint)]">
+                            <div className="break-all fs-1 leading-4 text-[var(--faint)]">
                               {model.baseUrl}
                             </div>
                             {model.locality === 'external' && model.baseUrl.startsWith('http://') && (
-                              <div className="text-[11px] leading-4 text-[var(--warn)]">
+                              <div className="fs-1 leading-4 text-[var(--warn)]">
                                 外部模型必须使用 https；http 只允许本机回环地址。
                               </div>
                             )}
 
                             {test && (
                               <div
-                                className={`text-[11px] leading-4 ${
+                                className={`fs-1 leading-4 ${
                                   test.ok ? 'text-[var(--success)]' : 'text-[var(--danger-text)]'
                                 }`}
                               >
@@ -1565,7 +1567,7 @@ export default function SettingsDialog({
                               <div className="flex items-center gap-2">
                                 <input
                                   type="password"
-                                  className="input h-7 flex-1 text-[12px]"
+                                  className="input h-7 flex-1 fs-2"
                                   placeholder={hint ? `已保存 ${hint}` : '粘贴 API Key'}
                                   value={keyDrafts[model.id] ?? ''}
                                   onChange={(event) =>
@@ -1579,7 +1581,7 @@ export default function SettingsDialog({
                                   }}
                                 />
                                 <button
-                                  className="btn h-7 px-2 text-[12px]"
+                                  className="btn btn-sm px-2"
                                   disabled={
                                     !(keyDrafts[model.id] ?? '').trim() ||
                                     keyBusyId !== null ||
@@ -1591,7 +1593,7 @@ export default function SettingsDialog({
                                 </button>
                                 {hint && (
                                   <button
-                                    className="btn btn-ghost h-7 px-2 text-[12px]"
+                                    className="btn btn-sm btn-ghost px-2"
                                     disabled={keyBusyId !== null}
                                     onClick={() => void clearModelKey(model.id)}
                                   >
@@ -1600,7 +1602,7 @@ export default function SettingsDialog({
                                 )}
                               </div>
                             ) : (
-                              <div className="text-[11px] leading-4 text-[var(--faint)]">
+                              <div className="fs-1 leading-4 text-[var(--faint)]">
                                 本机模型不需要 API Key；照片不会离开本机。
                               </div>
                             )}
@@ -1617,7 +1619,7 @@ export default function SettingsDialog({
                       </div>
                     ) : (
                       <button
-                        className="btn h-7 px-2 text-[12px]"
+                        className="btn btn-sm px-2"
                         onClick={startAddModel}
                       >
                         + 添加模型
@@ -1625,33 +1627,33 @@ export default function SettingsDialog({
                     )}
 
                     {llmMsg && (
-                      <div className="text-[11px] leading-4 text-[var(--accent-text)]">
+                      <div className="fs-1 leading-4 text-[var(--accent-text)]">
                         {llmMsg}
                       </div>
                     )}
 
                     <div className="rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] p-3 space-y-2">
-                      <div className="text-[12px]">功能分配</div>
-                      <div className="text-[11px] leading-4 text-[var(--faint)]">
+                      <div className="fs-2">功能分配</div>
+                      <div className="fs-1 leading-4 text-[var(--faint)]">
                         默认全部跟随默认模型；可以给单个功能换成本机或外部模型。看不了图的模型会被标出来。
                       </div>
                       {llm.capabilities.map((capability) => (
                         <div key={capability.id} className="flex items-start gap-2">
                           <div className="min-w-0 flex-1">
-                            <div className="text-[12px] text-[var(--text)]">
+                            <div className="fs-2 text-[var(--text)]">
                               {capability.title}
                               {capability.maxItems ? (
-                                <span className="text-[11px] text-[var(--faint)]">
+                                <span className="fs-1 text-[var(--faint)]">
                                   {' '}
                                   · 一次最多 {capability.maxItems} 张
                                 </span>
                               ) : null}
                             </div>
-                            <div className="text-[11px] leading-4 text-[var(--faint)]">
+                            <div className="fs-1 leading-4 text-[var(--faint)]">
                               {capability.description}
                             </div>
                             {capability.modelName && (
-                              <div className="text-[11px] leading-4 text-[var(--faint)]">
+                              <div className="fs-1 leading-4 text-[var(--faint)]">
                                 当前：{capability.modelName} ·{' '}
                                 {capability.modelLocality === 'local'
                                   ? '本机，不计额度'
@@ -1660,18 +1662,18 @@ export default function SettingsDialog({
                               </div>
                             )}
                             {capability.id === 'photo.autoTag' && (
-                              <div className="text-[11px] leading-4 text-[var(--faint)]">
+                              <div className="fs-1 leading-4 text-[var(--faint)]">
                                 这里的路由只影响自定义模型分类；默认分类仍走本机零样本。
                               </div>
                             )}
                             {!capability.vision && capability.modelName && (
-                              <div className="text-[11px] leading-4 text-[var(--warn)]">
+                              <div className="fs-1 leading-4 text-[var(--warn)]">
                                 「{capability.modelName}」看不了图，这个功能会不可用
                               </div>
                             )}
                           </div>
                           <select
-                            className="input h-7 w-[150px] shrink-0 text-[12px]"
+                            className="input h-7 w-[150px] shrink-0 fs-2"
                             value={llm.settings.routing[capability.id] ?? ''}
                             onChange={(event) => void setRouting(capability.id, event.target.value)}
                           >
@@ -1704,20 +1706,20 @@ export default function SettingsDialog({
                     </div>
 
                     <div className="rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] p-3 space-y-1">
-                      <div className="text-[12px]">能力与数据去向</div>
-                      <div className="text-[11px] leading-4 text-[var(--faint)]">
-                        语义检索 / 找相似、人像识别：本机运行，不上传。
+                      <div className="fs-2">能力与数据去向</div>
+                      <div className="fs-1 leading-4 text-[var(--faint)]">
+                        语义搜图 / 找相似、人像识别：本机运行，不上传。
                       </div>
-                      <div className="text-[11px] leading-4 text-[var(--faint)]">
-                        自动分类：默认本机零样本；自定义模型会上传图片，最多 12 张。
+                      <div className="fs-1 leading-4 text-[var(--faint)]">
+                        自动归类：默认本机零样本；自定义模型会上传图片，最多 12 张。
                       </div>
-                      <div className="text-[11px] leading-4 text-[var(--faint)]">
+                      <div className="fs-1 leading-4 text-[var(--faint)]">
                         评分 / 建议 / 筛选 / 研读：跟随上面的模型分配；本机不上传，外部会计入额度。
                       </div>
                     </div>
 
                     {llm.lastCall && (
-                      <div className="text-[11px] text-[var(--faint)]">
+                      <div className="fs-1 text-[var(--faint)]">
                         上次调用：{llm.lastCall.ok ? '成功' : '失败'} · {llm.lastCall.latencyMs} ms
                       </div>
                     )}
@@ -1726,20 +1728,20 @@ export default function SettingsDialog({
 
                 {/* 用量与限额：只统计外部服务调用，本地模型不计入 */}
                 <div className="mt-4 flex items-baseline justify-between">
-                  <span className="text-[13.5px]">用量与限额</span>
+                  <span className="fs-3">用量与限额</span>
                   {quota && quota.verdict.level === 'circuit' && (
-                    <span className="text-[11px] text-[var(--danger-text)]">已熔断，稍后自动恢复</span>
+                    <span className="fs-1 text-[var(--danger-text)]">已熔断，稍后自动恢复</span>
                   )}
                 </div>
                 <div className="rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-3">
                   {quota ? (
                     <>
                       <div className="flex items-baseline justify-between">
-                        <span className="text-[12.5px] text-[var(--muted)]">今日已用</span>
-                        <span className="text-[13px] tabular-nums text-[var(--text)]">
+                        <span className="fs-2 text-[var(--muted)]">今日已用</span>
+                        <span className="fs-3 tabular-nums text-[var(--text)]">
                           {quota.state.usedPhotos} / {quota.settings.hardDaily} 张
                           {quota.state.usedTokens > 0 && (
-                            <span className="ml-2 text-[11px] text-[var(--faint)]">
+                            <span className="ml-2 fs-1 text-[var(--faint)]">
                               {(quota.state.usedTokens / 1000).toFixed(1)}k token
                             </span>
                           )}
@@ -1760,39 +1762,39 @@ export default function SettingsDialog({
                         />
                       </div>
                       <div className="mt-3 grid grid-cols-3 gap-2">
-                        <label className="block text-[11px] leading-4 text-[var(--faint)]">
+                        <label className="block fs-1 leading-4 text-[var(--faint)]">
                           单次提醒（张）
                           <input
                             type="number"
                             min={5}
                             max={50}
-                            className="input mt-1 h-7 w-full text-[12px] tabular-nums"
+                            className="input mt-1 h-7 w-full fs-2 tabular-nums"
                             defaultValue={quota.settings.softPerBatch}
                             onBlur={(event) =>
                               void saveQuotaPatch({ softPerBatch: Number(event.target.value) })
                             }
                           />
                         </label>
-                        <label className="block text-[11px] leading-4 text-[var(--faint)]">
+                        <label className="block fs-1 leading-4 text-[var(--faint)]">
                           今日提醒（张）
                           <input
                             type="number"
                             min={20}
                             max={200}
-                            className="input mt-1 h-7 w-full text-[12px] tabular-nums"
+                            className="input mt-1 h-7 w-full fs-2 tabular-nums"
                             defaultValue={quota.settings.softDaily}
                             onBlur={(event) =>
                               void saveQuotaPatch({ softDaily: Number(event.target.value) })
                             }
                           />
                         </label>
-                        <label className="block text-[11px] leading-4 text-[var(--faint)]">
+                        <label className="block fs-1 leading-4 text-[var(--faint)]">
                           今日上限（张）
                           <input
                             type="number"
                             min={50}
                             max={500}
-                            className="input mt-1 h-7 w-full text-[12px] tabular-nums"
+                            className="input mt-1 h-7 w-full fs-2 tabular-nums"
                             defaultValue={quota.settings.hardDaily}
                             onBlur={(event) =>
                               void saveQuotaPatch({ hardDaily: Number(event.target.value) })
@@ -1801,11 +1803,11 @@ export default function SettingsDialog({
                         </label>
                       </div>
                       <div className="mt-3 flex items-start justify-between gap-3">
-                        <span className="text-[11px] leading-4 text-[var(--faint)]">
-                          只统计外部服务调用；本地语义检索、分类、人像识别与本机部署的模型不计入。达到今日上限后，需等到明天 0 点或点「重置今日用量」。
+                        <span className="fs-1 leading-4 text-[var(--faint)]">
+                          只统计外部服务调用；本地语义搜图、分类、人像识别与本机部署的模型不计入。达到今日上限后，需等到明天 0 点或点「重置今日用量」。
                         </span>
                         <button
-                          className="shrink-0 text-[11px] text-[var(--accent-text)] hover:underline"
+                          className="shrink-0 fs-1 text-[var(--accent-text)] hover:underline"
                           onClick={() => void resetQuotaUsage()}
                         >
                           重置今日用量
@@ -1813,15 +1815,15 @@ export default function SettingsDialog({
                       </div>
                     </>
                   ) : (
-                    <div className="text-[12px] text-[var(--faint)]">正在读取用量…</div>
+                    <div className="fs-2 text-[var(--faint)]">正在读取用量…</div>
                   )}
                 </div>
 
                 {/* 结果缓存：让用户看到复用省下的调用，并能一键清空 */}
                 <div className="mt-4 flex items-baseline justify-between">
-                  <span className="text-[13.5px]">结果缓存</span>
+                  <span className="fs-3">结果缓存</span>
                   {cacheStats && cacheStats.totalHits > 0 && (
-                    <span className="text-[11px] text-[var(--faint)]">
+                    <span className="fs-1 text-[var(--faint)]">
                       命中省下 {cacheStats.totalHits} 次调用
                     </span>
                   )}
@@ -1829,7 +1831,7 @@ export default function SettingsDialog({
                 <div className="rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-3">
                   {cacheStats ? (
                     <>
-                      <div className="text-[12.5px] tabular-nums text-[var(--muted)]">
+                      <div className="fs-2 tabular-nums text-[var(--muted)]">
                         已缓存 {cacheStats.entries} 条 · 命中 {cacheStats.totalHits} 次
                       </div>
                       {cacheStats.byCapability
@@ -1837,7 +1839,7 @@ export default function SettingsDialog({
                         .map((row) => (
                           <div
                             key={row.capabilityId}
-                            className="mt-1 text-[11px] text-[var(--faint)]"
+                            className="mt-1 fs-1 text-[var(--faint)]"
                           >
                             {llm?.capabilities.find(
                               (capability) => capability.id === row.capabilityId
@@ -1847,11 +1849,11 @@ export default function SettingsDialog({
                           </div>
                         ))}
                       <div className="mt-3 flex items-start justify-between gap-3">
-                        <span className="text-[11px] leading-4 text-[var(--faint)]">
+                        <span className="fs-1 leading-4 text-[var(--faint)]">
                           同一张照片重复评分、生成建议会复用上次结果，不重复扣费。修改照片或切换模型后自动失效。加到批量评分时按整批组合匹配，换一批照片会重新请求。
                         </span>
                         <button
-                          className="shrink-0 text-[11px] text-[var(--accent-text)] hover:underline disabled:opacity-50"
+                          className="shrink-0 fs-1 text-[var(--accent-text)] hover:underline disabled:opacity-50"
                           disabled={cacheBusy}
                           onClick={() => void clearLlmCache()}
                         >
@@ -1859,15 +1861,15 @@ export default function SettingsDialog({
                         </button>
                       </div>
                       {cacheMsg && (
-                        <div className="mt-1 text-[11px] text-[var(--faint)]">{cacheMsg}</div>
+                        <div className="mt-1 fs-1 text-[var(--faint)]">{cacheMsg}</div>
                       )}
                     </>
                   ) : (
-                    <div className="text-[12px] text-[var(--faint)]">正在读取缓存…</div>
+                    <div className="fs-2 text-[var(--faint)]">正在读取缓存…</div>
                   )}
                 </div>
 
-                <div className="space-y-1 text-[12px] leading-4 text-[var(--faint)]">
+                <div className="space-y-1 fs-2 leading-4 text-[var(--faint)]">
                   <div>
                     支持 OpenAI 兼容接口与 Anthropic。请求在主进程发出，界面拿不到密钥和原图。
                   </div>
@@ -1875,7 +1877,7 @@ export default function SettingsDialog({
                     <span className="text-[var(--danger-text)]">☁️ 会外发</span>
                     ：上面这四项能力会把你配置的服务商调用起来，图片会发给该服务商。
                     <span className="ml-1 text-[var(--accent-text)]">🖥 只在本机</span>
-                    ：语义检索、自动分类与人像识别用的是本地模型，照片不会离开这台电脑。
+                    ：语义搜图、自动归类与人像识别用的是本地模型，照片不会离开这台电脑。
                   </div>
                 </div>
               </>
@@ -1883,31 +1885,31 @@ export default function SettingsDialog({
 
             {tab === 'semantic' && (
               <>
-                <div className="text-[13.5px]">语义模型</div>
+                <div className="fs-3">语义模型</div>
                 <div className="rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] divide-y divide-[var(--border)]">
                   {embeddingModels ? (
                     embeddingModels.map((model) => (
                       <div key={model.id} className="px-3 py-2.5">
                         <div className="flex items-center gap-2">
-                          <span className="text-[13.5px]">{model.label}</span>
+                          <span className="fs-3">{model.label}</span>
                           {model.active && (
-                            <span className="text-[11px] px-1.5 py-[1px] rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]">
+                            <span className="fs-1 px-1.5 py-[1px] rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]">
                               使用中
                             </span>
                           )}
                           {!model.ready && (
-                            <span className="text-[11px] px-1.5 py-[1px] rounded-lg border border-[var(--border)] bg-[var(--panel)] text-[var(--faint)]">
+                            <span className="fs-1 px-1.5 py-[1px] rounded-lg border border-[var(--border)] bg-[var(--panel)] text-[var(--faint)]">
                               未下载
                             </span>
                           )}
-                          <span className="ml-auto text-[11px] text-[var(--faint)] tabular-nums">
+                          <span className="ml-auto fs-1 text-[var(--faint)] tabular-nums">
                             {formatBytes(model.bytes)} · {model.dim} 维
                           </span>
                         </div>
-                        <div className="text-[11px] text-[var(--faint)] mt-0.5 leading-4">
+                        <div className="fs-1 text-[var(--faint)] mt-0.5 leading-4">
                           {model.note}
                         </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-1 text-[11px] text-[var(--faint)]">
+                        <div className="mt-1 flex flex-wrap items-center gap-1 fs-1 text-[var(--faint)]">
                           {[
                             ['中文', model.zhStrength],
                             ['速度', model.speed],
@@ -1922,13 +1924,13 @@ export default function SettingsDialog({
                           ))}
                         </div>
                         <div className="flex items-center gap-2 mt-1.5">
-                          <span className="text-[11px] text-[var(--faint)] tabular-nums">
+                          <span className="fs-1 text-[var(--faint)] tabular-nums">
                             已索引 {model.indexed}/{model.total}
                           </span>
                           <div className="ml-auto">
                             {model.active && model.ready ? null : model.ready ? (
                               <button
-                                className="btn h-6 px-2 text-[12px]"
+                                className="btn btn-sm px-2"
                                 disabled={modelBusy !== null}
                                 onClick={() => void useExistingModel(model)}
                               >
@@ -1936,7 +1938,7 @@ export default function SettingsDialog({
                               </button>
                             ) : (
                               <button
-                                className="btn h-6 px-2 text-[12px]"
+                                className="btn btn-sm px-2"
                                 disabled={modelBusy !== null}
                                 onClick={() => void downloadAndSwitchModel(model)}
                               >
@@ -1948,20 +1950,20 @@ export default function SettingsDialog({
                       </div>
                     ))
                   ) : (
-                    <div className="px-3 py-2 text-[12px] text-[var(--faint)]">正在读取…</div>
+                    <div className="px-3 py-2 fs-2 text-[var(--faint)]">正在读取…</div>
                   )}
                 </div>
                 {modelMsg && (
-                  <div className="text-[11px] leading-4 text-[var(--accent-text)]">{modelMsg}</div>
+                  <div className="fs-1 leading-4 text-[var(--accent-text)]">{modelMsg}</div>
                 )}
-                <div className="text-[11px] leading-4 text-[var(--faint)]">
+                <div className="fs-1 leading-4 text-[var(--faint)]">
                   换模型不会删旧索引，但要重建后才能搜图和分类。SigLIP 2 的中文分类实测更弱，建议先小范围对比。
                 </div>
 
                 <div className="mt-4 flex items-center gap-2">
-                  <span className="text-[13.5px]">人像检测模型</span>
+                  <span className="fs-3">人像检测模型</span>
                   <span
-                    className={`rounded-lg border px-1.5 py-[1px] text-[11px] ${
+                    className={`rounded-lg border px-1.5 py-[1px] fs-1 ${
                       portraitStatus?.modelReady
                         ? 'border-[var(--success)]/40 text-[var(--success)]'
                         : 'border-[var(--border)] text-[var(--faint)]'
@@ -1969,16 +1971,16 @@ export default function SettingsDialog({
                   >
                     {portraitStatus?.modelReady ? '已就绪' : '未导入'}
                   </span>
-                  <span className="ml-auto text-[11px] text-[var(--faint)]">可选 · 约 43 MB</span>
+                  <span className="ml-auto fs-1 text-[var(--faint)]">可选 · 约 43 MB</span>
                 </div>
                 <div className="rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-2.5 space-y-2">
-                  <div className="text-[11px] leading-4 text-[var(--muted)]">
-                    不导入也能用人像工作台：跑过一次「自动分类」后，会按「人像」类目做粗筛。
+                  <div className="fs-1 leading-4 text-[var(--muted)]">
+                    不导入也能用人像工作台：跑过一次「自动归类」后，会按「人像」类目做粗筛。
                     导入专用检测模型后判断更精确。
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <button
-                      className="btn h-7 px-2 text-[12px]"
+                      className="btn btn-sm px-2"
                       disabled={portraitBusy}
                       onClick={() => void importPortraitModel()}
                     >
@@ -1986,22 +1988,22 @@ export default function SettingsDialog({
                     </button>
                     {portraitStatus?.modelReady && (
                       <button
-                        className="btn btn-ghost h-7 px-2 text-[12px]"
+                        className="btn btn-sm btn-ghost px-2"
                         disabled={portraitBusy}
                         onClick={() => void removePortraitModel()}
                       >
                         移除
                       </button>
                     )}
-                    <span className="ml-auto text-[11px] text-[var(--faint)]">.onnx · 43,102,531 字节</span>
+                    <span className="ml-auto fs-1 text-[var(--faint)]">.onnx · 43,102,531 字节</span>
                   </div>
-                  <div className="text-[11px] leading-4 text-[var(--faint)]">
+                  <div className="fs-1 leading-4 text-[var(--faint)]">
                     需要的话可以从 Xenova/detr-resnet-50 的 onnx/model_quantized.onnx
                     获取，放到本机任意位置后在这里选择即可。
                   </div>
                   {portraitMsg && (
                     <div
-                      className={`text-[11px] leading-4 ${
+                      className={`fs-1 leading-4 ${
                         portraitError ? 'text-[var(--danger-text)]' : 'text-[var(--accent-text)]'
                       }`}
                     >
@@ -2010,12 +2012,12 @@ export default function SettingsDialog({
                   )}
                 </div>
 
-                <div className="mt-2 text-[13.5px]">语义索引</div>
+                <div className="mt-2 fs-3">语义搜图</div>
                 <div className="flex items-start gap-3 rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-2.5">
                   <div className="min-w-0">
-                    <div className="text-[13.5px]">空闲时自动识图</div>
-                    <div className="text-[11px] text-[var(--faint)] mt-0.5 leading-4">
-                      空闲时自动识图 + 插电且空闲 2 分钟后开始，每批 16 张，你一操作就停；只占 2 个 CPU 线程。
+                    <div className="fs-3">空闲时自动建立索引</div>
+                    <div className="fs-1 text-[var(--faint)] mt-0.5 leading-4">
+                      空闲时自动建立索引 + 插电且空闲 2 分钟后开始，每批 16 张，你一操作就停；只占 2 个 CPU 线程。
                     </div>
                   </div>
                   <button
@@ -2025,7 +2027,7 @@ export default function SettingsDialog({
                     onClick={() => void toggleAutoClip()}
                     aria-pressed={Boolean(autoClip)}
                     disabled={autoClip === null}
-                    title={autoClip ? '关闭空闲时自动识图' : '开启空闲时自动识图'}
+                    title={autoClip ? '关闭空闲时自动建立索引' : '开启空闲时自动建立索引'}
                   >
                     <span
                       className={`absolute top-[2px] w-[17px] h-[17px] rounded-full bg-white transition-all ${
@@ -2034,27 +2036,27 @@ export default function SettingsDialog({
                     />
                   </button>
                 </div>
-                <div className="text-[12px] leading-4 text-[var(--faint)]">
-                  手动点侧栏「语义索引」会一次跑完剩余的，随时可以停。
+                <div className="fs-2 leading-4 text-[var(--faint)]">
+                  手动点侧栏「语义搜图」会一次跑完剩余的，随时可以停。
                 </div>
 
                 <div className="mt-4 flex items-center gap-2">
-                  <span className="text-[13.5px]">分类类目</span>
-                  <span className="text-[11px] text-[var(--faint)] tabular-nums">
+                  <span className="fs-3">分类类目</span>
+                  <span className="fs-1 text-[var(--faint)] tabular-nums">
                     {tagCategories ? `${tagCategories.length} / ${TAG_CATEGORY_LIMIT}` : '…'}
                   </span>
-                  <span className="ml-auto text-[11px] text-[var(--faint)]">按当前图库保存</span>
+                  <span className="ml-auto fs-1 text-[var(--faint)]">按当前图库保存</span>
                 </div>
                 <div className="rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] divide-y divide-[var(--border)]">
                   {!tagCategories ? (
-                    <div className="px-3 py-2 text-[12px] text-[var(--faint)]">正在读取…</div>
+                    <div className="px-3 py-2 fs-2 text-[var(--faint)]">正在读取…</div>
                   ) : (
                     tagCategories.map((category) => (
                       <div key={category.name} className="px-3 py-2">
                         {categoryEditing?.from === category.name ? (
                           <div className="flex items-center gap-1.5">
                             <input
-                              className="input h-7 min-w-0 flex-1 text-[12px]"
+                              className="input h-7 min-w-0 flex-1 fs-2"
                               value={categoryEditing.to}
                               autoFocus
                               maxLength={TAG_CATEGORY_NAME_LIMIT}
@@ -2069,14 +2071,14 @@ export default function SettingsDialog({
                               }}
                             />
                             <button
-                              className="btn h-7 px-2 text-[12px]"
+                              className="btn btn-sm px-2"
                               disabled={categoryBusy}
                               onClick={() => void commitCategoryRename()}
                             >
                               保存
                             </button>
                             <button
-                              className="btn btn-ghost h-7 px-2 text-[12px]"
+                              className="btn btn-sm btn-ghost px-2"
                               onClick={() => setCategoryEditing(null)}
                             >
                               取消
@@ -2088,11 +2090,11 @@ export default function SettingsDialog({
                               className="h-2.5 w-2.5 shrink-0 rounded-full"
                               style={{ background: category.color }}
                             />
-                            <span className="min-w-0 flex-1 truncate text-[12px] text-[var(--text)]">
+                            <span className="min-w-0 flex-1 truncate fs-2 text-[var(--text)]">
                               {category.name}
                             </span>
                             <button
-                              className="btn btn-ghost h-6 px-2 text-[11px]"
+                              className="btn btn-sm btn-ghost px-2 fs-1"
                               disabled={categoryBusy}
                               onClick={() =>
                                 setCategoryEditing({ from: category.name, to: category.name })
@@ -2101,7 +2103,7 @@ export default function SettingsDialog({
                               改名
                             </button>
                             <button
-                              className="btn btn-ghost btn-danger h-6 px-2 text-[11px]"
+                              className="btn btn-sm btn-ghost btn-danger px-2 fs-1"
                               disabled={categoryBusy || (tagCategories?.length ?? 0) <= 1}
                               title={
                                 (tagCategories?.length ?? 0) <= 1
@@ -2120,7 +2122,7 @@ export default function SettingsDialog({
                 </div>
                 <div className="flex items-center gap-1.5">
                   <input
-                    className="input h-7 min-w-0 flex-1 text-[12px]"
+                    className="input h-7 min-w-0 flex-1 fs-2"
                     placeholder={`新类目名（最多 ${TAG_CATEGORY_NAME_LIMIT} 字）`}
                     value={categoryDraft}
                     maxLength={TAG_CATEGORY_NAME_LIMIT}
@@ -2133,7 +2135,7 @@ export default function SettingsDialog({
                     }}
                   />
                   <button
-                    className="btn h-7 px-2 text-[12px]"
+                    className="btn btn-sm px-2"
                     disabled={
                       categoryBusy ||
                       !categoryDraft.trim() ||
@@ -2149,12 +2151,12 @@ export default function SettingsDialog({
                     新增
                   </button>
                 </div>
-                <div className="text-[11px] leading-4 text-[var(--faint)]">
+                <div className="fs-1 leading-4 text-[var(--faint)]">
                   类目按图库隔离。改名会同步已有标注；删除只删配置与自动关联，手动打的同名标签保留。
                 </div>
                 {categoryMsg && (
                   <div
-                    className={`text-[11px] leading-4 ${
+                    className={`fs-1 leading-4 ${
                       categoryError ? 'text-[var(--danger-text)]' : 'text-[var(--accent-text)]'
                     }`}
                   >
@@ -2162,7 +2164,7 @@ export default function SettingsDialog({
                   </div>
                 )}
 
-                <div className="mt-2 text-[13.5px]">AI 作用的照片</div>
+                <div className="mt-2 fs-3">AI 作用的照片</div>
                 <div className="rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-2.5 space-y-2">
                   <div className="flex flex-wrap items-center gap-1.5">
                     {[{ value: 0, label: '全部照片' }]
@@ -2172,7 +2174,7 @@ export default function SettingsDialog({
                         return (
                           <button
                             key={option.value}
-                            className={`h-[26px] px-2 rounded-lg border text-[12px] transition-colors ${
+                            className={`h-[26px] px-2 rounded-lg border fs-2 transition-colors ${
                               active
                                 ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
                                 : 'border-[var(--border)] bg-[var(--panel)] text-[var(--faint)]'
@@ -2186,23 +2188,23 @@ export default function SettingsDialog({
                         )
                       })}
                   </div>
-                  <div className="text-[11px] leading-4 text-[var(--faint)]">
+                  <div className="fs-1 leading-4 text-[var(--faint)]">
                     只处理达到这个星级的照片，默认 ★★★；没标星的算不达标。选「全部照片」就不限星级。
                   </div>
-                  <div className="text-[11px] leading-4 text-[var(--faint)]">
+                  <div className="fs-1 leading-4 text-[var(--faint)]">
                     范围内的照片才会出现 AI 按钮；已有的评分和笔记照常能看。
                   </div>
-                  <div className="text-[11px] leading-4 text-[var(--faint)]">
+                  <div className="fs-1 leading-4 text-[var(--faint)]">
                     当前有 {scoreCounts ? `${scoreCounts.matched} / ${scoreCounts.total} 张` : '正在读取…'}在范围内
                     {`（星级：${scoreMinRating ? `≥ ${scoreMinRating} 星` : '不限'}；文件夹：${
                       (scopeFolders ?? []).length > 0 ? `${(scopeFolders ?? []).length} 个` : '全部'
                     }）`}
                   </div>
 
-                  <div className="mt-1 text-[11px] leading-4 text-[var(--faint)]">文件夹范围</div>
+                  <div className="mt-1 fs-1 leading-4 text-[var(--faint)]">文件夹范围</div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <button
-                      className={`h-[26px] px-2 rounded-lg border text-[12px] transition-colors ${
+                      className={`h-[26px] px-2 rounded-lg border fs-2 transition-colors ${
                         (scopeFolders ?? []).length === 0
                           ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
                           : 'border-[var(--border)] bg-[var(--panel)] text-[var(--faint)]'
@@ -2217,7 +2219,7 @@ export default function SettingsDialog({
                       return (
                         <button
                           key={folder.id}
-                          className={`h-[26px] px-2 rounded-lg border text-[12px] transition-colors ${
+                          className={`h-[26px] px-2 rounded-lg border fs-2 transition-colors ${
                             active
                               ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
                               : 'border-[var(--border)] bg-[var(--panel)] text-[var(--faint)]'
@@ -2231,12 +2233,12 @@ export default function SettingsDialog({
                       )
                     })}
                     {folders.length === 0 && (
-                      <span className="text-[11px] text-[var(--faint)]">
+                      <span className="fs-1 text-[var(--faint)]">
                         还没有文件夹。先在左侧新建文件夹，就能在这里限定范围
                       </span>
                     )}
                   </div>
-                  <div className="text-[11px] leading-4 text-[var(--faint)]">
+                  <div className="fs-1 leading-4 text-[var(--faint)]">
                     不选就是所有文件夹；选了以后，只有这些文件夹里的照片能用到 AI。
                   </div>
                 </div>
@@ -2245,24 +2247,24 @@ export default function SettingsDialog({
 
             {tab === 'storage' && (
               <>
-                <div className="text-[13.5px]">索引与缓存</div>
+                <div className="fs-3">索引与缓存</div>
                 {!storage ? (
-                  <div className="text-[12px] text-[var(--faint)]">正在读取…</div>
+                  <div className="fs-2 text-[var(--faint)]">正在读取…</div>
                 ) : (
                   <div className="rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-2.5 space-y-2">
                     <div>
-                      <div className="text-[11px] text-[var(--faint)]">图库目录（原图所在）</div>
-                      <div className="text-[12px] leading-4 break-all text-[var(--text)]">{storage.library}</div>
+                      <div className="fs-1 text-[var(--faint)]">图库目录（原图所在）</div>
+                      <div className="fs-2 leading-4 break-all text-[var(--text)]">{storage.library}</div>
                     </div>
                     <div>
-                      <div className="text-[11px] text-[var(--faint)]">
+                      <div className="fs-1 text-[var(--faint)]">
                         索引与缓存（图库的数据文件、缩略图、预览）
                       </div>
-                      <div className="text-[12px] leading-4 break-all text-[var(--text)]">{storage.indexDir}</div>
+                      <div className="fs-2 leading-4 break-all text-[var(--text)]">{storage.indexDir}</div>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <button
-                        className="btn h-7 px-2 text-[12px]"
+                        className="btn btn-sm px-2"
                         disabled={indexBusy}
                         onClick={() => void moveIndex(undefined)}
                         title="把图库的数据文件和缩略图缓存搬到别的文件夹，原图不动"
@@ -2271,7 +2273,7 @@ export default function SettingsDialog({
                       </button>
                       {storage.indexDir !== storage.library && (
                         <button
-                          className="btn btn-ghost h-7 px-2 text-[12px]"
+                          className="btn btn-sm btn-ghost px-2"
                           disabled={indexBusy}
                           onClick={() => void moveIndex(null)}
                         >
@@ -2279,20 +2281,20 @@ export default function SettingsDialog({
                         </button>
                       )}
                     </div>
-                    <div className="text-[11px] leading-4 text-[var(--faint)]">
+                    <div className="fs-1 leading-4 text-[var(--faint)]">
                       只移动索引和缩略图，原图不动。索引大时要等一会儿，别关程序。
                     </div>
                     {indexMsg && (
-                      <div className="text-[11px] leading-4 text-[var(--accent-text)]">{indexMsg}</div>
+                      <div className="fs-1 leading-4 text-[var(--accent-text)]">{indexMsg}</div>
                     )}
                   </div>
                 )}
 
                 <div className="mt-1">
-                  <div className="text-[13.5px] mb-2">缩略图缓存</div>
+                  <div className="fs-3 mb-2">缩略图缓存</div>
                   <div className="rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-2.5 space-y-2">
                     {!thumbStats ? (
-                      <div className="text-[12px] text-[var(--faint)]">统计中…</div>
+                      <div className="fs-2 text-[var(--faint)]">统计中…</div>
                     ) : (
                       <>
                         <div className="grid grid-cols-3 gap-2">
@@ -2302,18 +2304,18 @@ export default function SettingsDialog({
                             { label: '高 1440px', data: thumbStats.high }
                           ].map(({ label, data }) => (
                             <div key={label}>
-                              <div className="text-[11px] text-[var(--faint)]">{label}</div>
-                              <div className="text-[12px] text-[var(--text)] tabular-nums">
+                              <div className="fs-1 text-[var(--faint)]">{label}</div>
+                              <div className="fs-2 text-[var(--text)] tabular-nums">
                                 {formatBytes(data.bytes)}
                               </div>
-                              <div className="text-[11px] text-[var(--faint)] tabular-nums">{data.count} 张</div>
+                              <div className="fs-1 text-[var(--faint)] tabular-nums">{data.count} 张</div>
                             </div>
                           ))}
                         </div>
                         <div className="flex items-center gap-2 pt-0.5">
-                          <span className="text-[12px] text-[var(--muted)]">高清上限</span>
+                          <span className="fs-2 text-[var(--muted)]">高清上限</span>
                           <select
-                            className="input h-7 px-1.5 text-[12px] ml-auto"
+                            className="input h-7 px-1.5 fs-2 ml-auto"
                             value={thumbLimit ?? THUMB_CACHE_LIMIT_DEFAULT}
                             onChange={(e) => void changeLimit(Number(e.target.value))}
                             disabled={limitBusy || thumbLimit === null}
@@ -2328,7 +2330,7 @@ export default function SettingsDialog({
                         </div>
                         <div className="flex items-center gap-1.5">
                           <button
-                            className="btn h-7 px-2 text-[12px]"
+                            className="btn btn-sm px-2"
                             disabled={thumbBusy || thumbStats.high.count === 0}
                             onClick={() => void clearThumbs('high')}
                             title="只删 1440px 那档，日常浏览不受影响"
@@ -2336,7 +2338,7 @@ export default function SettingsDialog({
                             {thumbBusy ? '清理中…' : '清理高清缓存'}
                           </button>
                           <button
-                            className="btn btn-ghost h-7 px-2 text-[12px]"
+                            className="btn btn-sm btn-ghost px-2"
                             disabled={thumbBusy}
                             onClick={() => void clearThumbs('all')}
                             title="三档全删，之后按需重新生成"
@@ -2344,11 +2346,11 @@ export default function SettingsDialog({
                             全部重建
                           </button>
                         </div>
-                        <div className="text-[11px] leading-4 text-[var(--faint)]">
+                        <div className="fs-1 leading-4 text-[var(--faint)]">
                           高清档按需生成，清掉最划算；超过上限会自动淘汰最久没看的。原图始终不动。
                         </div>
                         {thumbMsg && (
-                          <div className="text-[11px] leading-4 text-[var(--accent-text)]">{thumbMsg}</div>
+                          <div className="fs-1 leading-4 text-[var(--accent-text)]">{thumbMsg}</div>
                         )}
                       </>
                     )}
@@ -2356,18 +2358,18 @@ export default function SettingsDialog({
                 </div>
 
                 <div className="mt-1">
-                  <div className="mb-2 flex items-center gap-1.5 text-[13.5px]">
+                  <div className="mb-2 flex items-center gap-1.5 fs-3">
                     <FileText size={14} /> 写入照片信息（.xmp）
                   </div>
                   <div className="space-y-2 rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-2.5">
                     {!xmp ? (
-                      <div className="text-[12px] text-[var(--faint)]">正在读取…</div>
+                      <div className="fs-2 text-[var(--faint)]">正在读取…</div>
                     ) : (
                       <>
                         <div className="flex items-start gap-2">
                           <div className="min-w-0">
-                            <div className="text-[12px]">启用写入 .xmp</div>
-                            <div className="mt-0.5 text-[11px] leading-4 text-[var(--faint)]">
+                            <div className="fs-2">启用写入 .xmp</div>
+                            <div className="mt-0.5 fs-1 leading-4 text-[var(--faint)]">
                               把星级、旗标、标签、短备注写到原图旁边的 .xmp；只写人的判断，不写 AI
                               评分。默认关闭。
                             </div>
@@ -2390,8 +2392,8 @@ export default function SettingsDialog({
 
                         <div className="flex items-start gap-2 border-t border-[var(--border)] pt-2">
                           <div className="min-w-0">
-                            <div className="text-[12px]">忽略外部修改</div>
-                            <div className="mt-0.5 text-[11px] leading-4 text-[var(--faint)]">
+                            <div className="fs-2">忽略外部修改</div>
+                            <div className="mt-0.5 fs-1 leading-4 text-[var(--faint)]">
                               Lightroom 等软件改过 .xmp 时不再提示导入，存照保持自己的判断。
                             </div>
                           </div>
@@ -2418,7 +2420,7 @@ export default function SettingsDialog({
 
                         <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--border)] pt-2">
                           <button
-                            className="btn h-7 px-2 text-[12px]"
+                            className="btn btn-sm px-2"
                             disabled={xmpBusy}
                             onClick={() => void exportAllXmp()}
                             title="为所有照片生成 .xmp，用于迁移到 Lightroom 等软件"
@@ -2426,21 +2428,21 @@ export default function SettingsDialog({
                             导出全部 XMP
                           </button>
                           <button
-                            className="btn btn-ghost h-7 px-2 text-[12px]"
+                            className="btn btn-sm btn-ghost px-2"
                             disabled={xmpBusy || !xmp.enabled}
                             onClick={() => void checkXmp()}
                             title="检查照片信息有没有被别的软件改过"
                           >
                             检查外部修改
                           </button>
-                          <span className="text-[11px] text-[var(--faint)]">
+                          <span className="fs-1 text-[var(--faint)]">
                             开启后导入新照片会读取同名 XMP
                           </span>
                         </div>
 
                         {xmpProgress && (
                           <div>
-                            <div className="flex items-center justify-between text-[11px] text-[var(--faint)]">
+                            <div className="flex items-center justify-between fs-1 text-[var(--faint)]">
                               <span>
                                 {xmpProgress.phase === 'write'
                                   ? '正在写 XMP'
@@ -2462,14 +2464,14 @@ export default function SettingsDialog({
                                 }}
                               />
                             </div>
-                            <div className="mt-1 truncate text-[11px] text-[var(--faint)]">
+                            <div className="mt-1 truncate fs-1 text-[var(--faint)]">
                               {xmpProgress.current}
                             </div>
                           </div>
                         )}
 
                         {xmpMsg && (
-                          <div className="text-[11px] leading-4 text-[var(--accent-text)]">
+                          <div className="fs-1 leading-4 text-[var(--accent-text)]">
                             {xmpMsg}
                           </div>
                         )}
@@ -2483,21 +2485,21 @@ export default function SettingsDialog({
             {tab === 'about' && (
               <>
                 <div className="flex items-center gap-2">
-                  <span className="text-[13.5px] font-bold">存照</span>
-                  <span className="text-[12px] text-[var(--faint)]">
+                  <span className="fs-3 font-bold">存照</span>
+                  <span className="fs-2 text-[var(--faint)]">
                     {appInfo ? `版本 ${appInfo.version}` : '读取版本中…'}
                   </span>
                   {updateEnabled &&
                     (update?.state === 'downloaded' ? (
                       <button
-                        className="btn ml-auto h-6 px-2 text-[12px]"
+                        className="btn btn-sm ml-auto px-2"
                         onClick={() => void window.api.updateInstall()}
                       >
                         <RefreshCw size={14} /> 重启安装
                       </button>
                     ) : (
                       <button
-                        className="btn ml-auto h-6 px-2 text-[12px]"
+                        className="btn btn-sm ml-auto px-2"
                         onClick={() => void checkUpdate()}
                         disabled={update?.state === 'checking' || update?.state === 'downloading'}
                         title="检查有没有新版本"
@@ -2512,7 +2514,7 @@ export default function SettingsDialog({
                 </div>
 
                 {updateEnabled && updateHintText(update) && (
-                  <div className="text-[11px] leading-4 text-[var(--faint)]">
+                  <div className="fs-1 leading-4 text-[var(--faint)]">
                     {updateHintText(update)}
                   </div>
                 )}
@@ -2554,25 +2556,25 @@ export default function SettingsDialog({
                 </div>
 
                 {openError && (
-                  <div className="text-[11px] leading-4 text-[var(--danger-text)]">{openError}</div>
+                  <div className="fs-1 leading-4 text-[var(--danger-text)] select-text">{openError}</div>
                 )}
 
                 <div>
-                  <div className="text-[13.5px] mb-2">诊断日志</div>
+                  <div className="fs-3 mb-2">诊断日志</div>
                   <div className="rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-2.5 space-y-2">
-                    <div className="text-[11px] leading-4 text-[var(--faint)]">
+                    <div className="fs-1 leading-4 text-[var(--faint)]">
                       出问题时把这份压缩包发给开发者，里面是脱敏的运行日志；不含照片、图库路径、API Key 与数据库文件。
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <button
-                        className="btn h-7 px-2 text-[12px]"
+                        className="btn btn-sm px-2"
                         onClick={() => void exportDiagnosticLog()}
                         disabled={diagBusy}
                       >
                         <FileText size={14} /> {diagBusy ? '导出中…' : '导出诊断日志'}
                       </button>
                       <button
-                        className="btn btn-ghost h-7 px-2 text-[12px]"
+                        className="btn btn-sm btn-ghost px-2"
                         onClick={() => void openDiagnosticLogDir()}
                       >
                         <FolderOpen size={14} /> 打开日志目录
@@ -2580,7 +2582,7 @@ export default function SettingsDialog({
                     </div>
                     {diagMsg && (
                       <div
-                        className="break-all text-[11px] leading-4"
+                        className="break-all fs-1 leading-4 select-text"
                         style={{
                           color: diagError ? 'var(--danger-text)' : 'var(--accent-text)'
                         }}
@@ -2591,26 +2593,26 @@ export default function SettingsDialog({
                   </div>
                 </div>
 
-                <div className="text-[12px] leading-5 text-[var(--faint)]">
+                <div className="fs-2 leading-5 text-[var(--faint)]">
                   卸载存照不会删除以上任何文件。整理成果（标签、分类、笔记、评分）保存在图库索引里，备份图库目录就等于备份了全部整理结果。
                 </div>
 
                 <div>
-                  <div className="text-[13.5px] mb-2">配置备份</div>
+                  <div className="fs-3 mb-2">配置备份</div>
                   <div className="rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-2.5 space-y-2">
-                    <div className="text-[11px] leading-4 text-[var(--faint)]">
+                    <div className="fs-1 leading-4 text-[var(--faint)]">
                       备份主题、布局、缩略图偏好、AI 能力开关与设备清单。API Key、图库路径和照片不会写进文件。
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <button
-                        className="btn h-7 px-2 text-[12px]"
+                        className="btn btn-sm px-2"
                         onClick={() => void exportConfig()}
                         disabled={transferBusy !== null}
                       >
                         <Download size={14} /> {transferBusy === 'export' ? '导出中…' : '导出配置'}
                       </button>
                       <button
-                        className="btn h-7 px-2 text-[12px]"
+                        className="btn btn-sm px-2"
                         onClick={() => void importConfig()}
                         disabled={transferBusy !== null}
                       >
@@ -2618,7 +2620,7 @@ export default function SettingsDialog({
                       </button>
                       {needReload && (
                         <button
-                          className="btn btn-ghost h-7 px-2 text-[12px]"
+                          className="btn btn-sm btn-ghost px-2"
                           onClick={() => window.location.reload()}
                         >
                           重新载入界面
@@ -2627,7 +2629,7 @@ export default function SettingsDialog({
                     </div>
                     {transferMsg && (
                       <div
-                        className="break-all text-[11px] leading-4"
+                        className="break-all fs-1 leading-4 select-text"
                         style={{
                           color: transferError ? 'var(--danger-text)' : 'var(--accent-text)'
                         }}

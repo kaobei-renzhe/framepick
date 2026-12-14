@@ -155,15 +155,15 @@ export default function InfoTab({
       )}
 
       {item.missing === 1 && (
-        <div className="mt-2 rounded-2xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-2.5 py-2 text-[12px] leading-4 text-[var(--danger-text)]">
+        <div className="mt-2 rounded-2xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-2.5 py-2 fs-2 leading-4 text-[var(--danger-text)]">
           原文件已丢失，这里显示的是缓存缩略图。可以在侧栏「重新定位」里选个新文件夹把它接回来。
         </div>
       )}
 
       {item.error && (
-        <div className="mt-2 rounded-2xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-2.5 py-2 text-[12px] leading-4 text-[var(--danger-text)]">
+        <div className="mt-2 rounded-2xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-2.5 py-2 fs-2 leading-4 text-[var(--danger-text)]">
           导入失败：{item.error}
-          <div className="mt-1 text-[11px] opacity-80">
+          <div className="mt-1 fs-1 opacity-80">
             文件可能损坏或格式暂不支持；修复后重新导入同一目录即可。
           </div>
         </div>
@@ -178,19 +178,19 @@ export default function InfoTab({
               onClick={() => void setRating(n)}
               fill={item.rating >= n ? 'var(--star)' : 'transparent'}
               color={item.rating >= n ? 'var(--star)' : 'var(--faint)'}
-              stroke={item.rating >= n ? 'rgba(0,0,0,.45)' : 'var(--faint)'}
+              stroke={item.rating >= n ? 'var(--star-edge)' : 'var(--faint)'}
               strokeWidth={item.rating >= n ? 0.75 : 1.6}
             />
           ))}
         </div>
-        <span className="ml-auto text-[12px] text-[var(--faint)]">
+        <span className="ml-auto fs-2 text-[var(--faint)]">
           {item.width} × {item.height}
         </span>
       </div>
 
       <div className="mt-2 flex items-center gap-1.5">
         <button
-          className={`btn h-6 px-2 text-[12px] ${
+          className={`btn btn-sm px-2 ${
             item.flag > 0 ? 'border-[var(--success-border)] text-[var(--success)]' : ''
           }`}
           onClick={() => void setFlag(1)}
@@ -199,7 +199,7 @@ export default function InfoTab({
           ✓ 留用
         </button>
         <button
-          className={`btn h-6 px-2 text-[12px] ${
+          className={`btn btn-sm px-2 ${
             item.flag < 0 ? 'border-[var(--danger-border)] text-[var(--danger-text)]' : ''
           }`}
           onClick={() => void setFlag(-1)}
@@ -209,7 +209,7 @@ export default function InfoTab({
         </button>
         {item.flag !== 0 && (
           <button
-            className="btn btn-ghost h-6 px-1.5 text-[12px]"
+            className="btn btn-sm btn-ghost px-1.5"
             onClick={() => void setFlag(0)}
             title="清除（U）"
           >
@@ -218,7 +218,7 @@ export default function InfoTab({
         )}
         {onFindSimilar && (
           <button
-            className="btn btn-ghost ml-auto h-6 px-2 text-[12px]"
+            className="btn btn-sm btn-ghost ml-auto px-2"
             onClick={onFindSimilar}
             title="以图搜图：找出画面相近的照片"
           >
@@ -232,7 +232,7 @@ export default function InfoTab({
           {item.tags.map((tag) => (
             <span
               key={tag.id}
-              className="inline-flex h-[22px] items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--panel-2)] pl-1.5 pr-1 text-[12px]"
+              className="inline-flex h-[22px] items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--panel-2)] pl-1.5 pr-1 fs-2"
             >
               {tag.name}
               <button
@@ -246,7 +246,7 @@ export default function InfoTab({
         </div>
         <div className="mt-1.5 flex items-center gap-1">
           <input
-            className="input h-7 flex-1 text-[12px]"
+            className="input h-7 flex-1 fs-2"
             placeholder="输入标签名，回车添加"
             value={tagInput}
             onChange={(event) => setTagInput(event.target.value)}
@@ -260,7 +260,7 @@ export default function InfoTab({
               <option key={tag.id} value={tag.name} />
             ))}
           </datalist>
-          <button className="btn h-7 px-2" onClick={() => void commitTag()}>
+          <button className="btn btn-sm px-2" onClick={() => void commitTag()}>
             <Plus size={14} />
           </button>
         </div>
@@ -275,7 +275,7 @@ export default function InfoTab({
             return (
               <span
                 key={id}
-                className="inline-flex h-[22px] items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--panel-2)] px-1.5 text-[12px]"
+                className="inline-flex h-[22px] items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--panel-2)] px-1.5 fs-2"
               >
                 {folder.name}
                 <button
@@ -298,10 +298,10 @@ export default function InfoTab({
             )
           })}
           {folders.length > 0 && (
-            <label className="inline-flex h-[22px] cursor-pointer items-center gap-1 rounded-lg border border-dashed border-[var(--border-strong)] px-1.5 text-[12px] text-[var(--muted)]">
+            <label className="inline-flex h-[22px] cursor-pointer items-center gap-1 rounded-lg border border-dashed border-[var(--border-strong)] px-1.5 fs-2 text-[var(--muted)]">
               <FolderPlus size={14} />
               <select
-                className="cursor-pointer border-0 bg-transparent text-[12px] text-[var(--muted)]"
+                className="cursor-pointer border-0 bg-transparent fs-2 text-[var(--muted)]"
                 value=""
                 onChange={(event) => void addFolder(Number(event.target.value))}
               >
@@ -328,12 +328,12 @@ export default function InfoTab({
       {(item.pairCount > 1 || item.burstCount > 1 || item.stackCount > 1) && (
         <Section title="分组" compact={compact}>
           {item.stackCount > 1 && item.stackId && (
-            <div className="flex items-center gap-2 text-[12px] leading-5">
+            <div className="flex items-center gap-2 fs-2 leading-5">
               <span className="w-[52px] shrink-0 text-[var(--faint)]">堆叠</span>
               <span className="text-[var(--text)]">手动堆叠 · {item.stackCount} 张</span>
               {onUnstack && (
                 <button
-                  className="btn ml-auto h-5 px-1.5 text-[11px]"
+                  className="btn ml-auto h-5 px-1.5 fs-1"
                   onClick={() => onUnstack(item.stackId as number)}
                 >
                   拆开
@@ -388,30 +388,30 @@ export default function InfoTab({
       </Section>
 
       <Section title="位置" compact={compact}>
-        <div className="break-all text-[12px] leading-4 text-[var(--muted)]">{item.path}</div>
+        <div className="break-all fs-2 leading-4 text-[var(--muted)] select-text">{item.path}</div>
         <div className="mt-1.5 flex gap-1.5">
           <button
-            className="btn h-7 px-2 text-[12px]"
+            className="btn btn-sm px-2"
             onClick={() => void window.api.copyImage(item.id)}
             title={`把照片复制到剪贴板（${modLabel}+C）`}
           >
             <Copy size={14} /> 复制照片
           </button>
           <button
-            className="btn h-7 px-2 text-[12px]"
+            className="btn btn-sm px-2"
             onClick={() => void window.api.showInFolder(item.path)}
           >
             在资源管理器中显示
           </button>
         </div>
-        <div className="mt-1.5 text-[11px] leading-4 text-[var(--faint)]">
+        <div className="mt-1.5 fs-1 leading-4 text-[var(--faint)]">
           提示：按住 {altLabel} 拖拽卡片，可以直接拖到资源管理器或其它应用
         </div>
       </Section>
 
       {onOpenStudy && (
         <button
-          className="mt-3 flex w-full items-center gap-1.5 rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-2.5 py-2 text-[12px] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--text)]"
+          className="mt-3 flex w-full items-center gap-1.5 rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-2.5 py-2 fs-2 text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--text)]"
           onClick={onOpenStudy}
           title="切到研读 Tab"
         >

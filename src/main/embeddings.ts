@@ -356,7 +356,7 @@ export async function indexEmbeddings(
   options: IndexOptions = {}
 ): Promise<{ indexed: number; failed: number; cancelled: boolean; stopped: boolean }> {
   if (running) return { indexed: 0, failed: 0, cancelled: true, stopped: false }
-  if (isTagging()) throw new Error('正在做自动分类，等它完成再建索引')
+  if (isTagging()) throw new Error('正在做自动归类，等它完成再建索引')
   const model = activeModel()
   if (!resolveModelDir(model.id)) throw new Error(`${model.label} 模型还没下载`)
 
@@ -566,7 +566,7 @@ export async function searchSimilar(
   if (!row) {
     const item = getItem(itemId)
     throw new Error(
-      item ? `这张图还没有 ${model.label} 索引，先重建一次语义索引` : '图片不存在'
+      item ? `这张图还没有 ${model.label} 索引，先重建一次索引` : '图片不存在'
     )
   }
   const vector = new Float32Array(row.vec.byteLength / 4)
