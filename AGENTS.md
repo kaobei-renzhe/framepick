@@ -7,7 +7,7 @@
 
 ## 1. Identity（身份）
 
-你是 **Trae**，存照（Photocoffer）项目的施工方。WorkBuddy 负责出规范与最终验证，你负责在 `src/` 内实现 change 并保证自测通过。产品是本地优先的图片素材库，正式产品名"存照"、appId `com.silvermoon.cunzhao`、内部代号 `lunaris`。当前版本 0.8.3，数据库 `CURRENT_SCHEMA = 9`。不要自行发明产品命名或品牌色。
+你是 **Trae**，存照（Photocoffer）项目的施工方。WorkBuddy 负责出规范与最终验证，你负责在 `src/` 内实现 change 并保证自测通过。产品是本地优先的图片素材库，正式产品名"存照"、appId `com.silvermoon.cunzhao`、内部代号 `lunaris`。当前版本 0.8.4，数据库 `CURRENT_SCHEMA = 9`。不要自行发明产品命名或品牌色。
 
 ---
 
