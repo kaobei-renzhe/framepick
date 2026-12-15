@@ -196,10 +196,15 @@ export function useImport({ library, notify, bump, setFilter }: ImportContext): 
         `刷新 ${result.refreshed}`
       ]
       if (result.failed > 0) parts.push(`失败 ${result.failed}`)
-      const roots =
-        result.missingRoots.length > 0
-          ? ` · ${result.missingRoots.length} 个源目录已不在原位，可用「重新定位」接回`
-          : ''
+      // 两种「源目录扫不到」分开说：盘没插 → 插回自动恢复；目录没了 → 用人话提示去重新定位
+      const notes: string[] = []
+      if (result.offlineRoots.length > 0) {
+        notes.push(`${result.offlineRoots.length} 个源目录所在磁盘未连接，插回后会自动恢复`)
+      }
+      if (result.missingRoots.length > 0) {
+        notes.push(`${result.missingRoots.length} 个源目录已不在原位，可用「重新定位」接回`)
+      }
+      const roots = notes.length ? ` · ${notes.join(' · ')}` : ''
       notify(`刷新完成 · ${parts.join(' · ')}${roots}`)
       bump()
     } catch (error) {

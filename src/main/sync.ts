@@ -48,7 +48,10 @@ export async function syncLibrary(
     })
   }
 
+  /** 源目录已不存在，但所在磁盘还在（目录被删 / 被挪走） */
   const missingRoots: string[] = []
+  /** 源目录所在磁盘离线（盘符根都不存在 = 移动硬盘没插 / 网络盘断开） */
+  const offlineRoots: string[] = []
   const rootMap = new Map<string, SyncRoot>()
   const addRoot = (path: string, recursive: boolean): void => {
     const key = path.toLowerCase().replace(/[\\/]+$/, '')
@@ -58,21 +61,19 @@ export async function syncLibrary(
   for (const source of listSources()) {
     if (!source.path) continue
     if (!existsSync(source.path)) {
-      missingRoots.push(source.path)
+      const root = parse(source.path).root
+      if (root !== '' && !existsSync(root)) offlineRoots.push(source.path)
+      else missingRoots.push(source.path)
       continue
     }
     addRoot(source.path, source.recursive === 1)
   }
 
-  // 离线盘（盘符根都不存在 = 移动硬盘没插 / 网络盘断开）下的行不算丢失：
-  // 这些文件 stat 必然失败，不能当成「文件被删」把人吓一跳。
-  // 盘还在、只是源目录被删 → 不算离线，仍按正常丢失处理。
-  const offlinePrefixes = missingRoots
-    .filter((p) => {
-      const root = parse(p).root
-      return root !== '' && !existsSync(root)
-    })
-    .map((p) => (p.endsWith(sep) ? p : `${p}${sep}`).toLowerCase())
+  // 离线盘下的行不算丢失：这些文件 stat 必然失败，不能当成「文件被删」把人吓一跳。
+  // 盘还在、只是源目录被删 → 走 missingRoots，仍按正常丢失处理。
+  const offlinePrefixes = offlineRoots.map((p) =>
+    (p.endsWith(sep) ? p : `${p}${sep}`).toLowerCase()
+  )
   const isOnOfflineDisk = (path: string): boolean => {
     if (offlinePrefixes.length === 0) return false
     const lower = path.toLowerCase()
@@ -232,6 +233,7 @@ export async function syncLibrary(
     restored: restoredIds.length,
     refreshed,
     failed,
-    missingRoots
+    missingRoots,
+    offlineRoots
   }
 }

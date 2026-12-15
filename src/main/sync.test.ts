@@ -54,13 +54,15 @@ describe('syncLibrary · 离线盘', () => {
 
     const result = await syncLibrary(() => undefined, { recursive: true, skipDuplicates: true })
 
-    expect(result.missingRoots).toHaveLength(1)
+    // 离线盘归到 offlineRoots（文案：磁盘未连接，插回后会自动恢复）
+    expect(result.offlineRoots).toHaveLength(1)
+    expect(result.missingRoots).toHaveLength(0)
     expect(result.missing).toBe(0)
     const row = getDb().prepare('SELECT missing FROM items').get() as { missing: number }
     expect(row.missing).toBe(0)
   })
 
-  it('盘还在、只是源目录被删了：仍按正常丢失处理', async () => {
+  it('盘还在、只是源目录被删了：仍按正常丢失处理，归到 missingRoots', async () => {
     const src = join(root, 'disk')
     mkdirSync(src, { recursive: true })
     await sharp({ create: { width: 32, height: 24, channels: 3, background: { r: 10, g: 20, b: 30 } } })
@@ -72,6 +74,7 @@ describe('syncLibrary · 离线盘', () => {
     const result = await syncLibrary(() => undefined, { recursive: true, skipDuplicates: true })
 
     expect(result.missingRoots).toHaveLength(1)
+    expect(result.offlineRoots).toHaveLength(0)
     expect(result.missing).toBe(1)
     const row = getDb().prepare('SELECT missing FROM items').get() as { missing: number }
     expect(row.missing).toBe(1)

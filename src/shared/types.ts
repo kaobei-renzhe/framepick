@@ -670,8 +670,10 @@ export interface SyncResult {
   /** 改名/移动后按「同名同大小」等规则接回的原记录数 */
   relinked: number
   failed: number
-  /** 已经不存在的源目录（需要重新定位或重新导入） */
+  /** 已经不存在的源目录——所在磁盘还在，目录被删/挪走（需要重新定位或重新导入） */
   missingRoots: string[]
+  /** 所在磁盘离线的源目录（移动硬盘没插 / 网络盘断开），插回后会自动恢复 */
+  offlineRoots: string[]
 }
 
 /** 上次被中断（关软件/崩溃）的导入任务，用于下次启动时继续 */
