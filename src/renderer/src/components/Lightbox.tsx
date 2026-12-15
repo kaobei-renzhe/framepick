@@ -23,6 +23,7 @@ import PhotoInspector, {
 import type { PushUndo } from './inspector/ui'
 import { inAiScope, outOfScopeText, type AiScope } from '../lib/aiScope'
 import { isChromeVisible } from '../lib/chromeVisibility'
+import { useModalFocus } from '../hooks/useModalFocus'
 
 interface LightboxProps {
   items: Item[]
@@ -123,12 +124,14 @@ export default function Lightbox({
   const [moreOpen, setMoreOpen] = useState(false)
   /** 全屏状态：Esc 先退全屏再关灯箱 */
   const [fullscreen, setFullscreen] = useState(false)
-  /** 沉浸（工具按需浮出）默认开启；按 Tab 关掉 = 锁定工具常显 */
+  /** 沉浸（工具按需浮出）默认开启；按反引号 ` 关掉 = 锁定工具常显（Tab 留给焦点导航） */
   const [immersive, setImmersive] = useState(true)
   /** 指针是否在四边 68px 唤回带内（上下左右都算） */
   const [peekBand, setPeekBand] = useState(false)
   const lastUserInputRef = useRef(Date.now())
   const shellRef = useRef<HTMLDivElement>(null)
+  /** 弹层焦点环：打开时焦点移进灯箱，Tab 在灯箱内环形循环，关闭时把焦点还给触发元素 */
+  const modalRef = useModalFocus<HTMLDivElement>()
   /** 焦点落在任一控件上：整条淡入并冻结自动隐藏 */
   const [focusWithin, setFocusWithin] = useState(false)
   /** 只有本灯箱自己进的全屏才负责退出，别动用户原本就有的全屏 */
@@ -261,11 +264,6 @@ export default function Lightbox({
       clearHide()
     }
   }, [immersive])
-
-  // 打开时把焦点收进弹层，Tab 才不会漏到背后的列表；根节点自身不算「聚焦控件」
-  useEffect(() => {
-    shellRef.current?.focus({ preventScroll: true })
-  }, [])
 
   const clampPan = useCallback(
     (next: { x: number; y: number }, scale: number) => {
@@ -487,7 +485,7 @@ export default function Lightbox({
       }
       if (typing) return
 
-      if (e.key === 'Tab') {
+      if (e.key === '`') {
         e.preventDefault()
         setImmersive((value) => !value)
         return
@@ -698,7 +696,10 @@ export default function Lightbox({
 
   return (
     <div
-      ref={shellRef}
+      ref={(node) => {
+        shellRef.current = node
+        modalRef(node)
+      }}
       role="dialog"
       aria-modal="true"
       aria-label="照片查看器"
@@ -989,7 +990,7 @@ export default function Lightbox({
                 ['R / Shift+R', '旋转'],
                 ['← →', '上一张 / 下一张'],
                 ['F11', '全屏'],
-                ['Tab', '工具常显'],
+                ['`', '工具常显'],
                 ['N', '档案面板'],
                 ['F', '框选'],
                 ['Esc', '关闭']

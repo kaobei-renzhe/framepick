@@ -98,7 +98,7 @@ runCheck('帮助快捷键文案与实现一致', () => {
     ['设置', '+ ,'],
     ['刷新', 'F5'],
     ['全屏', 'F11'],
-    ['灯箱沉浸', 'Tab 切换沉浸']
+    ['灯箱沉浸', '` 切换沉浸']
   ]
   for (const [label, token] of helpTokens) {
     if (!help.includes(token)) errors.push(`HelpDialog 缺少「${label}」文案（${token}）`)
@@ -116,6 +116,10 @@ runCheck('帮助快捷键文案与实现一致', () => {
       if (!text.includes(token)) errors.push(`快捷键实现缺少「${label}」（${token}）`)
     }
   }
+  // 灯箱：沉浸键是反引号；Tab 必须留给焦点导航，不许再被快捷键拦截（2026-12-15 裁定）
+  const lightbox = readFileSync(join(RENDERER, 'components', 'Lightbox.tsx'), 'utf8')
+  if (!lightbox.includes("e.key === '`'")) errors.push('Lightbox 缺少「沉浸切换」反引号键实现')
+  if (lightbox.includes("e.key === 'Tab'")) errors.push('Lightbox 不应拦截 Tab：Tab 必须留给焦点导航')
   return errors
 })
 

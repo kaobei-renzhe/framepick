@@ -90,7 +90,7 @@ export default function HelpDialog({ onClose }: HelpDialogProps) {
               ))}
             </div>
             <p className="mt-1.5 fs-1 leading-4 text-[var(--faint)]">
-              大图里：滚轮或 + / − 缩放 · 0 适应窗口 · R / Shift + R 旋转 · N 开关档案 · F 开关框选 · Tab 切换沉浸（隐藏 / 显示工具条）。
+              大图里：滚轮或 + / − 缩放 · 0 适应窗口 · R / Shift + R 旋转 · N 开关档案 · F 开关框选 · ` 切换沉浸（隐藏 / 显示工具条）；Tab 在控件间移动焦点。
               macOS 上把 Ctrl 换成 Cmd。
             </p>
           </section>
