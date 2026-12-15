@@ -313,6 +313,7 @@ export default function DraftPhotoPicker({
               <SearchInput
                 className="ml-auto w-[260px]"
                 autoFocus
+                ariaLabel="搜索照片"
                 placeholder="搜索文件名、标签、备注…"
                 value={query}
                 onChange={setQuery}

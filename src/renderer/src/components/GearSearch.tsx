@@ -172,6 +172,7 @@ export default function GearSearch({
           <SearchInput
             inputRef={inputRef}
             inputClassName="h-8 fs-3"
+            ariaLabel="搜索器材型号或品牌"
             placeholder="输入型号或品牌，比如 Zf、24-70、三脚架…"
             value={query}
             onChange={setQuery}

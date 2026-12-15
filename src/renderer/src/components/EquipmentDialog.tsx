@@ -369,6 +369,7 @@ export default function EquipmentDialog({ onClose }: EquipmentDialogProps) {
                   <SearchInput
                     className="flex-1 max-w-[320px]"
                     inputClassName="h-7 fs-2"
+                    ariaLabel="搜索我的设备"
                     placeholder="搜索我的设备…"
                     value={search}
                     onChange={setSearch}

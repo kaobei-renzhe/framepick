@@ -143,6 +143,7 @@ export default function SmartFilterDialog({
         <div className="flex-1 overflow-y-auto p-4">
           <textarea
             className="input w-full h-[66px] py-2 resize-none leading-5 fs-3"
+            aria-label="描述想筛选的照片"
             placeholder="用一句话描述要挑哪些图，比如：画面里有海、低饱和冷色调、主体清晰不手抖"
             value={rule}
             onChange={(event) => {

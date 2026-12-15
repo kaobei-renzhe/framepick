@@ -4,6 +4,8 @@ import { Search } from 'lucide-react'
 interface SearchInputProps {
   value: string
   onChange: (value: string) => void
+  /** 读屏念出的名称（placeholder 不能代替可访问名称） */
+  ariaLabel: string
   placeholder?: string
   /** 外层容器附加类（例如 flex-1 max-w-[420px]） */
   className?: string
@@ -21,6 +23,7 @@ interface SearchInputProps {
 export default function SearchInput({
   value,
   onChange,
+  ariaLabel,
   placeholder,
   className,
   inputClassName,
@@ -41,6 +44,7 @@ export default function SearchInput({
         ref={inputRef}
         className={`input w-full input-search ${inputClassName ?? ''}`}
         data-search-input={dataSearchInput ? '' : undefined}
+        aria-label={ariaLabel}
         placeholder={placeholder}
         value={value}
         autoFocus={autoFocus}

@@ -207,6 +207,7 @@ export default function Toolbar({
           className="flex-1 max-w-[420px]"
           inputClassName="pr-9"
           dataSearchInput
+          ariaLabel={semanticMode ? '描述画面搜图' : '搜索照片'}
           placeholder={
             semanticMode ? '描述画面，比如「海边的日落」…' : '搜索文件名、标签、备注…'
           }

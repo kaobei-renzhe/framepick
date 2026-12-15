@@ -175,6 +175,7 @@ export default function LibrarySwitcher({ current, onClose, onSwitched }: Librar
 
         <div className="shrink-0 px-3 pt-3">
           <SearchInput
+            ariaLabel="搜索图库名或路径"
             placeholder="搜库名或路径…"
             value={query}
             autoFocus
