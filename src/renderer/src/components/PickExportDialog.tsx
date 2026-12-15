@@ -9,6 +9,7 @@ import {
 import { formatBytes } from '../lib/format'
 import { useModalFocus } from '../hooks/useModalFocus'
 import { explainError } from '../lib/errorHint'
+import Progress from './Progress'
 
 interface PickExportDialogProps {
   itemIds: number[]
@@ -375,18 +376,15 @@ export default function PickExportDialog({
                       {progress ? `${progress.done}/${progress.total}` : '正在准备…'}
                     </span>
                   </div>
-                  <div className="mt-2 h-[4px] rounded-full bg-[var(--panel-3)] overflow-hidden">
-                    <div
-                      className="h-full bg-[var(--accent)] transition-[width] duration-200"
-                      style={{
-                        width: `${
-                          progress && progress.total
-                            ? Math.round((progress.done / progress.total) * 100)
-                            : 0
-                        }%`
-                      }}
-                    />
-                  </div>
+                  <Progress
+                    value={
+                      progress && progress.total
+                        ? Math.round((progress.done / progress.total) * 100)
+                        : 0
+                    }
+                    label="浏览页生成进度"
+                    className="mt-2"
+                  />
                   <div className="mt-1.5 truncate fs-1 text-[var(--faint)]">
                     {progress?.current ?? '正在准备…'}
                   </div>

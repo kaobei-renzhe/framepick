@@ -56,6 +56,7 @@ import {
 import { formatBytes } from '../lib/format'
 import { useModalFocus } from '../hooks/useModalFocus'
 import { explainError } from '../lib/errorHint'
+import Progress from './Progress'
 
 /** 设置面板的左侧分类 */
 export type SettingsTab = 'appearance' | 'llm' | 'semantic' | 'storage' | 'about'
@@ -1747,20 +1748,20 @@ export default function SettingsDialog({
                           )}
                         </span>
                       </div>
-                      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--border)]">
-                        <div
-                          className="h-full rounded-full transition-[width]"
-                          style={{
-                            width: `${Math.min(100, quotaRatio * 100)}%`,
-                            background:
-                              quotaRatio > 0.85
-                                ? 'var(--danger)'
-                                : quotaRatio > 0.6
-                                  ? 'var(--accent-strong)'
-                                  : 'var(--accent)'
-                          }}
-                        />
-                      </div>
+                      <Progress
+                        value={Math.min(100, quotaRatio * 100)}
+                        label="今日 AI 用量"
+                        trackClassName="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--border)]"
+                        barClassName="h-full rounded-full transition-[width]"
+                        barStyle={{
+                          background:
+                            quotaRatio > 0.85
+                              ? 'var(--danger)'
+                              : quotaRatio > 0.6
+                                ? 'var(--accent-strong)'
+                                : 'var(--accent)'
+                        }}
+                      />
                       <div className="mt-3 grid grid-cols-3 gap-2">
                         <label className="block fs-1 leading-4 text-[var(--faint)]">
                           单次提醒（张）
@@ -2452,18 +2453,15 @@ export default function SettingsDialog({
                                 {xmpProgress.done}/{xmpProgress.total}
                               </span>
                             </div>
-                            <div className="mt-1 h-[4px] overflow-hidden rounded-full bg-[var(--panel-3)]">
-                              <div
-                                className="h-full bg-[var(--accent)] transition-[width] duration-200"
-                                style={{
-                                  width: `${
-                                    xmpProgress.total
-                                      ? Math.round((xmpProgress.done / xmpProgress.total) * 100)
-                                      : 0
-                                  }%`
-                                }}
-                              />
-                            </div>
+                            <Progress
+                              value={
+                                xmpProgress.total
+                                  ? Math.round((xmpProgress.done / xmpProgress.total) * 100)
+                                  : 0
+                              }
+                              label="写入 XMP 进度"
+                              className="mt-1"
+                            />
                             <div className="mt-1 truncate fs-1 text-[var(--faint)]">
                               {xmpProgress.current}
                             </div>
@@ -2519,12 +2517,12 @@ export default function SettingsDialog({
                   </div>
                 )}
                 {updateEnabled && update?.state === 'downloading' && (
-                  <div className="h-1 overflow-hidden rounded-lg bg-[var(--border)]">
-                    <div
-                      className="h-full rounded-lg bg-[var(--accent)] transition-[width]"
-                      style={{ width: `${Math.min(100, Math.max(0, update.percent ?? 0))}%` }}
-                    />
-                  </div>
+                  <Progress
+                    value={Math.min(100, Math.max(0, update.percent ?? 0))}
+                    label="更新包下载进度"
+                    trackClassName="h-1 overflow-hidden rounded-lg bg-[var(--border)]"
+                    barClassName="h-full rounded-lg bg-[var(--accent)] transition-[width]"
+                  />
                 )}
 
                 <div className="divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] bg-[var(--panel-2)]">

@@ -1,5 +1,6 @@
 import { AlertTriangle, CheckCircle2, Pause, Play, Upload, X } from 'lucide-react'
 import type { ImportProgress, ImportResult } from '@shared/types'
+import Progress from './Progress'
 
 interface ImportStatusCardProps {
   progress: ImportProgress | null
@@ -67,12 +68,11 @@ export default function ImportStatusCard({
           </span>
         </div>
 
-        <div className="mt-2 h-[4px] rounded-full bg-[var(--panel-3)] overflow-hidden">
-          <div
-            className="h-full bg-[var(--accent)] transition-[width] duration-200"
-            style={{ width: `${percent}%` }}
-          />
-        </div>
+        <Progress
+          value={percent}
+          label={mode === 'restore' ? '恢复备份进度' : mode === 'sync' ? '刷新图库进度' : '导入进度'}
+          className="mt-2"
+        />
 
         {!scanning && (
           <div className="mt-2 grid grid-cols-3 gap-1.5 text-center">

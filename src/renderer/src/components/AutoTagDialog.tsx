@@ -9,6 +9,7 @@ import type {
 } from '@shared/types'
 import { useModalFocus } from '../hooks/useModalFocus'
 import { explainError } from '../lib/errorHint'
+import Progress from './Progress'
 
 interface AutoTagDialogProps {
   onClose: () => void
@@ -221,16 +222,10 @@ export default function AutoTagDialog({ onClose, onFinished }: AutoTagDialogProp
                   {progress.total ? `${progress.done}/${progress.total}` : '…'}
                 </span>
               </div>
-              <div className="h-[4px] rounded-full bg-[var(--panel-3)] overflow-hidden">
-                <div
-                  className="h-full bg-[var(--accent)] transition-[width] duration-200"
-                  style={{
-                    width: `${
-                      progress.total ? Math.round((progress.done / progress.total) * 100) : 8
-                    }%`
-                  }}
-                />
-              </div>
+              <Progress
+                value={progress.total ? Math.round((progress.done / progress.total) * 100) : 8}
+                label="自动归类进度"
+              />
             </div>
           )}
 

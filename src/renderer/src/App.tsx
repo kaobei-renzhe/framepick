@@ -43,6 +43,7 @@ import Toolbar from './components/Toolbar'
 import Gallery from './components/Gallery'
 import DetailPanel from './components/DetailPanel'
 import ResizeHandle from './components/ResizeHandle'
+import Progress from './components/Progress'
 import Lightbox from './components/Lightbox'
 import PortraitWorkspace from './PortraitWorkspace'
 import { pickScorable } from './lib/scoreQueue'
@@ -185,6 +186,10 @@ export default function App() {
   const [loading, setLoading] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
   const [toast, setToast] = useState<Toast | null>(null)
+  /** 读屏播报区文本：live region 常驻 DOM，只换文本（条件渲染的节点不会被稳定播报） */
+  const [liveText, setLiveText] = useState('')
+  /** 同一句 toast 连续出现时交替加零宽空格，让文本变一下才会被读屏再次念出 */
+  const liveSeqRef = useRef(0)
   const [expandedGroups, setExpandedGroups] = useState<string[]>([])
   const [tick, setTick] = useState(0)
   const [dragging, setDragging] = useState(false)
@@ -547,6 +552,17 @@ export default function App() {
     if (!toast) return
     const timer = setTimeout(() => setToast(null), 10000)
     return () => clearTimeout(timer)
+  }, [toast])
+
+  // 读屏播报：写入常驻 live region。同一句话连续出现时靠零宽空格制造一次“文本变化”，
+  // 否则读屏认为内容没变不会重念
+  useEffect(() => {
+    if (!toast) {
+      setLiveText('')
+      return
+    }
+    liveSeqRef.current += 1
+    setLiveText(liveSeqRef.current % 2 === 1 ? toast.text : `${toast.text}\u200B`)
   }, [toast])
 
   const loadMore = useCallback(async () => {
@@ -2264,18 +2280,14 @@ export default function App() {
                 : '…'}
             </span>
           </div>
-          <div className="h-[4px] rounded-full bg-[var(--panel-3)] overflow-hidden">
-            <div
-              className="h-full bg-[var(--accent)] transition-[width] duration-200"
-              style={{
-                width: `${
-                  clipDownload.total
-                    ? Math.round((clipDownload.received / clipDownload.total) * 100)
-                    : 0
-                }%`
-              }}
-            />
-          </div>
+          <Progress
+            value={
+              clipDownload.total
+                ? Math.round((clipDownload.received / clipDownload.total) * 100)
+                : 0
+            }
+            label="语义搜图模型下载进度"
+          />
         </div>
       )}
 
@@ -2316,18 +2328,14 @@ export default function App() {
                 </button>
               </span>
             </div>
-            <div className="h-[4px] rounded-full bg-[var(--panel-3)] overflow-hidden">
-              <div
-                className="h-full bg-[var(--accent)] transition-[width] duration-200"
-                style={{
-                  width: `${
-                    clipProgress.total
-                      ? Math.round((clipProgress.done / clipProgress.total) * 100)
-                      : 0
-                  }%`
-                }}
-              />
-            </div>
+            <Progress
+              value={
+                clipProgress.total
+                  ? Math.round((clipProgress.done / clipProgress.total) * 100)
+                  : 0
+              }
+              label="语义搜图索引进度"
+            />
             <div className="mt-2 flex items-center gap-1.5">
               <button
                 className="btn btn-sm btn-ghost btn-danger px-2"
@@ -2346,10 +2354,14 @@ export default function App() {
         )
       )}
 
+      {/* 读屏播报常驻区：节点一直在 DOM 里、只改文本；视觉上隐藏（sr-only）。
+          可见的 toast 不再挂 role=status/aria-live，避免同一条被播报两遍 */}
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {liveText}
+      </div>
+
       {toast && (
         <div
-          role="status"
-          aria-live="polite"
           className={`absolute ${
             firstImportHint !== null ? 'bottom-[72px]' : 'bottom-4'
           } left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--panel)] px-4 py-2 fs-3 text-[var(--text)] shadow-[var(--shadow-2)]`}

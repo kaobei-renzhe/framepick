@@ -16,6 +16,7 @@ import { photoUrl, thumbUrl } from './lib/format'
 import { inAiScope, outOfScopeText, type AiScope } from './lib/aiScope'
 import { sortFacets } from './lib/portraitFacets'
 import Lightbox from './components/Lightbox'
+import Progress from './components/Progress'
 import PhotoInspector from './components/inspector/PhotoInspector'
 import PortraitReview from './components/PortraitReview'
 import PortraitStatusCard from './components/PortraitStatusCard'
@@ -831,16 +832,14 @@ export default function PortraitWorkspace({
                           {portraitProgress.done} / {portraitProgress.total}
                         </span>
                       </div>
-                      <div className="mt-1 h-1 overflow-hidden rounded-lg bg-[var(--border)]">
-                        <div
-                          className="h-full rounded-lg bg-[var(--accent)] transition-[width]"
-                          style={{
-                            width: `${Math.round(
-                              (portraitProgress.done / Math.max(1, portraitProgress.total)) * 100
-                            )}%`
-                          }}
-                        />
-                      </div>
+                      <Progress
+                        value={
+                          (portraitProgress.done / Math.max(1, portraitProgress.total)) * 100
+                        }
+                        label="人像辨认进度"
+                        trackClassName="mt-1 h-1 overflow-hidden rounded-lg bg-[var(--border)]"
+                        barClassName="h-full rounded-lg bg-[var(--accent)] transition-[width]"
+                      />
                     </div>
                   )}
                   {portraitMsg && (
