@@ -885,6 +885,22 @@ export function markMissingByPath(paths: string[]): number {
 }
 
 /**
+ * 库内有没有照片的路径落在这个目录之下。
+ * 用于 watcher：目录被改名/移走后只剩旧名字（枚举不到里面的文件），
+ * 靠它判断这个「消失的路径」是不是一整夹照片，值不值得做一次整库对账。
+ * 沿用目录筛选用过的 instr 前缀匹配，避开 Windows 路径的 LIKE 转义。
+ */
+export function hasItemsUnder(dir: string): boolean {
+  const prefix = dir.endsWith(sep) ? dir : `${dir}${sep}`
+  const row = getDb()
+    .prepare(
+      'SELECT 1 AS hit FROM items WHERE trashed = 0 AND instr(lower(path), lower(?)) = 1 LIMIT 1'
+    )
+    .get(prefix)
+  return Boolean(row)
+}
+
+/**
  * 文件被移动/改名后，把新路径接回原来的记录，保住标签和评分。
  * 优先按「文件名 + 大小」匹配；改名场景下名字会变，退化成「同大小且旧路径已不存在」的唯一候选。
  */

@@ -775,7 +775,7 @@ export async function importPaths(
       `INSERT OR IGNORE INTO items(path, name, ext, size, mtime, added_at, dir)
        VALUES(?, ?, ?, ?, ?, ?, ?)`
     )
-    const findId = db.prepare('SELECT id, width, error FROM items WHERE path = ?')
+    const findId = db.prepare('SELECT id, width, error, missing FROM items WHERE path = ?')
 
     let cursor = 0
     const worker = async (): Promise<void> => {
@@ -838,9 +838,15 @@ export async function importPaths(
           )
           if (info.changes === 0) {
             const existing = findId.get(filePath) as
-              | { id: number; width: number; error: string | null }
+              | { id: number; width: number; error: string | null; missing: number }
               | undefined
             if (existing && existing.width > 0 && !existing.error) {
+              // 文件从回收站/备份还原回原路径：之前标过「文件丢失」，现在回来了 → 复位并记为接回
+              if (existing.missing) {
+                db.prepare('UPDATE items SET missing = 0 WHERE id = ?').run(existing.id)
+                relinked++
+                continue
+              }
               skipped++
               continue
             }

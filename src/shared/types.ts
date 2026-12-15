@@ -667,6 +667,8 @@ export interface SyncResult {
   missing: number
   restored: number
   refreshed: number
+  /** 改名/移动后按「同名同大小」等规则接回的原记录数 */
+  relinked: number
   failed: number
   /** 已经不存在的源目录（需要重新定位或重新导入） */
   missingRoots: string[]
@@ -1154,6 +1156,10 @@ export interface AppDialogResult {
 export interface LibraryChange {
   added: number
   missing: number
+  /** 接回（改名/移动后重新认领的原记录） */
+  relinked?: number
+  /** 找回（之前标过丢失、现在又回到原路径） */
+  restored?: number
 }
 
 export type ThemeMode = 'system' | 'dark' | 'light'

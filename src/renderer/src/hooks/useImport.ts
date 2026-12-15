@@ -192,6 +192,7 @@ export function useImport({ library, notify, bump, setFilter }: ImportContext): 
         `新增 ${result.added}`,
         `丢失 ${result.missing}`,
         `恢复 ${result.restored}`,
+        ...(result.relinked > 0 ? [`接回 ${result.relinked}`] : []),
         `刷新 ${result.refreshed}`
       ]
       if (result.failed > 0) parts.push(`失败 ${result.failed}`)

@@ -497,7 +497,14 @@ export default function App() {
   useEffect(
     () =>
       window.api.onLibraryChanged((info) => {
-        setToast({ text: `检测到文件变化 · 新增 ${info.added} · 丢失 ${info.missing}` })
+        const parts: string[] = []
+        if (info.added) parts.push(`新增 ${info.added}`)
+        if (info.relinked) parts.push(`接回 ${info.relinked}`)
+        if (info.restored) parts.push(`找回 ${info.restored}`)
+        if (info.missing) parts.push(`丢失 ${info.missing}`)
+        setToast({
+          text: `检测到文件变化${parts.length ? ` · ${parts.join(' · ')}` : ''}`
+        })
         setTick((v) => v + 1)
       }),
     []

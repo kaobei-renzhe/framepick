@@ -10,7 +10,7 @@ vi.mock('./logger', () => ({
 }))
 
 const { closeLibrary, getDb, openLibrary } = await import('./db')
-const { invalidateItemTotals, listItems, saveQualityScores } = await import('./repo')
+const { hasItemsUnder, invalidateItemTotals, listItems, saveQualityScores } = await import('./repo')
 
 let root = ''
 
@@ -100,5 +100,22 @@ describe('listItems', () => {
     expect(items).toHaveLength(1)
     expect(items[0].id).toBe(1)
     expect(items[0].groupCount).toBe(3)
+  })
+})
+
+describe('hasItemsUnder', () => {
+  it('判断目录下有没有库内照片（不区分大小写、不误伤同名前缀）', () => {
+    // 种子里是 C:\lib\photo-N.jpg
+    expect(hasItemsUnder('C:\\lib')).toBe(true)
+    expect(hasItemsUnder('c:\\LIB')).toBe(true)
+    expect(hasItemsUnder('C:\\li')).toBe(false)
+    expect(hasItemsUnder('C:\\other')).toBe(false)
+    // 传的是文件路径而不是目录 → 不应命中
+    expect(hasItemsUnder('C:\\lib\\photo-1.jpg')).toBe(false)
+  })
+
+  it('回收站里的记录不算数', () => {
+    getDb().prepare('UPDATE items SET trashed = 1').run()
+    expect(hasItemsUnder('C:\\lib')).toBe(false)
   })
 })

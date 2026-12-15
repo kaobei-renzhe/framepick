@@ -183,6 +183,7 @@ export async function syncLibrary(
   const missing = deleted.length > 0 ? markMissingByPath(deleted) : 0
 
   let added = 0
+  let relinked = 0
   let failed = 0
   let refreshed = 0
   let cancelled = false
@@ -190,6 +191,7 @@ export async function syncLibrary(
   if (newFiles.length > 0) {
     const result = await importPaths(newFiles, onProgress, false, options)
     added = result.added
+    relinked = result.relinked
     failed += result.failed
     cancelled = result.cancelled
   }
@@ -203,10 +205,14 @@ export async function syncLibrary(
   // importPaths 内部会 regroup；只处理修改/丢失时这里补一次
   if (newFiles.length === 0) regroup()
 
+  // 改名/移动被接回原记录的那部分已经不算丢失：返回净丢失数，避免「丢失 12 · 接回 12」这种吓人的数字
+  const netMissing = Math.max(0, missing - relinked)
+
   return {
     scanned: found.size,
     added,
-    missing,
+    relinked,
+    missing: netMissing,
     restored: restoredIds.length,
     refreshed,
     failed,
