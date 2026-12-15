@@ -17,7 +17,7 @@
 
 ```
 npm run typecheck        # TypeScript 全量检查，必须通过
-npm test                 # Vitest 全量测试，基线 38 文件 / 240 测试，只增不减
+npm test                 # Vitest 全量测试，基线 47 文件 / 273 测试（2026-12-15），只增不减
 npm run dist             # Windows NSIS 打包
 npm run dist:mac         # macOS dmg 打包，需在真机验证
 ```
@@ -25,7 +25,7 @@ npm run dist:mac         # macOS dmg 打包，需在真机验证
 补充：
 
 - `package.json` **没有** `dist:win` 脚本；Windows 构建的真实命令是 `npm run dist`。不要调用不存在的别名。
-- 另可用 `npm run check:contrast`（对比度校验）与 `npm run verify:dist`（产物校验），涉及视觉/打包时按需执行。
+- 另可用 `npm run check:contrast`（对比度校验）、`npm run check:ui-guards`（界面守卫）与 `npm run verify:dist`（产物校验），涉及视觉/打包时按需执行。
 - 打包用 `--publish never` 语义；不要主动触发发布。
 
 ---
@@ -106,6 +106,17 @@ npm run dist:mac         # macOS dmg 打包，需在真机验证
 - 判据是**影响面，不是 diff 行数**：3 行代码改了系统不变量（如把 `override` 写进 SET）是大改动；200 行文档措辞整理是小改动。
 - 已有 change 目录的后续改动沿用原 change，不另开新目录。
 - 不确定时按大改动处理，不要为了省事降级。
+
+---
+
+## 8. 分工界线（谁动手，2026-12-15 定）
+
+WorkBuddy 与 Trae 都可以改 `src/`，按下面的线分：
+
+- **Trae 施工**：change 级任务（要写 `proposal.md` / `tasks.md` / specs delta 的、跨模块、要做产品取舍、多文件重构）。由 WorkBuddy 出施工说明，Trae 施工，WorkBuddy 验收。
+- **WorkBuddy 直接改**：问答 / 排查过程中定位出的热修（小范围——通常 ≤ 几个文件、几十行内、有测试兜底、且现场有实测上下文）；以及版本号 bump、CI 脚本、文档同步。
+- 界线看「影响面 + 上下文成本」，不看是不是 `src/`。WorkBuddy 直接改的也要跑全套校验（typecheck / test / check:contrast / check:ui-guards / build）并写清提交信息。
+- 拿不准时按 Trae 施工走（先写施工说明）。
 
 ---
 
