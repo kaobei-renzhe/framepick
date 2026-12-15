@@ -10,7 +10,7 @@
 | 项 | 事实 |
 | --- | --- |
 | 产品名 | 存照（Photocoffer）——本地优先的图片素材库：照片、相机与文字都归在这里 |
-| 版本 | 0.8.6（`package.json`） |
+| 版本 | 0.8.7（`package.json`） |
 | 壳 | Electron 45 + electron-vite 6 + electron-builder 26 |
 | 界面 | React 19 + TypeScript 7 + Tailwind CSS 4 |
 | 数据 | SQLite（`better-sqlite3` 13），结构化版本 `CURRENT_SCHEMA = 9`（`src/main/db.ts`） |
