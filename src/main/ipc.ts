@@ -483,21 +483,49 @@ export function registerIpc(): void {
     ].filter(Boolean)
     if (!recovered.length) return
     restartWatcher()
-    for (const dir of recovered) {
-      void buildRelocatePlan(dir)
-        .then((plan) => {
-          if (!plan.matched.length) return
+
+    void (async () => {
+      // 插回后先对账一次：同路径的「文件丢失」直接复位
+      //（典型场景：盘离线时点过「刷新图库」，或离线期间文件在盘上被删 / 改名）
+      try {
+        const result = await rescan()
+        invalidateItemTotals()
+        if (result.restored > 0) {
+          activeWindow()?.webContents.send('library:changed', {
+            added: 0,
+            missing: 0,
+            restored: result.restored
+          })
+        }
+      } catch (error) {
+        void log.warn('volumes', '磁盘恢复后的对账失败', {
+          error: String((error as Error)?.message ?? error)
+        })
+      }
+
+      // 剩下仍标丢失的（盘上被移动 / 改名）再按 relocate 的分级匹配接回
+      for (const dir of recovered) {
+        try {
+          const plan = await buildRelocatePlan(dir)
+          if (!plan.matched.length) continue
           rememberRelocateDir(dir)
           const result = applyRelocate(plan.matched)
-          if (result.relinked > 0) invalidateItemTotals()
-        })
-        .catch((error) => {
+          if (result.relinked > 0) {
+            invalidateItemTotals()
+            activeWindow()?.webContents.send('library:changed', {
+              added: 0,
+              missing: 0,
+              relinked: result.relinked
+            })
+          }
+        } catch (error) {
           void log.warn('volumes', '磁盘恢复后自动接回失败', {
             dir,
             error: String((error as Error)?.message ?? error)
           })
-        })
-    }
+        }
+      }
+    })()
   })
 
   ipcMain.handle('libraries:cover', (_e, id: string) => libraryCover(String(id)))

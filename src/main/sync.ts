@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import type { Dirent } from 'node:fs'
-import { extname, join, sep } from 'node:path'
+import { extname, join, parse, sep } from 'node:path'
 import { getDb, getLibraryPath } from './db'
 import { importPaths, isImportRunning, reprocessPaths } from './importer'
 import { listSources, markMissingByPath } from './repo'
@@ -62,6 +62,21 @@ export async function syncLibrary(
       continue
     }
     addRoot(source.path, source.recursive === 1)
+  }
+
+  // 离线盘（盘符根都不存在 = 移动硬盘没插 / 网络盘断开）下的行不算丢失：
+  // 这些文件 stat 必然失败，不能当成「文件被删」把人吓一跳。
+  // 盘还在、只是源目录被删 → 不算离线，仍按正常丢失处理。
+  const offlinePrefixes = missingRoots
+    .filter((p) => {
+      const root = parse(p).root
+      return root !== '' && !existsSync(root)
+    })
+    .map((p) => (p.endsWith(sep) ? p : `${p}${sep}`).toLowerCase())
+  const isOnOfflineDisk = (path: string): boolean => {
+    if (offlinePrefixes.length === 0) return false
+    const lower = path.toLowerCase()
+    return offlinePrefixes.some((prefix) => lower.startsWith(prefix))
   }
 
   // 老图库可能没有来源记录：退而扫描每张照片所在目录（非递归），保证不漏
@@ -160,7 +175,8 @@ export async function syncLibrary(
     const info = statInfo[index]
     const hit = found.get(row.path.toLowerCase())
     if (!hit) {
-      if (!info.exists) deleted.push(row.path)
+      // 离线盘上的照片没扫到不算丢失，等盘插回后由卷监听触发恢复
+      if (!info.exists && !isOnOfflineDisk(row.path)) deleted.push(row.path)
       return
     }
     if (row.missing === 1) {
