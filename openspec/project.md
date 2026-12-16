@@ -49,7 +49,7 @@ WorkBuddy 出规范  →  Trae 施工  →  WorkBuddy 验证
 | --- | --- |
 | `openspec/project.md` | 项目事实基线（本文件） |
 | `openspec/constitution.md` | 5 条宪章，最高优先级，不可由 change 修改 |
-| `openspec/specs/<能力域>/spec.md` | 当前事实规格；8 个能力域 |
+| `openspec/specs/<能力域>/spec.md` | 当前事实规格；9 个能力域 |
 | `openspec/changes/<change-id>/` | 单次变更四件套：`proposal.md` / `tasks.md` / `specs/…/spec.md` / `archive/` |
 | `AGENTS.md` | 给 Trae 的施工合同（Identity / Commands / Testing / Project Structure / Code Style / Git Workflow + 三层边界） |
 | `docs/_internal/plans/` | 历史施工说明（被 gitignore），是 spec 的事实来源之一，不当作规范本体 |

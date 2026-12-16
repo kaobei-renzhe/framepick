@@ -48,7 +48,7 @@ npm run dist:mac         # macOS dmg 打包，需在真机验证
 ├── openspec/
 │   ├── project.md               # 项目事实
 │   ├── constitution.md          # 5 条宪章（不可改）
-│   ├── specs/<能力域>/spec.md   # 当前事实：8 个能力域
+│   ├── specs/<能力域>/spec.md   # 当前事实：9 个能力域
 │   └── changes/<change-id>/     # proposal / tasks / specs delta / archive
 ├── src/
 │   ├── main/                    # Electron 主进程：db、llm、portrait、updater、IPC
@@ -61,7 +61,7 @@ npm run dist:mac         # macOS dmg 打包，需在真机验证
 └── scripts/                     # contrast / dist 校验等工具
 ```
 
-8 个能力域：`brand-identity`、`data-schema`、`theme-token`、`portrait-detection`、`workspace-ux`、`viewer-shortcuts`、`llm-capability`、`platform-packaging`。
+9 个能力域：`brand-identity`、`data-schema`、`theme-token`、`portrait-detection`、`workspace-ux`、`viewer-shortcuts`、`llm-capability`、`platform-packaging`、`external-agent-access`。
 
 施工范围由 change 的 `tasks.md` 明确划定；范围外文件不动。`design/` 与 `docs/` 已有文件不在施工范围内。
 
