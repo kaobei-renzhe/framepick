@@ -8,7 +8,7 @@
 
 ## ⓪ 前置（主人操作）
 
-- [ ] **T1 · GitHub 仓库改名**：`photocoffer` → `framepick`（主人在网页操作；GitHub 自动 301）。完成后 `git remote set-url origin git@github.com:kaobei-renzhe/framepick.git` 并 `git remote -v` 确认。完成条件：旧地址访问自动跳转。
+- [x] **T1 · GitHub 仓库改名**：`photocoffer` → `framepick`（主人在网页操作；GitHub 自动 301）。完成后 `git remote set-url origin git@github.com:kaobei-renzhe/framepick.git` 并 `git remote -v` 确认。完成条件：旧地址访问自动跳转。
   - **若 T1 尚未完成**：涉及仓库链接的任务（T18 的 `DOC_URL`、T22 的下载链接、T19 的 `externalUrl.test.ts`）先保留旧地址，并在交付说明里注明“待仓库改名后改链接”。
 
 ## ① 身份与配置
@@ -38,16 +38,16 @@
 ## ④ 渲染层文案（12 个文件）
 
 - [x] **T17 · 品牌显示位**：`TitleBar.tsx`（可见文字）、`Logo.tsx`（注释 + `aria-label`）、`renderer/index.html`（`<title>`）、`renderer/public/theme-boot.js`（注释里的命名链）。
-- [ ] **T18 · 界面文案**：`Welcome.tsx`、`FirstRunDialog.tsx`、`HelpDialog.tsx`（含 `DOC_URL`，见 T1）、`ImportDialog.tsx`、`EquipmentDialog.tsx`、`SettingsDialog.tsx`、`App.tsx`、`inspector/PerfTab.tsx`。完成条件：全仓库用户可见位置不再出现「存照」（例外见 T25）。
+- [x] **T18 · 界面文案**：`Welcome.tsx`、`FirstRunDialog.tsx`、`HelpDialog.tsx`（含 `DOC_URL`，见 T1）、`ImportDialog.tsx`、`EquipmentDialog.tsx`、`SettingsDialog.tsx`、`App.tsx`、`inspector/PerfTab.tsx`。完成条件：全仓库用户可见位置不再出现「存照」（例外见 T25）。
 
 ## ⑤ 测试
 
-- [ ] **T19 · 断言更新**：`mcp/stdio.test.ts`、`shared/settingsTransfer.test.ts`、`renderer/src/lib/copy.test.ts`、`backup.test.ts`、`diagnostic.test.ts`、`externalUrl.test.ts`。**只改断言，不删用例、不降覆盖**。
+- [x] **T19 · 断言更新**：`mcp/stdio.test.ts`、`shared/settingsTransfer.test.ts`、`renderer/src/lib/copy.test.ts`、`backup.test.ts`、`diagnostic.test.ts`、`externalUrl.test.ts`。**只改断言，不删用例、不降覆盖**。
 - [x] **T20 · 迁移验证**：`migrateLegacyUserData()` 目前无单测入口——用临时 `IMAGENEST_USER_DATA` 跑一次手动验证（建 `photocoffer` 旧目录含 `config.json` / `gear.json` / `llm-keys` → 启动 → 新目录出现对应文件；目标已有 `config.json` 时不覆盖），把结果写进交付说明。完成条件：交付说明含步骤与结果。
 
 ## ⑥ 文档与规格
 
-- [ ] **T21 · README.md**：标题（`# 拾帧 · framepick`）、徽标 `alt`、Releases 下载链接（见 T1）、配置路径表（`%APPDATA%\framepick`、`~/Library/Application Support/framepick`）、环境变量说明（`FRAMEPICK_UPDATE_URL`，旧变量仍兼容）、首屏加一行更名说明（“存照更名为拾帧，数据与设置不变”）。
+- [x] **T21 · README.md**：标题（`# 拾帧 · framepick`）、徽标 `alt`、Releases 下载链接（见 T1）、配置路径表（`%APPDATA%\framepick`、`~/Library/Application Support/framepick`）、环境变量说明（`FRAMEPICK_UPDATE_URL`，旧变量仍兼容）、首屏加一行更名说明（“存照更名为拾帧，数据与设置不变”）。
 - [x] **T22 · brand-identity spec**（`openspec/specs/brand-identity/spec.md`）：当前事实表的产品名 / 英文名；历史命名补 `存照` / `photocoffer`；硬约束 4 的统一用词改「拾帧」。完成条件：与本 change 的 delta 一致。
 - [x] **T23 · project.md / AGENTS.md**：身份段的中英文名与 userData 目录名；**版本号与测试基线不在本 change 改**（属发布 change）。
 
@@ -85,8 +85,9 @@
 
 **未完成 / 待确认**（对应任务保持未勾）：
 
-- **T1 仓库改名**（主人操作）：GitHub 仍是 `photocoffer`；README / `HelpDialog` `DOC_URL` / `externalUrl.test.ts` 仍指向旧地址（T18、T19、T21 因此未勾）。
 - **T25 真机升级**：未验证。需装 0.9.0（存照）→ 再装新包，确认只有一个应用、设置 / 图库 / 器材库 / 密钥 / 模型可用。若出现两个应用，按“卸载旧版再安装（配置自动沿用）”写发布说明。
 - **T28 打包验证**：本地 `npm run dist` 被 WorkBuddy 沙箱的批量删除守卫拦截（非代码问题），产物名与 `resources/mcp-bridge.cjs` 由发布 CI 验证。
+
+**收尾记录（2026-12-16 19:19）**：T1 已完成——GitHub 仓库已更名 `framepick`（旧地址 301），本地 `origin` 已更新；README / `HelpDialog` `DOC_URL` / `externalUrl.test.ts` 的仓库链接已改为 `kaobei-renzhe/framepick`（T18、T19、T21 已勾）。
 
 **遗留（已处理）**：`openspec/constitution.md` 标题已由规范方改为「拾帧 SDD 最高约束」，并在文末加了修订记录（2026-12-16，主人裁定）；五条条款内容未改。

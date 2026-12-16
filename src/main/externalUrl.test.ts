@@ -4,7 +4,7 @@ import { isSafeExternalUrl } from './externalUrl'
 describe('isSafeExternalUrl', () => {
   it('只放行 https', () => {
     // 仓库尚未改名，链接断言保留旧地址；待 GitHub 改名后再换 framepick
-    expect(isSafeExternalUrl('https://github.com/kaobei-renzhe/photocoffer')).toBe(true)
+    expect(isSafeExternalUrl('https://github.com/kaobei-renzhe/framepick')).toBe(true)
     expect(isSafeExternalUrl('  https://example.com/a  ')).toBe(true)
   })
 

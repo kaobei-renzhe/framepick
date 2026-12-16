@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/kaobei-renzhe/photocoffer/releases"><b>⬇ 下载最新版</b></a>
+  <a href="https://github.com/kaobei-renzhe/framepick/releases"><b>⬇ 下载最新版</b></a>
   &nbsp;·&nbsp;
   <a href="#第一次打开约-3-分钟">快速上手</a>
   &nbsp;·&nbsp;
@@ -46,17 +46,17 @@
 
 ## 安装
 
-**[⬇ 从 Releases 下载最新版](https://github.com/kaobei-renzhe/photocoffer/releases)**
+**[⬇ 从 Releases 下载最新版](https://github.com/kaobei-renzhe/framepick/releases)**
 
 **Windows**
 
-1. 在 [Releases](https://github.com/kaobei-renzhe/photocoffer/releases) 页面下载最新的 `.exe`，双击运行。
+1. 在 [Releases](https://github.com/kaobei-renzhe/framepick/releases) 页面下载最新的 `.exe`，双击运行。
 2. 安装包没有买代码签名，Windows 会提示「已保护你的电脑」→ 点「更多信息」→「仍要运行」。
 3. 装完从开始菜单打开「拾帧」。
 
 **macOS**
 
-- **Apple 芯片（arm64）**：在 [Releases](https://github.com/kaobei-renzhe/photocoffer/releases) 页面下载 `.dmg`。这是 CI 在 Apple 芯片 runner 上产出的预编译包。
+- **Apple 芯片（arm64）**：在 [Releases](https://github.com/kaobei-renzhe/framepick/releases) 页面下载 `.dmg`。这是 CI 在 Apple 芯片 runner 上产出的预编译包。
 - **Intel 芯片（x64）**：暂无预编译包 —— 原生模块没法交叉打包，需要在 Intel Mac 上自己构建：
 
 ```bash

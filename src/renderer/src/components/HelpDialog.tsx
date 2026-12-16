@@ -37,7 +37,7 @@ const FAQS: Array<[string, string]> = [
 ]
 
 // 待 GitHub 仓库改名（photocoffer → framepick）完成后更新为新地址
-const DOC_URL = 'https://github.com/kaobei-renzhe/photocoffer'
+const DOC_URL = 'https://github.com/kaobei-renzhe/framepick'
 
 export default function HelpDialog({ onClose }: HelpDialogProps) {
   const modalRef = useModalFocus<HTMLDivElement>()
