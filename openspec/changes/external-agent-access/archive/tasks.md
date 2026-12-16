@@ -35,7 +35,7 @@
 - [x] **T11 · gateway**：新增 `src/main/agent/gateway.ts`：`node:http` `createServer` 监听 `127.0.0.1` 端口 0（随机）；token = `crypto.randomBytes(32).toString('hex')`（每次启动重新生成）；`Host` 头不是 `127.0.0.1:<port>` / `localhost:<port>` → `403`；`Authorization: Bearer <token>` 缺失/错 → `401`；请求体 > 64KB → `413`；路由：`GET /health` → `200 {}`，`POST /rpc` body `{ method: 'tools/list' | 'tools/call', params }`；`tools/call` 30s 超时 → `504`；`stopAgentGateway()` 关闭 server 并删 discovery 文件。
 - [x] **T12 · discovery 文件**：gateway 启动时写 `path.join(app.getPath('userData'), 'agent-gateway.json')` = `{ port, token }`；停止/退出时删除。
 - [x] **T13 · 生命周期**：在 `ipc.ts` 的 `library:open` / `library:create` / `agent:access:set` 与 `main/index.ts` 的 `before-quit` 调 `refreshAgentGateway()`：`enabled && 有打开的图库` → start（已在跑则重启）；否则 stop。
-- [x] **T14 · gateway 测试**：`src/main/agent/gateway.test.ts`：错 token → 401、错 Host → 403、超大 body → 413、合法 token `tools/list` 返回 13 个、`tools/call` 转发成功与失败；用真实 `fetch` 对随机端口打（不 mock http）。
+- [x] **T14 · gateway 测试**：`src/main/agent/gateway.test.ts`：错 token → 401、错 Host → 403、超大 body → 413、合法 token `tools/list` 返回 13 个、`tools/call` 转发成功与失败、**慢工具超时 → 504 timeout**（用 `startAgentGateway({ timeoutMs, callTool })` 注入 400ms 慢工具 + 30ms 超时；断言 `error.code === 'timeout'`、早于慢工具返回即收到 504、审计记 `ok:false` 且带超时原因）；用真实 `fetch` 对随机端口打（不 mock http）。
 
 ## ⑤ MCP stdio 桥
 

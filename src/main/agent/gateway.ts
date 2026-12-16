@@ -13,6 +13,9 @@ import { AgentToolError, errorText } from './errors'
 import { authorize } from './policy'
 import { callAgentTool, findAgentTool, listAgentTools } from './tools'
 
+/** 工具实际执行器；默认 `callAgentTool`，仅测试注入慢/替身实现用（见 T14 超时用例） */
+type AgentToolCaller = (name: string, args: unknown) => Promise<unknown>
+
 const MAX_BODY_BYTES = 64 * 1024
 const DEFAULT_TOOL_TIMEOUT_MS = 30_000
 
@@ -123,7 +126,8 @@ interface ToolCallParams {
 
 async function runToolCall(
   rawParams: unknown,
-  timeoutMs: number
+  timeoutMs: number,
+  callTool: AgentToolCaller = callAgentTool
 ): Promise<{ status: number; body: unknown }> {
   const started = Date.now()
   const params =
@@ -151,7 +155,7 @@ async function runToolCall(
     }
     authorize(tool, getAgentAccess())
     const result = await withTimeout(
-      Promise.resolve().then(() => callAgentTool(toolName, args)),
+      Promise.resolve().then(() => callTool(toolName, args)),
       timeoutMs,
       toolName
     )
@@ -169,7 +173,8 @@ async function runToolCall(
 async function handleRpc(
   req: IncomingMessage,
   res: ServerResponse,
-  timeoutMs: number
+  timeoutMs: number,
+  callTool: AgentToolCaller
 ): Promise<void> {
   const body = await readBody(req)
   if (!body.ok) {
@@ -196,7 +201,7 @@ async function handleRpc(
     return
   }
   if (payload.method === 'tools/call') {
-    const outcome = await runToolCall(payload.params, timeoutMs)
+    const outcome = await runToolCall(payload.params, timeoutMs, callTool)
     sendJson(res, outcome.status, outcome.body)
     return
   }
@@ -210,7 +215,8 @@ async function handleRequest(
   res: ServerResponse,
   token: string,
   port: number,
-  timeoutMs: number
+  timeoutMs: number,
+  callTool: AgentToolCaller
 ): Promise<void> {
   try {
     const host = String(req.headers.host ?? '').toLowerCase()
@@ -228,7 +234,7 @@ async function handleRequest(
       return
     }
     if (req.method === 'POST' && url.pathname === '/rpc') {
-      await handleRpc(req, res, timeoutMs)
+      await handleRpc(req, res, timeoutMs, callTool)
       return
     }
     sendJson(res, 404, { error: { code: 'not_found', message: 'not found' } })
@@ -242,14 +248,15 @@ async function handleRequest(
 }
 
 export async function startAgentGateway(
-  options: { timeoutMs?: number } = {}
+  options: { timeoutMs?: number; callTool?: AgentToolCaller } = {}
 ): Promise<AgentGatewayDiscovery> {
   if (running) await stopAgentGateway()
   const token = randomBytes(32).toString('hex')
   const timeoutMs = options.timeoutMs ?? DEFAULT_TOOL_TIMEOUT_MS
+  const callTool = options.callTool ?? callAgentTool
   let boundPort = 0
   const server = createServer((req, res) => {
-    void handleRequest(req, res, token, boundPort, timeoutMs)
+    void handleRequest(req, res, token, boundPort, timeoutMs, callTool)
   })
   await new Promise<void>((resolve, reject) => {
     const onError = (error: Error): void => {

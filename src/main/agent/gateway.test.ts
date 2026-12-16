@@ -322,6 +322,39 @@ describe('网关 /rpc', () => {
   })
 })
 
+describe('网关超时（T14 补测）', () => {
+  it('慢工具超过 timeoutMs → 504 timeout，审计记 ok=false 且带超时原因', async () => {
+    // 真实工具都是同步实现、没有慢注入点；用 startAgentGateway 的 callTool 测试缝
+    // 注入一个 400ms 才返回的慢工具，timeoutMs 压到 30ms → 必然走超时分支
+    const slow = (): Promise<unknown> =>
+      new Promise((resolve) => setTimeout(() => resolve({ slow: true }), 400))
+    const slowInfo = await startAgentGateway({ timeoutMs: 30, callTool: slow })
+    const started = Date.now()
+    const res = await fetch(`http://127.0.0.1:${slowInfo.port}/rpc`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${slowInfo.token}`
+      },
+      body: JSON.stringify({
+        method: 'tools/call',
+        params: { name: 'list_tags', arguments: {} }
+      })
+    })
+    const elapsed = Date.now() - started
+    expect(res.status).toBe(504)
+    const body = (await res.json()) as { error?: { code?: string; message?: string } }
+    expect(body.error?.code).toBe('timeout')
+    expect(body.error?.message).toContain('超时')
+    // 在慢工具返回（400ms）之前就已收到 504，证明确实是 withTimeout 生效而不是等工具跑完
+    expect(elapsed).toBeLessThan(300)
+
+    const last = readAudit().at(-1)
+    expect(last).toMatchObject({ tool: 'list_tags', ok: false })
+    expect(String(last?.error)).toContain('超时')
+  })
+})
+
 describe('网关生命周期 refreshAgentGateway', () => {
   it('开关开+有图库 → 重启并换新 token；开关关或无图库 → 停止并删文件', async () => {
     const firstToken = info.token

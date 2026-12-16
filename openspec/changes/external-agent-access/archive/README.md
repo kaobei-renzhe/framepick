@@ -26,7 +26,7 @@ MCP 客户端以 `ELECTRON_RUN_AS_NODE=1` 运行 `resources/mcp-bridge.cjs`（�
 | # | 验收条款 | 结果与证据 |
 | --- | --- | --- |
 | 1 | 设置页小节；总开关 + 允许写入默认关；关闭不监听 | ✅ 设置页新增「外部 Agent」分类（Plug 图标）：总开关 / 允许写入（`!enabled` 时 `disabled` + 淡化）/ 配置片段复制 / 最近调用；`settings.test.ts` 断言默认 `{enabled:false, allowWrite:false}` 与脏值回落 false；`refreshAgentGateway` 关闭时 stop 并删 discovery |
-| 2 | 网关：`127.0.0.1` 随机端口 + discovery 文件；401 / 403 / 413 / 504 | ✅ `gateway.test.ts`：discovery 写入与停止删除并释放端口；缺/错 token 401；Host 非本机 403 且先于鉴权；>64KB 413；`withTimeout` 30s → 504（`ERROR_STATUS.timeout`，实现审查通过，**无专门单测**：工具 handler 无法注入慢实现）；`timingSafeEqual` 比较 token |
+| 2 | 网关：`127.0.0.1` 随机端口 + discovery 文件；401 / 403 / 413 / 504 | ✅ `gateway.test.ts`：discovery 写入与停止删除并释放端口；缺/错 token 401；Host 非本机 403 且先于鉴权；>64KB 413；**慢工具超时 → 504 timeout**（`startAgentGateway({ timeoutMs: 30, callTool: 慢 400ms })` 注入点，断言 `code='timeout'`、早于慢工具返回即 504、审计 `ok:false`）；`timingSafeEqual` 比较 token |
 | 3 | MCP stdio：initialize / tools/list（13 + 合法 schema）/ tools/call 转发 | ✅ `stdio.test.ts` 5 条 + 桥进程冒烟：`ELECTRON_RUN_AS_NODE=1 electron.exe out/main/mcp-bridge.js` → `initialize` 回 `{"protocolVersion":"2025-06-18","serverInfo":{"name":"cunzhao","version":"0.8.7"}}` + `capabilities.tools`；`tools/list` → 13 个（search_photos / get_photo / list_tags / list_folders / list_smart_folders / stats_overview / find_duplicates / tag_photos / set_rating / set_flag / add_to_folder / set_note / save_smart_folder）；stdout 仅 3 行 JSON-RPC，stderr 空 |
 | 4 | 未开存照 / 未开开关 / 没开图库 → 可读 tool error | ✅ `stdio.test.ts`「存照未开启时 tools/call 返回可读错误而不是裸 ECONNREFUSED」+「网关连接被拒时给出可读提示」；冒烟实录返回 `isError: true` 文本「未找到存照网关：请先打开存照，并在 设置 → 外部 Agent 接入 中开启总开关并打开图库」 |
 | 5 | 7 个只读工具不写库 | ✅ `tools.test.ts`「全部可调用且不写库，结果字段已裁剪」 |
@@ -43,7 +43,7 @@ MCP 客户端以 `ELECTRON_RUN_AS_NODE=1` 运行 `resources/mcp-bridge.cjs`（�
 ## 与提案的差异（如实记录）
 
 - **`--mcp` 入口**：T1 spike 判定直接分流不可用，走备选 `ELECTRON_RUN_AS_NODE` → 与 proposal ⑦ 决策 4 一致（该决策即允许此降级）。
-- **504 超时**：实现有 `withTimeout` + `ERROR_STATUS.timeout = 504`，但无单测覆盖（T14 未要求；无注入点）。非阻塞。
+- **504 超时（验收后补测，2026-12-16）**：首轮验收时只有实现（`withTimeout` + `ERROR_STATUS.timeout = 504`）、无专门单测；主人要求补上 → `startAgentGateway(options)` 增加 `callTool?` 测试注入点（默认 `callAgentTool`，生产行为不变），`gateway.test.ts` 新增「网关超时（T14 补测）」用例；T14 文案同步补上。**现已有断言覆盖**。
 - 其余 13 个工具名、等级、校验边界、权限闸文案（`agent access disabled` / `forbidden: write disabled`）、审计字段均与 proposal ④⑤ 与 delta 规格一致。
 
 ---
