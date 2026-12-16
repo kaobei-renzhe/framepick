@@ -24,6 +24,8 @@ describe('buildSettingsFile', () => {
     expect(payload.config.relocate).toBeUndefined()
     expect(payload.config.autoBackup).toEqual({ enabled: true, intervalDays: 3 })
     expect(payload.exportedAt).toBe(100)
+    // 文件格式标识是兼容事实，不随品牌改名变化
+    expect(payload.app).toBe('lunaris')
   })
 
   it('发现疑似密钥就中止', () => {
@@ -34,10 +36,10 @@ describe('buildSettingsFile', () => {
 })
 
 describe('parseSettingsFile', () => {
-  it('拒绝不是存照的文件与未知版本', () => {
+  it('拒绝不是拾帧的文件与未知版本', () => {
     expect(() => parseSettingsFile('not json')).toThrow('不是有效的 JSON')
     expect(() => parseSettingsFile(JSON.stringify({ app: 'other', format: 1 }))).toThrow(
-      '不是存照的配置文件'
+      '不是拾帧的配置文件'
     )
     expect(() => parseSettingsFile(JSON.stringify({ app: 'lunaris', format: 9 }))).toThrow(
       '版本不支持'

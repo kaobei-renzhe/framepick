@@ -1,7 +1,9 @@
-# 存照 · photocoffer
+# 拾帧 · framepick
+
+> 存照更名为拾帧，数据与设置不变。
 
 <p align="center">
-  <img src="build/icon.png" width="96" alt="photocoffer logo" />
+  <img src="build/icon.png" width="96" alt="framepick logo" />
 </p>
 
 <p align="center">
@@ -22,7 +24,7 @@
 </p>
 
 <p align="center">
-  <b>photocoffer</b> — a local-first photo library for photographers.<br />
+  <b>framepick</b> — a local-first photo library for photographers.<br />
   Chinese-first semantic search (CLIP) · star-based culling · client proofing — all offline.<br />
   Your originals never move, never upload.
 </p>
@@ -35,7 +37,7 @@
 
 ## 为什么用它
 
-拍完一场照片，系统自带的文件管理器不够用，网盘又不想把原图传上去——存照补的就是这一段：
+拍完一场照片，系统自带的文件管理器不够用，网盘又不想把原图传上去——拾帧补的就是这一段：
 
 - **照片不搬家**：只在你指定的文件夹里建一份索引和缩略图，原图原地不动、不改名、不删除。
 - **从一堆照片到客户拿到的成品**：打星挑片 → 生成客户选片页 → 客户回传 → 只看客户要的 → 导出成品。
@@ -50,7 +52,7 @@
 
 1. 在 [Releases](https://github.com/kaobei-renzhe/photocoffer/releases) 页面下载最新的 `.exe`，双击运行。
 2. 安装包没有买代码签名，Windows 会提示「已保护你的电脑」→ 点「更多信息」→「仍要运行」。
-3. 装完从开始菜单打开「存照」。
+3. 装完从开始菜单打开「拾帧」。
 
 **macOS**
 
@@ -66,14 +68,14 @@ npm run dist:mac
 
 **第一次打开被 macOS 拦住怎么办（约 1 分钟）**
 
-从网上下载的包，第一次双击会被 macOS 拦一下，弹窗写「"存照"无法打开，因为 Apple 无法检查其是否包含恶意软件」。这不是病毒，也不是文件坏了 —— 是因为这个包没有买 Apple 的开发者证书（每年 99 美元）。放行一次就好，以后双击正常打开。
+从网上下载的包，第一次双击会被 macOS 拦一下，弹窗写「"拾帧"无法打开，因为 Apple 无法检查其是否包含恶意软件」。这不是病毒，也不是文件坏了 —— 是因为这个包没有买 Apple 的开发者证书（每年 99 美元）。放行一次就好，以后双击正常打开。
 
 **macOS 15（Sequoia）及更新版本：**
 
-1. 先双击一次「存照」，看到弹窗后点 **「完成」**。⚠️ 别点「移到废纸篓」，那是把 App 删了。
+1. 先双击一次「拾帧」，看到弹窗后点 **「完成」**。⚠️ 别点「移到废纸篓」，那是把 App 删了。
 2. 打开 **「系统设置」**（屏幕左上角 菜单 →「系统设置…」）。
 3. 点 **「隐私与安全性」**，把页面往下滚到 **「安全性」** 区域。
-4. 看到一行「"存照"已被阻止，以保护你的 Mac」，点它右边的 **「仍要打开」**。
+4. 看到一行「"拾帧"已被阻止，以保护你的 Mac」，点它右边的 **「仍要打开」**。
 5. 系统要求验证身份：按 **触控 ID** 或输入**开机密码**。
 6. 再弹一次确认框，点 **「打开」**。完成，以后不会再问。
 
@@ -81,14 +83,14 @@ npm run dist:mac
 
 **macOS 14（Sonoma）及更早版本：**
 
-右键（或按住 Control 键）点「存照」→ 选 **「打开」** → 在弹窗里再点一次 **「打开」**。
+右键（或按住 Control 键）点「拾帧」→ 选 **「打开」** → 在弹窗里再点一次 **「打开」**。
 
-**如果提示的是「"存照"已损坏，无法打开」而不是「无法验证开发者」**
+**如果提示的是「"拾帧"已损坏，无法打开」而不是「无法验证开发者」**
 
 那说明你下的是 0.8.1 或更早的版本，打包时漏了签名，是发布方的 bug，不是你的电脑问题。升级到 0.8.2 或更高版本即可。急用的话，打开「终端」（在「启动台」里搜 Terminal），粘贴这一行后回车：
 
 ```bash
-xattr -cr /Applications/存照.app
+xattr -cr /Applications/拾帧.app
 ```
 
 然后再双击打开。这条命令只是把"从网上下载"这个标记去掉，不修改 App 本身。
@@ -97,9 +99,9 @@ xattr -cr /Applications/存照.app
 
 把下载好的安装包路径发给你常用的 AI 助手，附一句：
 
-> 帮我装好存照：运行这个 exe，按默认设置装完，然后打开一次确认能启动。
+> 帮我装好拾帧：运行这个 exe，按默认设置装完，然后打开一次确认能启动。
 
-卸载：Windows 在 设置 → 应用 里卸载；macOS 把「存照」拖进废纸篓。**卸载不会删你的照片和图库。**
+卸载：Windows 在 设置 → 应用 里卸载；macOS 把「拾帧」拖进废纸篓。**卸载不会删你的照片和图库。**
 
 ## 第一次打开（约 3 分钟）
 
@@ -161,7 +163,7 @@ xattr -cr /Applications/存照.app
 
 ### 界面与其它
 
-- **多图库**：左侧栏顶部「存照」旁边的 ⇄ 按钮可以新建 / 切换图库，每个图库各自独立，互不干扰。
+- **多图库**：左侧栏顶部「拾帧」旁边的 ⇄ 按钮可以新建 / 切换图库，每个图库各自独立，互不干扰。
 - **界面**：4 套外观（默认 / 深色 / 浅色 / 高对比），默认跟随系统深浅色；左右两栏宽度能拖，尺寸会记住。
 - **缩略图**：工具栏右侧的「缩略图」滑杆可调大小；清晰度默认「自动」，按卡片尺寸和屏幕像素密度挑档，也能手动锁定低 / 中 / 高。
 - **拖出去**：按住 Alt 把卡片拖到资源管理器或微信、邮件里，可以直接当文件用。
@@ -203,7 +205,7 @@ macOS 上把 `Ctrl` 换成 `Cmd`；删除也可以直接按 `Backspace`。
 | --- | --- |
 | 原图 | 始终在你原来的位置，不改名、不移动、不删除 |
 | 索引与缩略图 | 默认在图库目录（`library.db`、`thumbnails/`、`previews/`、`vectors/`），可整体搬到别的盘 |
-| 配置与日志 | Windows 在 `%APPDATA%\photocoffer`，macOS 在 `~/Library/Application Support/photocoffer`，日志只在本地 |
+| 配置与日志 | Windows 在 `%APPDATA%\framepick`，macOS 在 `~/Library/Application Support/framepick`，日志只在本地 |
 | 备份 | 一个可以拷走的 zip |
 
 删除照片只是把它从图库里移出（标记为已删除），**硬盘上的原图不会被删**；误删可以 `Ctrl / Cmd + Z` 撤销。
@@ -243,7 +245,7 @@ macOS 上把 `Ctrl` 换成 `Cmd`；删除也可以直接按 `Backspace`。
 把整个图库目录拷过去，在新机器上点「打开已有图库」。如果照片路径变了，用「维护 → 重新定位」，会按目录、文件名、画面指纹逐层帮你找回来。
 
 **RAW 能调色吗？**
-不能。存照只读 RAW 内嵌的预览图，负责看和挑，不代替 Lightroom / Capture One。
+不能。拾帧只读 RAW 内嵌的预览图，负责看和挑，不代替 Lightroom / Capture One。
 
 **会偷偷上传照片吗？**
 不会。除了你主动开启并手动点击的 AI 功能，所有处理都在本机完成。
@@ -256,7 +258,7 @@ macOS 上把 `Ctrl` 换成 `Cmd`；删除也可以直接按 `Backspace`。
 
 ## 从旧版本升级
 
-旧版「月巢」的配置、器材库与日志会在首次启动时自动迁移，图库路径和界面偏好不用重配，已下载的语义模型也会复用。确认新版正常后建议卸载旧版——两个版本同时开同一个图库会争锁。
+旧版「存照」或更早的「月巢」的配置、器材库、日志与密钥会在首次启动时自动迁移，图库路径和界面偏好不用重配，已下载的语义模型也会复用。确认新版正常后建议卸载旧版——两个版本同时开同一个图库会争锁。
 
 ## 给开发者
 
@@ -291,7 +293,7 @@ docs/           技术方案与实测文档
 ### 打包
 
 ```bash
-npm run dist      # Windows：release/存照 Setup <版本>.exe + latest.yml + .exe.blockmap
+npm run dist      # Windows：release/framepick-<版本>-win-x64.exe + latest.yml + .exe.blockmap
 npm run dist:mac  # macOS：需要在 macOS 上执行
 ```
 
@@ -310,7 +312,7 @@ Windows 包已去掉 onnxruntime 的 DirectML 运行库（`DirectML.dll` / `dxil
 更新源用 generic 静态文件服务，地址只从环境变量读取：
 
 ```bash
-PHOTOCOFFER_UPDATE_URL=https://你的更新地址/photocoffer
+FRAMEPICK_UPDATE_URL=https://你的更新地址/framepick
 ```
 
 - 留空：完全不联网检查，界面也不出现任何更新提示。
@@ -320,11 +322,11 @@ PHOTOCOFFER_UPDATE_URL=https://你的更新地址/photocoffer
 
 每次发版上传三个文件到该地址：
 
-1. `存照 Setup <版本>.exe`
+1. `framepick-<版本>-win-x64.exe`
 2. `latest.yml`
-3. `存照 Setup <版本>.exe.blockmap`
+3. `framepick-<版本>-win-x64.exe.blockmap`
 
-记得先把 `latest.yml` 里的版本号改成新版本。打包配置里的 `publish.url` 只是让 electron-builder 生成 `latest.yml` 的占位地址，运行时以 `PHOTOCOFFER_UPDATE_URL` 为准（旧名 `LUNARIS_UPDATE_URL` 仍兼容）。
+记得先把 `latest.yml` 里的版本号改成新版本。打包配置里的 `publish.url` 只是让 electron-builder 生成 `latest.yml` 的占位地址，运行时以 `FRAMEPICK_UPDATE_URL` 为准（旧名 `PHOTOCOFFER_UPDATE_URL` / `LUNARIS_UPDATE_URL` 仍兼容）。
 
 回滚：把 `latest.yml` 换回上一版（版本号与文件都指回旧版），客户端下次检查会重新下载旧版并覆盖。`npm run dist` 会保留最近两个版本的安装包，上一版随时可以拿来回滚。
 
@@ -336,7 +338,7 @@ PHOTOCOFFER_UPDATE_URL=https://你的更新地址/photocoffer
 - [ ] 覆盖安装一次，确认「关于」页版本号正确
 - [ ] 语义搜图、AI 配置、图库切换各点一次
 - [ ] 三个文件上传到更新源，并把 `latest.yml` 版本号改成新版
-- [ ] 留空 `PHOTOCOFFER_UPDATE_URL` 启动一次，确认没有任何更新请求
+- [ ] 留空 `FRAMEPICK_UPDATE_URL` 启动一次，确认没有任何更新请求
 
 ## 已知限制
 

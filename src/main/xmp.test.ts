@@ -16,6 +16,7 @@ describe('buildXmp', () => {
       keywords: ['街头'],
       hierarchical: ['景别|特写']
     })
+    expect(xml).toContain('x:xmptk="拾帧 0.4"')
     expect(xml).toContain('xmp:Rating="4"')
     expect(xml).toContain('xmp:Label="青色"')
     expect(xml).toContain('moonphoto:Flag="pick"')

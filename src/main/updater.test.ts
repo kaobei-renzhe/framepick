@@ -65,7 +65,18 @@ describe('updater', () => {
     expect(state.checkForUpdates).not.toHaveBeenCalled()
   })
 
-  it('新变量名 PHOTOCOFFER_UPDATE_URL 生效', async () => {
+  it('新变量名 FRAMEPICK_UPDATE_URL 生效', async () => {
+    vi.stubEnv('FRAMEPICK_UPDATE_URL', 'https://updates.example.com/framepick')
+    const updater = await loadUpdater()
+    const status = await updater.checkForUpdates()
+    expect(state.setFeedURL).toHaveBeenCalledWith({
+      provider: 'generic',
+      url: 'https://updates.example.com/framepick'
+    })
+    expect(status.state).toBe('checking')
+  })
+
+  it('旧变量名 PHOTOCOFFER_UPDATE_URL 仍兼容', async () => {
     vi.stubEnv('PHOTOCOFFER_UPDATE_URL', 'https://updates.example.com/photocoffer')
     const updater = await loadUpdater()
     const status = await updater.checkForUpdates()
@@ -74,6 +85,28 @@ describe('updater', () => {
       url: 'https://updates.example.com/photocoffer'
     })
     expect(status.state).toBe('checking')
+  })
+
+  it('三个变量同时存在时按 新 > 旧 取值；新变量留白时退回旧变量', async () => {
+    vi.stubEnv('FRAMEPICK_UPDATE_URL', 'https://updates.example.com/framepick')
+    vi.stubEnv('PHOTOCOFFER_UPDATE_URL', 'https://updates.example.com/photocoffer')
+    vi.stubEnv('LUNARIS_UPDATE_URL', 'https://updates.example.com/lunaris')
+    let updater = await loadUpdater()
+    await updater.checkForUpdates()
+    expect(state.setFeedURL).toHaveBeenLastCalledWith({
+      provider: 'generic',
+      url: 'https://updates.example.com/framepick'
+    })
+
+    vi.resetModules()
+    state.setFeedURL.mockClear()
+    vi.stubEnv('FRAMEPICK_UPDATE_URL', '   ')
+    updater = await loadUpdater()
+    await updater.checkForUpdates()
+    expect(state.setFeedURL).toHaveBeenLastCalledWith({
+      provider: 'generic',
+      url: 'https://updates.example.com/photocoffer'
+    })
   })
 
   it('旧变量名 LUNARIS_UPDATE_URL 仍兼容（已装用户设过）', async () => {

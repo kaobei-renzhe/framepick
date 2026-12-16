@@ -22,7 +22,7 @@ export default function FirstRunDialog({ onChoose }: FirstRunDialogProps) {
         tabIndex={-1}
         className="w-[560px] max-w-[92vw] rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-6 shadow-[var(--shadow-3)] outline-none"
       >
-        <div id="first-run-title" className="fs-5 font-bold text-[var(--text)]">你主要用存照做什么？</div>
+        <div id="first-run-title" className="fs-5 font-bold text-[var(--text)]">你主要用拾帧做什么？</div>
         <div className="mt-1.5 fs-2 leading-5 text-[var(--muted)]">
           这决定侧栏先露出哪些功能，不会限制你能用的东西，以后随时能改。
         </div>

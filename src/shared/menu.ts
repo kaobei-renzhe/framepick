@@ -41,7 +41,7 @@ export const MENU_SECTIONS: MenuSection[] = [
       { id: 'settings.open.semantic', label: '语义搜图' },
       { id: 'settings.open.storage', label: '存储位置' },
       '---',
-      { id: 'app.about', label: '关于存照' }
+      { id: 'app.about', label: '关于拾帧' }
     ]
   },
   {

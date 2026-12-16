@@ -36,7 +36,7 @@ interface JsonRpcResponse {
   error?: { code: number; message: string }
 }
 
-const GATEWAY_HINT = '请先打开存照，并在 设置 → 外部 Agent 接入 中开启总开关并打开图库'
+const GATEWAY_HINT = '请先打开拾帧，并在 设置 → 外部 Agent 接入 中开启总开关并打开图库'
 
 function ok(id: string | number | null, result: unknown): JsonRpcResponse {
   return { jsonrpc: '2.0', id, result }
@@ -110,7 +110,7 @@ export async function handleMcpLine(line: string, io: McpIo): Promise<JsonRpcRes
         protocolVersion:
           typeof requested === 'string' && requested ? requested : '2024-11-05',
         capabilities: { tools: {} },
-        serverInfo: { name: 'cunzhao', version: io.version }
+        serverInfo: { name: 'framepick', version: io.version }
       })
     }
     case 'ping':
@@ -130,7 +130,7 @@ export async function forwardToGateway(
   name: string,
   args: unknown
 ): Promise<unknown> {
-  if (!discovery) throw new Error(`未找到存照网关：${GATEWAY_HINT}`)
+  if (!discovery) throw new Error(`未找到拾帧网关：${GATEWAY_HINT}`)
   const body = JSON.stringify({ method: 'tools/call', params: { name, arguments: args } })
   return await new Promise<unknown>((resolve, reject) => {
     const req = httpRequest(
@@ -171,26 +171,26 @@ export async function forwardToGateway(
             return
           }
           if (res.statusCode === 401) {
-            reject(new Error('存照网关认证失败：存照可能刚重启导致 token 刷新，请重启当前 MCP 客户端'))
+            reject(new Error('拾帧网关认证失败：拾帧可能刚重启导致 token 刷新，请重启当前 MCP 客户端'))
             return
           }
           const message =
             typeof record?.error?.message === 'string'
               ? record.error.message
-              : `存照网关返回 HTTP ${res.statusCode}`
+              : `拾帧网关返回 HTTP ${res.statusCode}`
           reject(new Error(message))
         })
       }
     )
     req.on('timeout', () => {
-      req.destroy(new Error('存照网关响应超时（35 秒）'))
+      req.destroy(new Error('拾帧网关响应超时（35 秒）'))
     })
     req.on('error', (error: NodeJS.ErrnoException) => {
       if (error.code === 'ECONNREFUSED' || error.code === 'ECONNRESET' || error.code === 'ENOTFOUND') {
-        reject(new Error(`存照网关未运行：${GATEWAY_HINT}`))
+        reject(new Error(`拾帧网关未运行：${GATEWAY_HINT}`))
         return
       }
-      reject(new Error(`连接存照网关失败：${error.message}`))
+      reject(new Error(`连接拾帧网关失败：${error.message}`))
     })
     req.write(body)
     req.end()

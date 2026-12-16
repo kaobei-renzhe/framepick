@@ -11,7 +11,7 @@ vi.mock('./logger', () => ({
 
 const { CURRENT_SCHEMA, closeLibrary, getDb, openLibrary } = await import('./db')
 const { createBackup, restoreBackup } = await import('./backup')
-const { ZipWriter } = await import('./zip')
+const { ZipWriter, listZipEntries, readZipEntry } = await import('./zip')
 
 let root = ''
 
@@ -43,6 +43,12 @@ describe('备份与恢复', () => {
     await createBackup(zip, false)
     expect(existsSync(zip)).toBe(true)
 
+    // 备份包的 app 标记是兼容标识，不随品牌改名变化
+    const metaEntry = listZipEntries(zip).find((entry) => entry.name === 'meta.json')
+    expect(metaEntry).toBeDefined()
+    const meta = JSON.parse(readZipEntry(zip, metaEntry!).toString('utf8')) as { app: string }
+    expect(meta.app).toBe('photocoffer')
+
     const target = join(root, 'Restored')
     const result = restoreBackup(zip, target)
     expect(result.files).toBeGreaterThan(0)
@@ -58,7 +64,7 @@ describe('备份与恢复', () => {
   it('拒绝别的应用的备份', () => {
     const zip = join(root, 'other.zip')
     makeZip(zip, { app: 'other-app', userVersion: 1 }, Buffer.from('db'))
-    expect(() => restoreBackup(zip, join(root, 'Other'))).toThrow(/不是存照的备份/)
+    expect(() => restoreBackup(zip, join(root, 'Other'))).toThrow(/不是拾帧的备份/)
   })
 
   it('兼容旧版 image-nest 标记', () => {
@@ -66,5 +72,14 @@ describe('备份与恢复', () => {
     makeZip(zip, { app: 'image-nest', userVersion: 2 }, Buffer.from('db'))
     const result = restoreBackup(zip, join(root, 'Legacy'))
     expect(result.files).toBe(1)
+  })
+
+  it('改名后仍能恢复 photocoffer / lunaris 标记的旧备份', () => {
+    for (const app of ['photocoffer', 'lunaris']) {
+      const zip = join(root, `legacy-${app}.zip`)
+      makeZip(zip, { app, userVersion: CURRENT_SCHEMA }, Buffer.from('db'))
+      const result = restoreBackup(zip, join(root, `Restored-${app}`))
+      expect(result.files).toBe(1)
+    }
   })
 })

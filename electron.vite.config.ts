@@ -25,7 +25,7 @@ const CSP = [
 
 function cspPlugin() {
   return {
-    name: 'photocoffer-csp',
+    name: 'framepick-csp',
     apply: 'build' as const,
     transformIndexHtml(html: string) {
       return html.replace(

@@ -81,7 +81,7 @@ export default function TitleBar({ libraryName, onMenuAction, onSwitch }: Props)
       {isMac && <div className="w-[78px] shrink-0" />}
 
       <div className="flex items-center gap-2 pl-4" style={noDrag}>
-        <span className="fs-3 font-bold tracking-[0.06em] text-[var(--text)]">存照</span>
+        <span className="fs-3 font-bold tracking-[0.06em] text-[var(--text)]">拾帧</span>
         {isMac && (
           <>
             <span className="h-3 w-px bg-[var(--border)]" />

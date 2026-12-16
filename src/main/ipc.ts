@@ -1189,7 +1189,7 @@ export function registerIpc(): void {
   ipcMain.handle('library:restore', async () => {
     if (isImportRunning()) throw new Error('正在导入图片，等导入结束后再恢复图库')
     const picked = await dialog.showOpenDialog({
-      title: '选择存照备份文件',
+      title: '选择拾帧备份文件',
       properties: ['openFile'],
       filters: [{ name: 'Zip 压缩包', extensions: ['zip'] }]
     })
@@ -1410,7 +1410,7 @@ export function registerIpc(): void {
   ipcMain.handle('diag:export', async () => {
     const picked = await dialog.showSaveDialog({
       title: '导出诊断日志',
-      defaultPath: join(app.getPath('documents'), 'photocoffer-diagnostic.zip'),
+      defaultPath: join(app.getPath('documents'), 'framepick-diagnostic.zip'),
       filters: [{ name: 'ZIP', extensions: ['zip'] }]
     })
     if (picked.canceled || !picked.filePath) return null
@@ -1445,7 +1445,7 @@ export function registerIpc(): void {
   ipcMain.handle('settings:export', async () => {
     const picked = await dialog.showSaveDialog({
       title: '导出配置',
-      defaultPath: join(app.getPath('documents'), 'photocoffer-settings.json'),
+      defaultPath: join(app.getPath('documents'), 'framepick-settings.json'),
       filters: [{ name: 'JSON', extensions: ['json'] }]
     })
     if (picked.canceled || !picked.filePath) return null

@@ -237,7 +237,7 @@ export default function EquipmentDialog({ onClose }: EquipmentDialogProps) {
     `${plan.scenario}-${plan.body?.id ?? ''}-${plan.lens?.id ?? ''}`
 
   const planText = (plan: GearPlan): string => {
-    const lines = [`${scenarioName(plan.scenario)}方案 · 存照`]
+    const lines = [`${scenarioName(plan.scenario)}方案 · 拾帧`]
     if (plan.body) lines.push(`机身：${plan.body.brand} ${plan.body.model}`.trim())
     if (plan.lens) lines.push(`镜头：${plan.lens.brand} ${plan.lens.model}`.trim())
     for (const item of plan.accessories) {
@@ -284,7 +284,7 @@ export default function EquipmentDialog({ onClose }: EquipmentDialogProps) {
   }
 
   const kitText = (kit: GearKit): string => {
-    const lines = [kit.name, `${scenarioName(kit.scenario)}方案 · 存照`]
+    const lines = [kit.name, `${scenarioName(kit.scenario)}方案 · 拾帧`]
     const body = items.find((item) => item.id === kit.bodyId)
     const lens = items.find((item) => item.id === kit.lensId)
     if (body) lines.push(`机身：${body.brand} ${body.model}`.trim())

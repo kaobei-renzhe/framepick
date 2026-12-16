@@ -28,7 +28,7 @@ const SHORTCUTS: Array<[string, string]> = [
 const FAQS: Array<[string, string]> = [
   ['删除会删掉原图吗？', '不会。只是从图库移出，硬盘上的文件原样保留，Ctrl / Cmd + Z 可以撤销。'],
   ['照片会被上传吗？', '不会。除了你在设置里开了大模型后手动点的那些操作，其余全在本机完成。'],
-  ['RAW 能调色吗？', '不能。存照只读 RAW 内嵌的预览图，负责看和挑，不代替 Lightroom。'],
+  ['RAW 能调色吗？', '不能。拾帧只读 RAW 内嵌的预览图，负责看和挑，不代替 Lightroom。'],
   ['索引文件能删吗？', '能，删了重新导入即可。但标签、评分、笔记都存在索引里，删之前先备份。'],
   [
     '出问题了怎么把日志发给开发者？',
@@ -36,6 +36,7 @@ const FAQS: Array<[string, string]> = [
   ]
 ]
 
+// 待 GitHub 仓库改名（photocoffer → framepick）完成后更新为新地址
 const DOC_URL = 'https://github.com/kaobei-renzhe/photocoffer'
 
 export default function HelpDialog({ onClose }: HelpDialogProps) {

@@ -32,7 +32,7 @@ function writeLogs(names: string[]): void {
 
 describe('诊断日志导出', () => {
   it('打包当前日志、轮转日志与 diagnostic.json，且不含配置文件与数据库', () => {
-    writeLogs(['photocoffer.log', 'photocoffer.log.1', 'photocoffer.log.2'])
+    writeLogs(['framepick.log', 'framepick.log.1', 'framepick.log.2'])
     const target = join(root, 'diagnostic.zip')
 
     const result = exportDiagnostic(target)
@@ -41,9 +41,9 @@ describe('诊断日志导出', () => {
 
     const entries = listZipEntries(target)
     const names = entries.map((entry) => entry.name)
-    expect(names).toContain('photocoffer.log')
-    expect(names).toContain('photocoffer.log.1')
-    expect(names).toContain('photocoffer.log.2')
+    expect(names).toContain('framepick.log')
+    expect(names).toContain('framepick.log.1')
+    expect(names).toContain('framepick.log.2')
     expect(names).toContain('diagnostic.json')
     expect(names).not.toContain('config.json')
     expect(names).not.toContain('library.db')
@@ -60,6 +60,23 @@ describe('诊断日志导出', () => {
     // userData 里的系统用户名必须被脱敏，避免诊断包泄露本机账户
     const home = process.env.USERPROFILE || process.env.HOME
     if (home) expect(info.userData).not.toContain(home)
+  })
+
+  it('新日志尚未写入时回退读取旧日志：photocoffer.log 优先于 lunaris.log', () => {
+    writeLogs(['photocoffer.log', 'photocoffer.log.1', 'lunaris.log'])
+    const first = join(root, 'legacy-photocoffer.zip')
+    exportDiagnostic(first)
+    const firstNames = listZipEntries(first).map((entry) => entry.name)
+    expect(firstNames).toContain('photocoffer.log')
+    expect(firstNames).toContain('photocoffer.log.1')
+    expect(firstNames).not.toContain('lunaris.log')
+
+    // 只有更早的 lunaris.log 时，回退链最后一档仍能读到
+    state.userData = join(root, 'only-lunaris')
+    writeLogs(['lunaris.log'])
+    const second = join(root, 'legacy-lunaris.zip')
+    expect(() => exportDiagnostic(second)).not.toThrow()
+    expect(listZipEntries(second).map((entry) => entry.name)).toContain('lunaris.log')
   })
 
   it('日志文件不存在时仍能导出，只含 diagnostic.json', () => {

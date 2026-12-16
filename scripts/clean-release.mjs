@@ -23,9 +23,11 @@ const compare = (a, b) => {
 }
 
 const entries = readdirSync(dir)
-// 不写死产品名：改名后（月相 → 片匣 → 砚白 → 存照）旧版本也要能被识别并清理
+// 不写死产品名：改名后（月相 → 片匣 → 砚白 → 存照 → 拾帧）旧版本也要能被识别并清理
 const installers = entries
-  .filter((name) => /^.+ Setup \d+\.\d+\.\d+\.exe$/.test(name))
+  .filter((name) =>
+    /^(?:.+ Setup \d+\.\d+\.\d+\.exe|framepick-\d+\.\d+\.\d+-win-x64\.exe)$/.test(name)
+  )
   .sort(compare)
 
 if (installers.length <= 2) {
@@ -43,7 +45,7 @@ for (const name of installers) {
 }
 
 for (const name of entries) {
-  if (!/^(?:lunaris|photocoffer)-\d+\.\d+\.\d+-x64\.nsis\.7z$/.test(name)) continue
+  if (!/^(?:lunaris|photocoffer|framepick)-\d+\.\d+\.\d+-x64\.nsis\.7z$/.test(name)) continue
   if (keepVersions.has(versionOf(name).join('.'))) continue
   rmSync(join(dir, name), { force: true })
 }

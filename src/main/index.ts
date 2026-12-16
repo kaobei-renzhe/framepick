@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { cp, mkdir, rename, rm } from 'node:fs/promises'
 import { join, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -19,12 +19,13 @@ import { EMBEDDING_MODELS, modelDirFor, resolveModelDir } from './clip/models'
 import type { EmbeddingModelId } from '../shared/types'
 import { SKINS } from '../shared/skins'
 import { stopAgentGateway } from './agent/gateway'
+import { LEGACY_APP_DIRS, migrateLegacyUserDataInto } from './legacyUserData'
 
 // T1 结论：Windows 上 Electron 主进程 stdin 会立刻 EOF，--mcp 直接分流不可用；
 // MCP 入口统一由 ELECTRON_RUN_AS_NODE=1 运行 mcp-bridge.cjs（见 设置 → 外部 Agent 接入）。
 if (process.argv.includes('--mcp')) {
   process.stderr.write(
-    '存照 MCP 入口请通过 ELECTRON_RUN_AS_NODE=1 运行 mcp-bridge.cjs（配置片段见 设置 → 外部 Agent 接入）\n'
+    '拾帧 MCP 入口请通过 ELECTRON_RUN_AS_NODE=1 运行 mcp-bridge.cjs（配置片段见 设置 → 外部 Agent 接入）\n'
   )
   process.exit(1)
 }
@@ -139,7 +140,7 @@ function createWindow(): void {
     minHeight: 680,
     backgroundColor: windowBackground(),
     autoHideMenuBar: true,
-    title: '存照',
+    title: '拾帧',
     titleBarStyle: 'hidden',
     ...(isMac
       ? { trafficLightPosition: { x: 16, y: 12 } }
@@ -174,33 +175,20 @@ if (debugPort) app.commandLine.appendSwitch('remote-debugging-port', debugPort)
 const customUserData = process.env.IMAGENEST_USER_DATA ?? process.env.LUNARIS_USER_DATA
 
 /**
- * 改名（月巢 / image-nest → 月相 / lunaris → 片匣 → 砚白 → 存照 / photocoffer）后 Electron 的 userData 目录跟着变了，
- * 首次启动时把旧目录里的配置、装备库与日志搬过来，老图库不用重新配置一遍。
- * 只在目标目录还没有 config.json（即没配过）时执行，搬完就不管了。
+ * 改名（月巢 / image-nest → 月相 / lunaris → 片匣 → 砚白 → 存照 / photocoffer → 拾帧 / framepick）后
+ * Electron 的 userData 目录跟着变了，首次启动时把旧目录里的配置、装备库、日志与密钥搬过来，
+ * 老图库不用重新配置一遍。只在目标目录还没有 config.json（即没配过）时执行，搬完就不管了。
  */
-const LEGACY_APP_DIRS = ['砚白', '片匣', '月相', 'lunaris', '月巢', 'moonnest', 'image-nest']
-
 function migrateLegacyUserData(): void {
   const target = app.getPath('userData')
-  if (existsSync(join(target, 'config.json'))) return
-  const appData = app.getPath('appData')
-  for (const name of LEGACY_APP_DIRS) {
-    const legacy = join(appData, name)
-    if (legacy === target) continue
-    if (!existsSync(join(legacy, 'config.json'))) continue
-    try {
-      mkdirSync(target, { recursive: true })
-      // 只搬业务数据；Cache / GPU 缓存这些重建即可，没必要带
-      // llm-keys / llm-key.bin 也要搬，否则改名后用户已保存的密钥要重填
-      for (const item of ['config.json', 'gear.json', 'logs', 'llm-keys', 'llm-key.bin']) {
-        const from = join(legacy, item)
-        if (existsSync(from)) cpSync(from, join(target, item), { recursive: true, force: false })
-      }
-      void log.info('app', '已从旧版本迁移配置', { from: legacy, to: target })
-    } catch (error) {
-      void log.warn('app', '迁移旧配置失败，按全新配置启动', { from: legacy, error: String(error) })
-    }
-    return
+  const result = migrateLegacyUserDataInto(target, app.getPath('appData'))
+  if (result.status === 'migrated') {
+    void log.info('app', '已从旧版本迁移配置', { from: result.from, to: target })
+  } else if (result.status === 'failed') {
+    void log.warn('app', '迁移旧配置失败，按全新配置启动', {
+      from: result.from,
+      error: result.error
+    })
   }
 }
 
@@ -232,6 +220,25 @@ async function migrateModelDir(): Promise<void> {
       await rm(source, { recursive: true, force: true })
     }
     void log.info('clip', '模型已迁到当前数据目录', { id, from: source, to: target })
+  }
+
+  // 人像检测模型也是本地导入的（models/person-detr），不在 EMBEDDING_MODELS 里，同样从旧应用目录搬过来
+  const userData = app.getPath('userData')
+  const portraitTarget = join(userData, 'models', 'person-detr')
+  if (!existsSync(portraitTarget)) {
+    for (const name of LEGACY_APP_DIRS) {
+      const source = join(appData, name, 'models', 'person-detr')
+      if (!source.startsWith(legacyRoot) || !existsSync(source)) continue
+      await mkdir(join(userData, 'models'), { recursive: true })
+      try {
+        await rename(source, portraitTarget)
+      } catch {
+        await cp(source, portraitTarget, { recursive: true, force: true })
+        await rm(source, { recursive: true, force: true })
+      }
+      void log.info('portrait', '人像模型已迁到当前数据目录', { from: source, to: portraitTarget })
+      break
+    }
   }
 }
 

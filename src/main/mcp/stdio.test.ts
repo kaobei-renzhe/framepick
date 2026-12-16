@@ -54,7 +54,7 @@ describe('MCP 帧协议', () => {
       result: {
         protocolVersion: '2024-11-05',
         capabilities: { tools: {} },
-        serverInfo: { name: 'cunzhao', version: '9.9.9' }
+        serverInfo: { name: 'framepick', version: '9.9.9' }
       }
     })
   })
@@ -167,7 +167,7 @@ describe('MCP 帧协议', () => {
     })
   })
 
-  it('存照未开启时 tools/call 返回可读错误而不是裸 ECONNREFUSED', async () => {
+  it('拾帧未开启时 tools/call 返回可读错误而不是裸 ECONNREFUSED', async () => {
     const input = new PassThrough()
     const output = new PassThrough()
     let text = ''
@@ -185,7 +185,7 @@ describe('MCP 帧协议', () => {
 
     const line = JSON.parse(text.trim()) as { result: { isError: boolean; content: Array<{ text: string }> } }
     expect(line.result.isError).toBe(true)
-    expect(line.result.content[0].text).toContain('请先打开存照')
+    expect(line.result.content[0].text).toContain('请先打开拾帧')
     expect(line.result.content[0].text).toContain('外部 Agent 接入')
   })
 
@@ -195,7 +195,7 @@ describe('MCP 帧协议', () => {
     const port = (server.address() as { port: number }).port
     await new Promise<void>((resolve) => server.close(() => resolve()))
     await expect(forwardToGateway({ port, token: 'x' }, 'list_tags', {})).rejects.toThrow(
-      /存照网关未运行/
+      /拾帧网关未运行/
     )
   })
 })
@@ -217,13 +217,13 @@ describe('discovery 与 userData 路径', () => {
         { APPDATA: '/appdata' } as NodeJS.ProcessEnv,
         'win32'
       )
-    ).toBe(join('/appdata', 'photocoffer'))
+    ).toBe(join('/appdata', 'framepick'))
     expect(
       resolveUserDataDir({ HOME: '/home/u' } as NodeJS.ProcessEnv, 'darwin')
-    ).toBe(join('/home/u', 'Library', 'Application Support', 'photocoffer'))
+    ).toBe(join('/home/u', 'Library', 'Application Support', 'framepick'))
     expect(
       resolveUserDataDir({ XDG_CONFIG_HOME: '/cfg' } as NodeJS.ProcessEnv, 'linux')
-    ).toBe(join('/cfg', 'photocoffer'))
+    ).toBe(join('/cfg', 'framepick'))
   })
 
   it('readDiscovery 对缺失/坏文件返回 null，合法文件返回 port/token', () => {

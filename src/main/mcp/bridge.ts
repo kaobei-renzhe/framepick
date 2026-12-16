@@ -12,7 +12,7 @@ const version = typeof __APP_VERSION__ === 'string' && __APP_VERSION__ ? __APP_V
 
 void runMcpStdio({ version }).catch((error) => {
   process.stderr.write(
-    `[存照 MCP] 启动失败：${error instanceof Error ? error.message : String(error)}\n`
+    `[拾帧 MCP] 启动失败：${error instanceof Error ? error.message : String(error)}\n`
   )
   process.exit(1)
 })

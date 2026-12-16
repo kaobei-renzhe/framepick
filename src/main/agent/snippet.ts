@@ -2,7 +2,7 @@ import { join } from 'node:path'
 
 export interface McpSnippetContext {
   isPackaged: boolean
-  /** 当前可执行文件：开发期是 electron.exe，打包后是存照.exe */
+  /** 当前可执行文件：开发期是 electron.exe，打包后是拾帧.exe */
   execPath: string
   /** 打包后的 resources 目录 */
   resourcesPath: string
@@ -21,7 +21,7 @@ export function buildMcpClientConfig(ctx: McpSnippetContext): string {
   return JSON.stringify(
     {
       mcpServers: {
-        cunzhao: {
+        framepick: {
           command: ctx.execPath,
           args: [bridge],
           env: { ELECTRON_RUN_AS_NODE: '1' }

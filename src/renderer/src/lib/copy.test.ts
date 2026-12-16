@@ -23,8 +23,8 @@ describe('界面文案守卫', () => {
     expect(text).not.toContain('当前筛选下')
   })
 
-  it('启动文案不再说“正在唤醒存照”', () => {
-    expect(text).not.toContain('正在唤醒存照')
+  it('启动文案不再说“正在唤醒拾帧”', () => {
+    expect(text).not.toContain('正在唤醒拾帧')
   })
 
   it('加载态不再用“加载中…”', () => {

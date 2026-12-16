@@ -1,6 +1,6 @@
 # 规格 · external-agent-access（外部 Agent 接入）
 
-> 当前事实规格（初稿，2026-12-16 归档时落定）。存照以 MCP 网关向用户自己的 agent（WorkBuddy / Claude Code / Cursor / Trae 等）暴露 **M1 工具集（13 个）**。
+> 当前事实规格（初稿，2026-12-16 归档时落定；2026-12-16 品牌更名后对外命名更新为 拾帧 / framepick）。拾帧以 MCP 网关向用户自己的 agent（WorkBuddy / Claude Code / Cursor / Trae 等）暴露 **M1 工具集（13 个）**。
 > 来源 change：`openspec/changes/external-agent-access/`（施工 commit `6f3c360`）。
 
 ---
@@ -28,8 +28,9 @@
 - **启动方式（T1 结论）**：Windows 上 Electron 主进程 `process.stdin` 会立刻 EOF，`--mcp` 直接分流不可用 → MCP 客户端用 **`ELECTRON_RUN_AS_NODE=1` 运行 `resources/mcp-bridge.cjs`**（开发期 `out/main/mcp-bridge.js`）。`electron.vite.config.ts` 增加 `mcp-bridge` 构建入口，`package.json → extraResources` 把 `out/main/mcp-bridge.js → resources/mcp-bridge.cjs` 与 `chunks/` 打进包；设置页配置片段由 `buildMcpClientConfig`（`snippet.ts`）按打包/开发两种路径生成。
 - `src/main/index.ts` 收到 `--mcp` 参数：只往 stderr 打指引并 `exit(1)`（不再走分流）。
 - 帧：按行 JSON-RPC 2.0；**stdout 只输出 JSON-RPC**，错误/日志走 stderr。
-- 方法：`initialize`（回 `protocolVersion`、`capabilities.tools`、`serverInfo{ name: 'cunzhao', version }`）；`notifications/initialized` 不回包；`ping` 回 `{}`；`tools/list`；`tools/call`。
-- 错误：未知方法 `-32601`；坏 JSON `-32700`；`tools/call` 的错误以 `{ isError: true, content: [{ type: 'text', text }] }` 返回；存照未开/网关不可达 → 可读中文提示（「请先打开存照，并在 设置 → 外部 Agent 接入 中开启总开关并打开图库」），不是裸 ECONNREFUSED。
+- 方法：`initialize`（回 `protocolVersion`、`capabilities.tools`、`serverInfo{ name: 'framepick', version }`）；`notifications/initialized` 不回包；`ping` 回 `{}`；`tools/list`；`tools/call`。
+- 错误：未知方法 `-32601`；坏 JSON `-32700`；`tools/call` 的错误以 `{ isError: true, content: [{ type: 'text', text }] }` 返回；拾帧未开/网关不可达 → 可读中文提示（「请先打开拾帧，并在 设置 → 外部 Agent 接入 中开启总开关并打开图库」），不是裸 ECONNREFUSED。
+- 配置片段键名 `framepick`（旧版键名 `cunzhao` 的配置需重新复制）；`resolveUserDataDir()` 指向 `<appData>/framepick`。
 
 ### M1 工具集（13 个 = 7 读 + 6 写，`src/main/agent/catalog.ts` + `tools.ts`）
 

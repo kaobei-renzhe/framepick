@@ -237,7 +237,7 @@ export default function Welcome({ onReady, onBack, backLabel, notice }: WelcomeP
           <div className="mx-auto mb-6 w-[64px] h-[64px]">
             <Logo size={64} />
           </div>
-          <h1 className="fs-6 font-bold m-0">存照</h1>
+          <h1 className="fs-6 font-bold m-0">拾帧</h1>
           <p className="fs-3 text-[var(--muted)] mt-2 mb-8">
             本地优先的照片素材库 · 照片、相机与文字都归在这里
           </p>
@@ -287,7 +287,7 @@ export default function Welcome({ onReady, onBack, backLabel, notice }: WelcomeP
             <Logo size={44} />
           </div>
           <div>
-            <div className="fs-5 font-bold text-[var(--text)]">存照</div>
+            <div className="fs-5 font-bold text-[var(--text)]">拾帧</div>
             <div className="mt-0.5 fs-2 text-[var(--muted)]">选择一个图库，或新建一个</div>
           </div>
         </div>

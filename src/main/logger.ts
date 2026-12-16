@@ -4,7 +4,7 @@ import { appendFile, mkdir, rename, stat, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 
 /**
- * 极简文件日志：写 userData/logs/photocoffer.log，超过上限按 .1…N 轮转。
+ * 极简文件日志：写 userData/logs/framepick.log，超过上限按 .1…N 轮转。
  * 原则：日志失败绝不影响主流程，所以每个环节都吞掉异常。
  */
 export type LogLevel = 'info' | 'warn' | 'error'
@@ -26,10 +26,14 @@ function logDir(): string {
 }
 
 function logFile(): string {
-  const current = join(logDir(), 'photocoffer.log')
-  // 改名后旧文件还在：新日志还没写时继续沿用 lunaris.log，别让历史日志看起来"消失"
-  if (!existsSync(current) && existsSync(join(logDir(), 'lunaris.log'))) {
-    return join(logDir(), 'lunaris.log')
+  const dir = logDir()
+  const current = join(dir, 'framepick.log')
+  if (existsSync(current)) return current
+  // 改名后旧文件还在：新日志还没写时按 framepick.log → photocoffer.log → lunaris.log 沿用旧文件，
+  // 别让历史日志看起来"消失"
+  for (const legacy of ['photocoffer.log', 'lunaris.log']) {
+    const file = join(dir, legacy)
+    if (existsSync(file)) return file
   }
   return current
 }

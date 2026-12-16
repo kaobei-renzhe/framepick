@@ -4,7 +4,7 @@ interface LogoProps {
 }
 
 /**
- * 存照的品牌标：俯视的匣里插着照片。
+ * 拾帧的品牌标：俯视的匣里插着照片（三原色拍立得造型沿用改名前的品牌资产）。
  * 与 build/icon-win.png 同源，但在小尺寸下自动省略细节（山形、渐变、内高光），
  * 避免 28px 时糊成一片。
  */
@@ -16,7 +16,7 @@ export default function Logo({ size = 28, className = '' }: LogoProps) {
       height={size}
       viewBox="0 0 512 512"
       className={className}
-      aria-label="存照"
+      aria-label="拾帧"
       role="img"
     >
       <defs>

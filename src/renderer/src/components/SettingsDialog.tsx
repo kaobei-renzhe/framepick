@@ -758,7 +758,7 @@ export default function SettingsDialog({
       }
       const ok = await window.api.confirm(
         `发现 ${result.conflicts.length} 张在别的软件里改过，要导入吗？`,
-        '会覆盖星级、旗标、备注，标签只增不减；不导入就保持存照现在的判断。'
+        '会覆盖星级、旗标、备注，标签只增不减；不导入就保持拾帧现在的判断。'
       )
       if (!ok) {
         setXmpMsg(`发现 ${result.conflicts.length} 张外部修改，已跳过`)
@@ -2478,7 +2478,7 @@ export default function SettingsDialog({
                           <div className="min-w-0">
                             <div className="fs-2">忽略外部修改</div>
                             <div className="mt-0.5 fs-1 leading-4 text-[var(--faint)]">
-                              Lightroom 等软件改过 .xmp 时不再提示导入，存照保持自己的判断。
+                              Lightroom 等软件改过 .xmp 时不再提示导入，拾帧保持自己的判断。
                             </div>
                           </div>
                           <button
@@ -2577,7 +2577,7 @@ export default function SettingsDialog({
                             <div className="fs-2">启用外部 Agent 接入</div>
                             <div className="mt-0.5 fs-1 leading-4 text-[var(--faint)]">
                               在本机 127.0.0.1 的随机端口开放 MCP 网关，让 WorkBuddy / Claude / Cursor 等 Agent
-                              调用存照的搜索、标签与整理能力。默认关闭；关闭时网关不监听任何端口，打开图库后生效。
+                              调用拾帧的搜索、标签与整理能力。默认关闭；关闭时网关不监听任何端口，打开图库后生效。
                             </div>
                           </div>
                           <button
@@ -2652,6 +2652,10 @@ export default function SettingsDialog({
                       把这段 JSON 粘贴到支持 MCP 的客户端配置里。网关端口与 token
                       每次启动都会重新生成，客户端配置不用改。
                     </div>
+                    <div className="fs-1 leading-4 text-[var(--faint)]">
+                      旧版配置（键名 <span className="text-[var(--muted)]">cunzhao</span>
+                      ）需重新复制本片段。
+                    </div>
                     <pre className="max-h-[140px] overflow-auto whitespace-pre-wrap break-all rounded-xl border border-[var(--border)] bg-[var(--panel)] p-2 fs-1 leading-4 text-[var(--muted)] select-text">
                       {agentSnippet || '正在生成配置…'}
                     </pre>
@@ -2718,7 +2722,7 @@ export default function SettingsDialog({
             {tab === 'about' && (
               <>
                 <div className="flex items-center gap-2">
-                  <span className="fs-3 font-bold">存照</span>
+                  <span className="fs-3 font-bold">拾帧</span>
                   <span className="fs-2 text-[var(--faint)]">
                     {appInfo ? `版本 ${appInfo.version}` : '读取版本中…'}
                   </span>
@@ -2827,7 +2831,7 @@ export default function SettingsDialog({
                 </div>
 
                 <div className="fs-2 leading-5 text-[var(--faint)]">
-                  卸载存照不会删除以上任何文件。整理成果（标签、分类、笔记、评分）保存在图库索引里，备份图库目录就等于备份了全部整理结果。
+                  卸载拾帧不会删除以上任何文件。整理成果（标签、分类、笔记、评分）保存在图库索引里，备份图库目录就等于备份了全部整理结果。
                 </div>
 
                 <div>

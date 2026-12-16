@@ -1,5 +1,5 @@
 {
-  "name": "photocoffer",
+  "name": "framepick",
   "version": "0.9.0",
   "description": "本地优先的图片素材库：照片、相机与文字都归在这里",
   "main": "./out/main/index.js",
@@ -10,7 +10,7 @@
   },
   "build": {
     "appId": "com.silvermoon.cunzhao",
-    "productName": "存照",
+    "productName": "拾帧",
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -33,7 +33,7 @@
     "publish": [
       {
         "provider": "generic",
-        "url": "https://updates.invalid/photocoffer"
+        "url": "https://updates.invalid/framepick"
       }
     ],
     "npmRebuild": false,
@@ -64,7 +64,7 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "shortcutName": "存照",
+      "shortcutName": "拾帧",
       "deleteAppDataOnUninstall": false
     },
     "mac": {
@@ -94,7 +94,7 @@
     "dmg": {
       "title": "${productName} ${version}"
     },
-    "artifactName": "photocoffer-${version}-${os}-${arch}.${ext}"
+    "artifactName": "framepick-${version}-${os}-${arch}.${ext}"
   },
   "scripts": {
     "dev": "electron-vite dev",

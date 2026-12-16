@@ -11,7 +11,7 @@ export interface AgentGatewayDiscovery {
 
 /**
  * MCP 桥进程跑在 ELECTRON_RUN_AS_NODE 下，没有 Electron 的 app.getPath，
- * 这里按主进程一致的口径还原 userData 目录（环境变量覆盖 + appData/photocoffer）。
+ * 这里按主进程一致的口径还原 userData 目录（环境变量覆盖 + appData/framepick）。
  */
 export function resolveUserDataDir(
   env: NodeJS.ProcessEnv = process.env,
@@ -22,13 +22,13 @@ export function resolveUserDataDir(
   const home = env.USERPROFILE || env.HOME || homedir()
   if (platform === 'win32') {
     const appData = env.APPDATA || join(home, 'AppData', 'Roaming')
-    return join(appData, 'photocoffer')
+    return join(appData, 'framepick')
   }
   if (platform === 'darwin') {
-    return join(home, 'Library', 'Application Support', 'photocoffer')
+    return join(home, 'Library', 'Application Support', 'framepick')
   }
   const configRoot = env.XDG_CONFIG_HOME || join(home, '.config')
-  return join(configRoot, 'photocoffer')
+  return join(configRoot, 'framepick')
 }
 
 /** 读 discovery 文件；不存在或内容不合法返回 null */

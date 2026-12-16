@@ -1803,7 +1803,7 @@ export default function App() {
 
   const titleBar = (
     <TitleBar
-      libraryName={libraryName || (library ? folderName(library) : '存照')}
+      libraryName={libraryName || (library ? folderName(library) : '拾帧')}
       onMenuAction={handleMenuAction}
       onSwitch={() => setSwitcherOpen(true)}
     />

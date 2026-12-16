@@ -1,4 +1,4 @@
-# 项目上下文 · 存照（Photocoffer）
+# 项目上下文 · 拾帧（framepick）
 
 > 本文件是 SDD 工程的入口上下文。任何施工开始前先读本文件、`constitution.md` 与相关能力域 `specs/*/spec.md`。
 > 建立日期：2026-11-29。
@@ -9,7 +9,7 @@
 
 | 项 | 事实 |
 | --- | --- |
-| 产品名 | 存照（Photocoffer）——本地优先的图片素材库：照片、相机与文字都归在这里 |
+| 产品名 | 拾帧（framepick）——本地优先的图片素材库：照片、相机与文字都归在这里 |
 | 版本 | 0.9.0（`package.json`） |
 | 壳 | Electron 45 + electron-vite 6 + electron-builder 26 |
 | 界面 | React 19 + TypeScript 7 + Tailwind CSS 4 |
@@ -24,7 +24,9 @@
 - 内部代号：`lunaris`（localStorage 键前缀、历史 userData 目录名均可见）
 - Logo：三原色拍立得造型——品牌资产属 `brand-identity` 能力域，不得随 UI 配色改动漂移
 
-**历史命名**：`砚白` / `片匣` / `月相` / `lunaris` / `月巢` / `moonnest` / `image-nest` 均为迁移链中的旧目录名，见 `LEGACY_APP_DIRS`。
+**历史命名**：`砚白` / `片匣` / `月相` / `lunaris` / `月巢` / `moonnest` / `image-nest` / `存照` / `photocoffer` 均为迁移链中的旧目录名，见 `LEGACY_APP_DIRS`（2026-12-16 由 存照 / photocoffer 更名为 拾帧 / framepick）。
+
+**userData 目录**：Windows `%APPDATA%\framepick`、macOS `~/Library/Application Support/framepick`（改名前的 `photocoffer` 目录由首次启动的迁移链自动搬到新目录）。
 
 ---
 
@@ -62,7 +64,7 @@ WorkBuddy 出规范  →  Trae 施工  →  WorkBuddy 验证
 - `CURRENT_SCHEMA = 9`：1 基础表 / 2 数据安全与配对 / 3 文件夹与批次 / 4 人像检测缓存 / 5 人工纠错 override 三列 / 6 AI 评分物化 / 7 分类类目跟图库 / 8 `auto_tags(category)` 索引 / 9 `llm_cache` 结果缓存。
 - 默认外观已定案为**纯灰阶**（2026-11-23），G 案暖金 `#FDC75D` 已被取代；施工说明：`docs/_internal/plans/施工说明-纯灰阶默认外观.md`。任何配色改动前先读 `specs/theme-token/spec.md`。
 - 人像模型的获取方式是**本地导入**，不提供下载入口。
-- 更新源运行时由 `PHOTOCOFFER_UPDATE_URL` 覆盖（旧名 `LUNARIS_UPDATE_URL` 兼容）；未配置时自动更新为 disabled。
+- 更新源运行时由 `FRAMEPICK_UPDATE_URL` 覆盖（旧名 `PHOTOCOFFER_UPDATE_URL` / `LUNARIS_UPDATE_URL` 仍兼容）；未配置时自动更新为 disabled。
 
 ---
 
