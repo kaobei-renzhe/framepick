@@ -363,6 +363,29 @@ function buildWhere(filter: FilterState, params: Array<string | number>): string
     params.push(filter.dir, filter.dir.endsWith(sep) ? filter.dir : `${filter.dir}${sep}`)
   }
 
+  // 拍摄时间按 items.mtime（导入时写入 EXIF 拍摄时间，没有则退回文件修改时间）
+  if (typeof filter.dateFrom === 'number' && Number.isFinite(filter.dateFrom)) {
+    where.push('i.mtime >= ?')
+    params.push(filter.dateFrom)
+  }
+  if (typeof filter.dateTo === 'number' && Number.isFinite(filter.dateTo)) {
+    where.push('i.mtime <= ?')
+    params.push(filter.dateTo)
+  }
+  if (filter.camera) {
+    // EXIF 里的相机是「厂商 + 型号」拼出来的，用不区分大小写的包含匹配，别让 Agent 猜完整拼写
+    where.push(
+      "instr(lower(coalesce(json_extract(CASE WHEN json_valid(i.exif) THEN i.exif ELSE NULL END, '$.camera'), '')), lower(?)) > 0"
+    )
+    params.push(filter.camera)
+  }
+  if (filter.lens) {
+    where.push(
+      "instr(lower(coalesce(json_extract(CASE WHEN json_valid(i.exif) THEN i.exif ELSE NULL END, '$.lens'), '')), lower(?)) > 0"
+    )
+    params.push(filter.lens)
+  }
+
   for (const tagId of filter.tagIds ?? []) {
     // 多级标签：选中父标签等于选中整棵子树，多个选中项之间仍是 AND
     const subtree = tagSubtreeIds(tagId)

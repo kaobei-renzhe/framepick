@@ -20,6 +20,7 @@ import { buildCsv, createBackup, restoreBackup } from './backup'
 import { ensureLogDir, log } from './logger'
 import { exportDiagnostic } from './diagnostic'
 import {
+  getAgentAccess,
   getAutoBackup,
   getClipAutoIndex,
   getEmbeddingModel,
@@ -41,6 +42,7 @@ import {
   getXmpSettings,
   libraryKey,
   readConfig,
+  saveAgentAccess,
   saveAutoBackup,
   saveClipAutoIndex,
   saveEmbeddingModel,
@@ -63,6 +65,9 @@ import {
   updateConfig
 } from './settings'
 import { TITLEBAR_OVERLAY_HEIGHT, titleBarColors } from './titlebar'
+import { refreshAgentGateway } from './agent/gateway'
+import { recentAudit } from './agent/audit'
+import { buildMcpClientConfig } from './agent/snippet'
 import { isMac, isWindows } from './platform'
 import { quotaSnapshot, resetQuota, saveQuotaSettings } from './llm/quota'
 import type { LlmQuotaSettings } from '../shared/quota'
@@ -213,6 +218,7 @@ import {
   setItemFacet
 } from './facets'
 import type {
+  AgentAccessSettings,
   AppDialogOptions,
   AppDialogResult,
   AppUseCase,
@@ -396,6 +402,7 @@ export function registerIpc(): void {
     updateConfig({ library: dir })
     touchLibrary(dir)
     restartWatcher()
+    await refreshAgentGateway()
     return dir
   })
 
@@ -411,6 +418,7 @@ export function registerIpc(): void {
     updateConfig({ library: dir })
     touchLibrary(dir)
     restartWatcher()
+    await refreshAgentGateway()
     return dir
   })
 
@@ -434,6 +442,7 @@ export function registerIpc(): void {
     invalidateClipCache()
     touchLibrary(config.library)
     restartWatcher()
+    await refreshAgentGateway()
     return { dir: config.library }
   })
 
@@ -1518,6 +1527,29 @@ export function registerIpc(): void {
     })
     return result.canceled ? null : result.filePaths[0]
   })
+
+  // 外部 Agent 接入（MCP 网关）：设置读写、最近审计与客户端配置片段
+  ipcMain.handle('agent:access:get', () => getAgentAccess())
+
+  ipcMain.handle('agent:access:set', async (_e, next: AgentAccessSettings) => {
+    const saved = saveAgentAccess({
+      enabled: next?.enabled === true,
+      allowWrite: next?.allowWrite === true
+    })
+    await refreshAgentGateway()
+    return saved
+  })
+
+  ipcMain.handle('agent:audit:recent', () => recentAudit(20))
+
+  ipcMain.handle('agent:mcp:snippet', () =>
+    buildMcpClientConfig({
+      isPackaged: app.isPackaged,
+      execPath: process.execPath,
+      resourcesPath: process.resourcesPath,
+      appPath: app.getAppPath()
+    })
+  )
 
   ipcMain.handle('clip:status', () => clipStatus())
   ipcMain.handle('clip:models', () => listEmbeddingModels())

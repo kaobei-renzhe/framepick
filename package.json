@@ -20,6 +20,16 @@
       "package.json",
       "build/icon.png"
     ],
+    "extraResources": [
+      {
+        "from": "out/main/mcp-bridge.js",
+        "to": "mcp-bridge.cjs"
+      },
+      {
+        "from": "out/main/chunks",
+        "to": "chunks"
+      }
+    ],
     "publish": [
       {
         "provider": "generic",

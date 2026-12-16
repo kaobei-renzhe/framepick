@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import {
   Camera,
   Check,
+  Copy,
   Cpu,
   Download,
   FileText,
@@ -13,6 +14,7 @@ import {
   Monitor,
   Moon,
   Palette,
+  Plug,
   RefreshCw,
   Settings as SettingsIcon,
   Sparkles,
@@ -21,6 +23,8 @@ import {
   X
 } from 'lucide-react'
 import type {
+  AgentAccessSettings,
+  AgentAuditEntry,
   AppInfo,
   AppUseCase,
   AutoTagCategory,
@@ -59,7 +63,7 @@ import { explainError } from '../lib/errorHint'
 import Progress from './Progress'
 
 /** 设置面板的左侧分类 */
-export type SettingsTab = 'appearance' | 'llm' | 'semantic' | 'storage' | 'about'
+export type SettingsTab = 'appearance' | 'llm' | 'agent' | 'semantic' | 'storage' | 'about'
 
 interface SettingsDialogProps {
   theme: ThemeMode
@@ -76,6 +80,8 @@ interface SettingsDialogProps {
   folders: Folder[]
   /** 当前图库路径；切换图库后分类类目要重新读 */
   library: string | null
+  /** 顶部轻提示（例如复制 MCP 配置成功） */
+  onNotify?: (text: string) => void
   onClose: () => void
   /** 打开时默认停在哪个分类（AI 弹窗的「去设置」直接落到大模型） */
   initialTab?: SettingsTab
@@ -84,6 +90,7 @@ interface SettingsDialogProps {
 const TABS: Array<{ id: SettingsTab; label: string; hint: string; Icon: typeof Monitor }> = [
   { id: 'appearance', label: '外观', hint: '主题与界面风格', Icon: Palette },
   { id: 'llm', label: '大模型', hint: '服务商与密钥', Icon: Sparkles },
+  { id: 'agent', label: '外部 Agent', hint: 'MCP 网关与工具', Icon: Plug },
   { id: 'semantic', label: '语义搜图', hint: '语义搜图与自动归类', Icon: Cpu },
   { id: 'storage', label: '存储位置', hint: '索引与缓存放在哪', Icon: HardDrive },
   { id: 'about', label: '关于', hint: '版本与数据位置', Icon: Info }
@@ -109,6 +116,12 @@ const USE_CASE_OPTIONS: Array<{
   { value: 'manage', label: '整理照片', hint: '导入、搜索、打标签；摄影工作台先收进「更多」', Icon: ImageIcon },
   { value: 'pro', label: '拍片接单', hint: '人像工作台、选片交付、客户反馈都放出来', Icon: Camera }
 ]
+
+function formatAuditTime(ts: number): string {
+  const date = new Date(ts)
+  const pad = (value: number): string => String(value).padStart(2, '0')
+  return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+}
 
 function PathRow({
   label,
@@ -223,6 +236,7 @@ export default function SettingsDialog({
   onThumbQuality,
   folders,
   library,
+  onNotify,
   onClose,
   initialTab = 'appearance'
 }: SettingsDialogProps) {
@@ -300,6 +314,14 @@ export default function SettingsDialog({
   const [portraitBusy, setPortraitBusy] = useState(false)
   const [portraitMsg, setPortraitMsg] = useState('')
   const [portraitError, setPortraitError] = useState(false)
+  /** 外部 Agent 接入（MCP 网关）：开关、配置片段与最近调用 */
+  const [agentAccess, setAgentAccess] = useState<AgentAccessSettings | null>(null)
+  const [agentSnippet, setAgentSnippet] = useState('')
+  const [agentAudit, setAgentAudit] = useState<AgentAuditEntry[] | null>(null)
+  const [agentBusy, setAgentBusy] = useState(false)
+  const [agentMsg, setAgentMsg] = useState('')
+  const [agentError, setAgentError] = useState(false)
+  const [agentCopied, setAgentCopied] = useState(false)
 
   useEffect(() => {
     void window.api
@@ -366,7 +388,33 @@ export default function SettingsDialog({
       .updateEnabled()
       .then(setUpdateEnabled)
       .catch(() => setUpdateEnabled(false))
+    void window.api
+      .agentAccessGet()
+      .then(setAgentAccess)
+      .catch(() => setAgentAccess({ enabled: false, allowWrite: false }))
+    void window.api
+      .agentMcpSnippet()
+      .then(setAgentSnippet)
+      .catch(() => setAgentSnippet(''))
   }, [])
+
+  // 进入「外部 Agent」分类时刷新最近调用，外部写完后重新打开就能看到新记录
+  useEffect(() => {
+    if (tab !== 'agent') return
+    let alive = true
+    setAgentAudit(null)
+    void window.api
+      .agentAuditRecent()
+      .then((entries) => {
+        if (alive) setAgentAudit(entries)
+      })
+      .catch(() => {
+        if (alive) setAgentAudit([])
+      })
+    return () => {
+      alive = false
+    }
+  }, [tab])
 
   // 类目按图库隔离：切到语义搜图或换图库时重新读一次
   useEffect(() => {
@@ -1182,6 +1230,41 @@ export default function SettingsDialog({
       setCacheMsg('清理失败，请稍后再试')
     } finally {
       setCacheBusy(false)
+    }
+  }
+
+  const changeAgentAccess = async (patch: Partial<AgentAccessSettings>): Promise<void> => {
+    if (!agentAccess || agentBusy) return
+    setAgentBusy(true)
+    setAgentMsg('')
+    setAgentError(false)
+    try {
+      const next = await window.api.agentAccessSet({ ...agentAccess, ...patch })
+      setAgentAccess(next)
+      setAgentMsg(
+        !next.enabled
+          ? '已关闭外部 Agent 接入，本机网关已停止监听'
+          : next.allowWrite
+            ? '已开启外部 Agent 接入（允许写入）'
+            : '已开启外部 Agent 接入（只读）：写工具会被拒绝'
+      )
+    } catch (error) {
+      setAgentError(true)
+      setAgentMsg(`保存失败：${explainError(error)}`)
+    } finally {
+      setAgentBusy(false)
+    }
+  }
+
+  const copyAgentSnippet = async (): Promise<void> => {
+    if (!agentSnippet) return
+    try {
+      await navigator.clipboard.writeText(agentSnippet)
+      setAgentCopied(true)
+      onNotify?.('已复制 MCP 配置片段')
+      setTimeout(() => setAgentCopied(false), 1500)
+    } catch (error) {
+      onNotify?.(`复制失败：${explainError(error)}`)
     }
   }
 
@@ -2474,6 +2557,158 @@ export default function SettingsDialog({
                           </div>
                         )}
                       </>
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {tab === 'agent' && (
+              <>
+                <div>
+                  <div className="fs-3 mb-2">外部 Agent 接入</div>
+                  <div className="space-y-2 rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-2.5">
+                    {!agentAccess ? (
+                      <div className="fs-2 text-[var(--faint)]">正在读取…</div>
+                    ) : (
+                      <>
+                        <div className="flex items-start gap-2">
+                          <div className="min-w-0">
+                            <div className="fs-2">启用外部 Agent 接入</div>
+                            <div className="mt-0.5 fs-1 leading-4 text-[var(--faint)]">
+                              在本机 127.0.0.1 的随机端口开放 MCP 网关，让 WorkBuddy / Claude / Cursor 等 Agent
+                              调用存照的搜索、标签与整理能力。默认关闭；关闭时网关不监听任何端口，打开图库后生效。
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            className={`relative ml-auto mt-0.5 h-[21px] w-[38px] shrink-0 rounded-full transition-colors ${
+                              agentAccess.enabled ? 'bg-[var(--accent)]' : 'bg-[var(--border-strong)]'
+                            }`}
+                            onClick={() => void changeAgentAccess({ enabled: !agentAccess.enabled })}
+                            aria-pressed={agentAccess.enabled}
+                            disabled={agentBusy}
+                            title={agentAccess.enabled ? '关闭外部 Agent 接入' : '开启外部 Agent 接入'}
+                          >
+                            <span
+                              className={`absolute top-[2px] h-[17px] w-[17px] rounded-full bg-white transition-all ${
+                                agentAccess.enabled ? 'left-[19px]' : 'left-[2px]'
+                              }`}
+                            />
+                          </button>
+                        </div>
+
+                        <div className="flex items-start gap-2 border-t border-[var(--border)] pt-2">
+                          <div className="min-w-0">
+                            <div className="fs-2">允许写入</div>
+                            <div className="mt-0.5 fs-1 leading-4 text-[var(--faint)]">
+                              允许 Agent 设置星级、旗标、标签、文件夹、备注与智能文件夹。只写图库索引，不动磁盘原图，不进撤销栈；每次调用都会记入审计。
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            className={`relative ml-auto mt-0.5 h-[21px] w-[38px] shrink-0 rounded-full transition-colors ${
+                              agentAccess.allowWrite ? 'bg-[var(--accent)]' : 'bg-[var(--border-strong)]'
+                            } ${agentAccess.enabled ? '' : 'opacity-40'}`}
+                            onClick={() => void changeAgentAccess({ allowWrite: !agentAccess.allowWrite })}
+                            aria-pressed={agentAccess.allowWrite}
+                            disabled={agentBusy || !agentAccess.enabled}
+                            title={agentAccess.allowWrite ? '改为只读' : '允许写入（会改图库索引）'}
+                          >
+                            <span
+                              className={`absolute top-[2px] h-[17px] w-[17px] rounded-full bg-white transition-all ${
+                                agentAccess.allowWrite ? 'left-[19px]' : 'left-[2px]'
+                              }`}
+                            />
+                          </button>
+                        </div>
+
+                        {agentAccess.enabled && !agentAccess.allowWrite && (
+                          <div className="border-t border-[var(--border)] pt-2 fs-1 leading-4 text-[var(--faint)]">
+                            当前仅只读：搜索、查看与列清单可用；写工具会返回{' '}
+                            <span className="text-[var(--muted)]">forbidden: write disabled</span>。
+                          </div>
+                        )}
+
+                        {agentMsg && (
+                          <div
+                            className="fs-1 leading-4"
+                            style={{
+                              color: agentError ? 'var(--danger-text)' : 'var(--accent-text)'
+                            }}
+                          >
+                            {agentMsg}
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="fs-3 mb-2">MCP 配置</div>
+                  <div className="space-y-2 rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-2.5">
+                    <div className="fs-1 leading-4 text-[var(--faint)]">
+                      把这段 JSON 粘贴到支持 MCP 的客户端配置里。网关端口与 token
+                      每次启动都会重新生成，客户端配置不用改。
+                    </div>
+                    <pre className="max-h-[140px] overflow-auto whitespace-pre-wrap break-all rounded-xl border border-[var(--border)] bg-[var(--panel)] p-2 fs-1 leading-4 text-[var(--muted)] select-text">
+                      {agentSnippet || '正在生成配置…'}
+                    </pre>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        className="btn btn-sm px-2"
+                        disabled={!agentSnippet}
+                        onClick={() => void copyAgentSnippet()}
+                      >
+                        {agentCopied ? <Check size={14} /> : <Copy size={14} />}
+                        {agentCopied ? '已复制' : '复制配置'}
+                      </button>
+                      <span className="fs-1 text-[var(--faint)]">
+                        只在本机回环通信（127.0.0.1），不经过网络
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="fs-3 mb-2">最近调用</div>
+                  <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--panel-2)]">
+                    {agentAudit === null ? (
+                      <div className="px-3 py-2.5 fs-2 text-[var(--faint)]">正在读取…</div>
+                    ) : agentAudit.length === 0 ? (
+                      <div className="px-3 py-2.5 fs-2 leading-5 text-[var(--faint)]">
+                        还没有外部 Agent 调用记录。开启接入并用 MCP 客户端连接后，这里会显示最近 20
+                        条（时间、工具、成功或失败、耗时）。
+                      </div>
+                    ) : (
+                      <ul className="divide-y divide-[var(--border)]">
+                        {agentAudit.map((entry, index) => (
+                          <li
+                            key={`${entry.ts}-${index}`}
+                            className="flex items-center gap-2 px-3 py-2"
+                            title={entry.error ? `${entry.args} · ${entry.error}` : entry.args}
+                          >
+                            <span className="w-[104px] shrink-0 tabular-nums fs-1 text-[var(--faint)]">
+                              {formatAuditTime(entry.ts)}
+                            </span>
+                            <span className="min-w-0 flex-1 truncate fs-2 text-[var(--text)]">
+                              {entry.tool}
+                            </span>
+                            <span
+                              className={`shrink-0 fs-1 ${
+                                entry.ok ? 'text-[var(--accent-text)]' : 'text-[var(--danger-text)]'
+                              }`}
+                            >
+                              {entry.ok ? '成功' : '失败'}
+                            </span>
+                            <span className="w-[64px] shrink-0 text-right tabular-nums fs-1 text-[var(--faint)]">
+                              {entry.durationMs} ms
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
                     )}
                   </div>
                 </div>

@@ -18,6 +18,16 @@ import { isInside } from './pathGuard'
 import { EMBEDDING_MODELS, modelDirFor, resolveModelDir } from './clip/models'
 import type { EmbeddingModelId } from '../shared/types'
 import { SKINS } from '../shared/skins'
+import { stopAgentGateway } from './agent/gateway'
+
+// T1 结论：Windows 上 Electron 主进程 stdin 会立刻 EOF，--mcp 直接分流不可用；
+// MCP 入口统一由 ELECTRON_RUN_AS_NODE=1 运行 mcp-bridge.cjs（见 设置 → 外部 Agent 接入）。
+if (process.argv.includes('--mcp')) {
+  process.stderr.write(
+    '存照 MCP 入口请通过 ELECTRON_RUN_AS_NODE=1 运行 mcp-bridge.cjs（配置片段见 设置 → 外部 Agent 接入）\n'
+  )
+  process.exit(1)
+}
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -313,6 +323,8 @@ app.whenReady().then(() => {
 
 app.on('before-quit', () => {
   void log.info('app', '准备退出，收尾数据库')
+  // 关闭外部 Agent 网关并删 discovery 文件，端口释放、旧 token 不残留
+  void stopAgentGateway()
   // closeLibrary 内部会 checkpoint，异常退出后下次打开也会再收一次
   closeLibrary()
 })
@@ -320,6 +332,7 @@ app.on('before-quit', () => {
 app.on('window-all-closed', () => {
   void log.info('app', '窗口全部关闭', { platform: platformName })
   stopLibraryWatcher()
+  void stopAgentGateway()
   closeLibrary()
   // macOS 的习惯是关掉窗口不退出应用，点 Dock 图标再打开
   if (!isMac) app.quit()

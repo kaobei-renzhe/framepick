@@ -507,9 +507,8 @@ export default function App() {
         if (info.relinked) parts.push(`接回 ${info.relinked}`)
         if (info.restored) parts.push(`找回 ${info.restored}`)
         if (info.missing) parts.push(`丢失 ${info.missing}`)
-        setToast({
-          text: `检测到文件变化${parts.length ? ` · ${parts.join(' · ')}` : ''}`
-        })
+        // 外部 Agent 写库也会发 library:changed（计数全 0），只刷新不弹「文件变化」
+        if (parts.length) setToast({ text: `检测到文件变化 · ${parts.join(' · ')}` })
         setTick((v) => v + 1)
       }),
     []
@@ -2487,6 +2486,7 @@ export default function App() {
           onThumbQuality={changeThumbQuality}
           folders={folders}
           library={library}
+          onNotify={notify}
           onClose={() => {
             setSettingsOpen(false)
             // XMP 导入可能改了星级/标签，关掉设置后刷新一次

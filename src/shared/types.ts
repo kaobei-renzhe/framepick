@@ -98,6 +98,12 @@ export interface FilterState {
   folderId?: number | null
   /** 按源目录筛选（含子目录） */
   dir?: string | null
+  /** 拍摄时间范围（毫秒时间戳，对应 items.mtime；外部 Agent 与智能文件夹使用） */
+  dateFrom?: number
+  dateTo?: number
+  /** 相机 / 镜头型号（精确匹配 EXIF 的 camera / lens） */
+  camera?: string
+  lens?: string
   minRating?: number
   /** 按照片画面的主色筛选 */
   colorFamily?: ColorFamily | null
@@ -814,6 +820,11 @@ export interface Api {
   /** 用过即常驻的摄影功能 */
   getGrownFeatures: () => Promise<GrownFeature[]>
   saveGrownFeatures: (features: GrownFeature[]) => Promise<GrownFeature[]>
+  /** 外部 Agent 接入（MCP 网关）：设置读写、审计与配置片段 */
+  agentAccessGet: () => Promise<AgentAccessSettings>
+  agentAccessSet: (settings: AgentAccessSettings) => Promise<AgentAccessSettings>
+  agentAuditRecent: () => Promise<AgentAuditEntry[]>
+  agentMcpSnippet: () => Promise<string>
   /** 关于页：版本与数据目录 */
   appInfo: () => Promise<AppInfo>
   /** 导出脱敏诊断包（日志 + 环境信息）；取消保存时返回 null */
@@ -1162,6 +1173,30 @@ export interface LibraryChange {
   relinked?: number
   /** 找回（之前标过丢失、现在又回到原路径） */
   restored?: number
+}
+
+/** 外部 Agent 接入（MCP 网关）设置：两个开关默认关闭 */
+export interface AgentAccessSettings {
+  enabled: boolean
+  allowWrite: boolean
+}
+
+/** 一次外部工具调用的审计记录（与 agent-audit.jsonl 一行一致） */
+export interface AgentAuditEntry {
+  ts: number
+  tool: string
+  /** 参数摘要，最长 200 字符 */
+  args: string
+  ok: boolean
+  durationMs: number
+  error?: string
+}
+
+/** 暴露给 MCP 的工具元信息 */
+export interface AgentToolInfo {
+  name: string
+  description: string
+  level: 'read' | 'write'
 }
 
 export type ThemeMode = 'system' | 'dark' | 'light'

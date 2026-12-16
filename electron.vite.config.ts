@@ -2,6 +2,7 @@ import { resolve } from 'node:path'
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import pkg from './package.json'
 
 const shared = { '@shared': resolve('src/shared') }
 
@@ -38,7 +39,17 @@ function cspPlugin() {
 export default defineConfig({
   main: {
     resolve: { alias: shared },
-    plugins: [externalizeDepsPlugin()]
+    plugins: [externalizeDepsPlugin()],
+    // mcp-bridge 作为独立产物，由 MCP 客户端在 ELECTRON_RUN_AS_NODE=1 下直接运行
+    define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+    build: {
+      rollupOptions: {
+        input: {
+          index: resolve('src/main/index.ts'),
+          'mcp-bridge': resolve('src/main/mcp/bridge.ts')
+        }
+      }
+    }
   },
   preload: {
     resolve: { alias: shared },

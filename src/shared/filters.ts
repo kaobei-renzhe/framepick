@@ -9,6 +9,10 @@ export function hasActiveFilter(filter: FilterState): boolean {
     Boolean(filter.query) ||
     Boolean(filter.folderId) ||
     Boolean(filter.dir) ||
+    filter.dateFrom !== undefined ||
+    filter.dateTo !== undefined ||
+    Boolean(filter.camera) ||
+    Boolean(filter.lens) ||
     Boolean(filter.errors) ||
     Boolean(filter.missing) ||
     Boolean(filter.trashed) ||
@@ -32,6 +36,9 @@ export function activeFilterCount(filter: FilterState): number {
     filter.query,
     filter.folderId,
     filter.dir,
+    filter.dateFrom !== undefined || filter.dateTo !== undefined,
+    filter.camera,
+    filter.lens,
     filter.errors,
     filter.colorFamily,
     filter.orientation,
@@ -62,6 +69,10 @@ export function filterSignature(filter: FilterState): string {
     query: filter.query ?? '',
     folderId: filter.folderId ?? '',
     dir: filter.dir ?? '',
+    dateFrom: filter.dateFrom ?? '',
+    dateTo: filter.dateTo ?? '',
+    camera: filter.camera ?? '',
+    lens: filter.lens ?? '',
     errors: Boolean(filter.errors),
     tagIds: [...(filter.tagIds ?? [])].sort((a, b) => a - b),
     colorFamily: filter.colorFamily ?? '',

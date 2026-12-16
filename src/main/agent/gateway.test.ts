@@ -1,0 +1,347 @@
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { request as httpRequest } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+const state = vi.hoisted(() => ({
+  userData: '',
+  sent: [] as Array<{ channel: string; payload: unknown }>
+}))
+vi.mock('electron', () => ({
+  app: { getPath: () => state.userData },
+  BrowserWindow: {
+    getAllWindows: () => [
+      {
+        isDestroyed: () => false,
+        webContents: {
+          send: (channel: string, payload: unknown) => state.sent.push({ channel, payload })
+        }
+      }
+    ]
+  }
+}))
+vi.mock('../logger', () => ({
+  log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
+}))
+
+const { closeLibrary, getDb, openLibrary } = await import('../db')
+const { getAgentAccess, saveAgentAccess } = await import('../settings')
+const { startAgentGateway, stopAgentGateway, refreshAgentGateway } = await import('./gateway')
+const { forwardToGateway } = await import('../mcp/stdio')
+
+const M1_TOOLS = [
+  'search_photos',
+  'get_photo',
+  'list_tags',
+  'list_folders',
+  'list_smart_folders',
+  'stats_overview',
+  'find_duplicates',
+  'tag_photos',
+  'set_rating',
+  'set_flag',
+  'add_to_folder',
+  'set_note',
+  'save_smart_folder'
+]
+
+let root = ''
+let info: { port: number; token: string }
+
+function discoveryFile(): string {
+  return join(state.userData, 'agent-gateway.json')
+}
+
+function auditFile(): string {
+  return join(state.userData, 'agent-audit.jsonl')
+}
+
+function readAudit(): Array<Record<string, unknown>> {
+  if (!existsSync(auditFile())) return []
+  return readFileSync(auditFile(), 'utf8')
+    .trim()
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as Record<string, unknown>)
+}
+
+function rawRequest(options: {
+  port: number
+  method?: string
+  path?: string
+  headers?: Record<string, string>
+  body?: string
+}): Promise<{ status: number; body: Record<string, unknown> | null }> {
+  return new Promise((resolve, reject) => {
+    const req = httpRequest(
+      {
+        host: '127.0.0.1',
+        port: options.port,
+        method: options.method ?? 'GET',
+        path: options.path ?? '/health',
+        headers: options.headers
+      },
+      (res) => {
+        let data = ''
+        res.setEncoding('utf8')
+        res.on('data', (chunk: string) => {
+          data += chunk
+        })
+        res.on('end', () => {
+          let parsed: Record<string, unknown> | null = null
+          try {
+            parsed = data ? (JSON.parse(data) as Record<string, unknown>) : null
+          } catch {
+            parsed = null
+          }
+          resolve({ status: res.statusCode ?? 0, body: parsed })
+        })
+      }
+    )
+    req.on('error', reject)
+    if (options.body) req.write(options.body)
+    req.end()
+  })
+}
+
+async function rpc(
+  method: string,
+  params: unknown,
+  token = info.token
+): Promise<{ status: number; body: Record<string, unknown> }> {
+  const response = await fetch(`http://127.0.0.1:${info.port}/rpc`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`
+    },
+    body: JSON.stringify({ method, params })
+  })
+  return { status: response.status, body: (await response.json()) as Record<string, unknown> }
+}
+
+beforeEach(async () => {
+  root = mkdtempSync(join(tmpdir(), 'lunaris-agent-gateway-'))
+  state.userData = join(root, 'userData')
+  state.sent.length = 0
+  mkdirSync(state.userData, { recursive: true })
+  openLibrary(join(root, 'Library'))
+  const db = getDb()
+  db.prepare(
+    `INSERT INTO items(path, name, ext, size, added_at, mtime, rating, flag, note)
+     VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run('C:\\lib\\a.jpg', 'a.jpg', '.jpg', 100, 1, 1, 0, 0, '')
+  saveAgentAccess({ enabled: true, allowWrite: false })
+  info = await startAgentGateway()
+})
+
+afterEach(async () => {
+  await stopAgentGateway()
+  closeLibrary()
+  rmSync(root, { recursive: true, force: true })
+})
+
+describe('本机网关鉴权', () => {
+  it('启动写 discovery 文件，停止后删除并释放端口', async () => {
+    const raw = JSON.parse(readFileSync(discoveryFile(), 'utf8')) as {
+      port: number
+      token: string
+    }
+    expect(raw.port).toBe(info.port)
+    expect(raw.token).toBe(info.token)
+    expect(info.token).toMatch(/^[0-9a-f]{64}$/)
+
+    await stopAgentGateway()
+    expect(existsSync(discoveryFile())).toBe(false)
+    await expect(
+      fetch(`http://127.0.0.1:${info.port}/health`, {
+        headers: { Authorization: `Bearer ${info.token}` }
+      })
+    ).rejects.toThrow()
+  })
+
+  it('缺/错 token 返回 401，合法 token /health 返回 200 {}', async () => {
+    const missing = await fetch(`http://127.0.0.1:${info.port}/health`)
+    expect(missing.status).toBe(401)
+
+    const wrong = await fetch(`http://127.0.0.1:${info.port}/health`, {
+      headers: { Authorization: 'Bearer wrong-token' }
+    })
+    expect(wrong.status).toBe(401)
+
+    const ok = await fetch(`http://127.0.0.1:${info.port}/health`, {
+      headers: { Authorization: `Bearer ${info.token}` }
+    })
+    expect(ok.status).toBe(200)
+    expect(await ok.json()).toEqual({})
+  })
+
+  it('Host 不是本机地址返回 403，且先于鉴权', async () => {
+    const evil = await rawRequest({
+      port: info.port,
+      headers: { Host: 'evil.example:1234', Authorization: `Bearer ${info.token}` }
+    })
+    expect(evil.status).toBe(403)
+
+    const noAuth = await rawRequest({
+      port: info.port,
+      headers: { Host: 'evil.example:1234' }
+    })
+    expect(noAuth.status).toBe(403)
+
+    const localhost = await rawRequest({
+      port: info.port,
+      headers: { Host: `localhost:${info.port}`, Authorization: `Bearer ${info.token}` }
+    })
+    expect(localhost.status).toBe(200)
+  })
+
+  it('请求体超过 64KB 返回 413', async () => {
+    const body = JSON.stringify({ method: 'tools/list', params: { pad: 'x'.repeat(70 * 1024) } })
+    const response = await fetch(`http://127.0.0.1:${info.port}/rpc`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${info.token}`
+      },
+      body
+    })
+    expect(response.status).toBe(413)
+  })
+})
+
+describe('网关 /rpc', () => {
+  it('tools/list 返回 13 个 M1 工具与合法 schema', async () => {
+    const { status, body } = await rpc('tools/list', undefined)
+    expect(status).toBe(200)
+    const tools = (body.result as { tools: Array<{ name: string; description: string; inputSchema: { type: string } }> }).tools
+    expect(tools).toHaveLength(13)
+    expect(tools.map((tool) => tool.name).sort()).toEqual([...M1_TOOLS].sort())
+    for (const tool of tools) {
+      expect(tool.description.length).toBeGreaterThan(4)
+      expect(tool.inputSchema.type).toBe('object')
+    }
+  })
+
+  it('tools/call 转发只读工具成功，并写审计（不含 token）', async () => {
+    const { status, body } = await rpc('tools/call', {
+      name: 'search_photos',
+      arguments: { query: 'a' }
+    })
+    expect(status).toBe(200)
+    const result = body.result as { total: number; items: Array<{ id: number }> }
+    expect(result.total).toBe(1)
+    expect(result.items[0].id).toBe(1)
+
+    const entries = readAudit()
+    expect(entries).toHaveLength(1)
+    expect(entries[0]).toMatchObject({ tool: 'search_photos', ok: true })
+    expect(typeof entries[0].durationMs).toBe('number')
+    expect(String(entries[0].args).length).toBeLessThanOrEqual(200)
+    expect(readFileSync(auditFile(), 'utf8')).not.toContain(info.token)
+  })
+
+  it('unknown 工具 / 参数错 / 写权限关都返回明确错误且不改库', async () => {
+    const unknown = await rpc('tools/call', { name: 'purge_all_trashed', arguments: {} })
+    expect(unknown.status).toBe(404)
+    expect((unknown.body.error as { code: string }).code).toBe('unknown_tool')
+    expect((unknown.body.error as { message: string }).message).toContain('purge_all_trashed')
+
+    const invalid = await rpc('tools/call', {
+      name: 'search_photos',
+      arguments: { limit: 500 }
+    })
+    expect(invalid.status).toBe(400)
+    expect((invalid.body.error as { code: string }).code).toBe('invalid_params')
+
+    const forbidden = await rpc('tools/call', {
+      name: 'set_rating',
+      arguments: { ids: [1], rating: 5 }
+    })
+    expect(forbidden.status).toBe(403)
+    expect((forbidden.body.error as { code: string }).code).toBe('forbidden')
+    expect((forbidden.body.error as { message: string }).message).toBe('forbidden: write disabled')
+
+    const row = getDb().prepare('SELECT rating FROM items WHERE id = 1').get() as { rating: number }
+    expect(row.rating).toBe(0)
+    const entries = readAudit()
+    expect(entries.map((entry) => entry.ok)).toEqual([false, false, false])
+  })
+
+  it('允许写入后写工具成功落库并通知渲染层刷新', async () => {
+    saveAgentAccess({ enabled: true, allowWrite: true })
+    const { status, body } = await rpc('tools/call', {
+      name: 'set_rating',
+      arguments: { ids: [1], rating: 5 }
+    })
+    expect(status).toBe(200)
+    expect(body.result).toEqual({ updated: 1, rating: 5 })
+    const row = getDb().prepare('SELECT rating FROM items WHERE id = 1').get() as { rating: number }
+    expect(row.rating).toBe(5)
+    expect(state.sent).toContainEqual({
+      channel: 'library:changed',
+      payload: { added: 0, missing: 0 }
+    })
+
+    const failure = await rpc('tools/call', {
+      name: 'set_note',
+      arguments: { id: 404, note: 'x' }
+    })
+    expect(failure.status).toBe(400)
+    expect((failure.body.error as { code: string }).code).toBe('not_found')
+
+    const entries = readAudit()
+    expect(entries).toHaveLength(2)
+    expect(entries[1]).toMatchObject({ tool: 'set_note', ok: false })
+    expect(String(entries[1].error)).toContain('404')
+  })
+
+  it('总开关关时网关即使还在跑也返回 agent access disabled', async () => {
+    saveAgentAccess({ enabled: false, allowWrite: true })
+    const { status, body } = await rpc('tools/call', {
+      name: 'list_tags',
+      arguments: {}
+    })
+    expect(status).toBe(403)
+    expect((body.error as { code: string }).code).toBe('disabled')
+    expect((body.error as { message: string }).message).toBe('agent access disabled')
+  })
+
+  it('MCP 桥的 forwardToGateway 经真实 HTTP 转发 tools/call', async () => {
+    const result = (await forwardToGateway(
+      { port: info.port, token: info.token },
+      'stats_overview',
+      {}
+    )) as { total: number }
+    expect(result.total).toBe(1)
+
+    await expect(
+      forwardToGateway({ port: info.port, token: 'wrong-token' }, 'list_tags', {})
+    ).rejects.toThrow(/认证失败/)
+  })
+})
+
+describe('网关生命周期 refreshAgentGateway', () => {
+  it('开关开+有图库 → 重启并换新 token；开关关或无图库 → 停止并删文件', async () => {
+    const firstToken = info.token
+    saveAgentAccess({ enabled: true, allowWrite: false })
+    await refreshAgentGateway()
+    expect(existsSync(discoveryFile())).toBe(true)
+    const second = JSON.parse(readFileSync(discoveryFile(), 'utf8')) as { token: string }
+    expect(second.token).not.toBe(firstToken)
+    expect(getAgentAccess().enabled).toBe(true)
+
+    saveAgentAccess({ enabled: false, allowWrite: false })
+    await refreshAgentGateway()
+    expect(existsSync(discoveryFile())).toBe(false)
+
+    saveAgentAccess({ enabled: true, allowWrite: false })
+    await refreshAgentGateway()
+    expect(existsSync(discoveryFile())).toBe(true)
+
+    closeLibrary()
+    await refreshAgentGateway()
+    expect(existsSync(discoveryFile())).toBe(false)
+  })
+})

@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { app } from 'electron'
 import type {
+  AgentAccessSettings,
   AppUseCase,
   AutoBackupSettings,
   AutoTagSettings,
@@ -86,6 +87,8 @@ export interface AppConfig {
   }
   /** XMP 侧车：默认关闭，只写人的判断 */
   xmp?: Partial<XmpSettings>
+  /** 外部 Agent 接入（MCP 网关）：两个开关默认关闭 */
+  agentAccess?: Partial<AgentAccessSettings>
 }
 
 const DEFAULTS: AutoBackupSettings = {
@@ -433,5 +436,23 @@ export function saveXmpSettings(patch: Partial<XmpSettings>): XmpSettings {
     ignoreExternal: next.ignoreExternal === true
   }
   updateConfig({ xmp: settings })
+  return settings
+}
+
+/** 外部 Agent 接入：缺省两个开关都是关，只有明确存过 true 才算开 */
+export function getAgentAccess(): AgentAccessSettings {
+  const stored = readConfig().agentAccess ?? {}
+  return {
+    enabled: stored.enabled === true,
+    allowWrite: stored.allowWrite === true
+  }
+}
+
+export function saveAgentAccess(next: AgentAccessSettings): AgentAccessSettings {
+  const settings: AgentAccessSettings = {
+    enabled: next?.enabled === true,
+    allowWrite: next?.allowWrite === true
+  }
+  updateConfig({ agentAccess: settings })
   return settings
 }
