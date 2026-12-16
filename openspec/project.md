@@ -10,12 +10,12 @@
 | 项 | 事实 |
 | --- | --- |
 | 产品名 | 拾帧（framepick）——本地优先的图片素材库：照片、相机与文字都归在这里 |
-| 版本 | 0.9.0（`package.json`） |
+| 版本 | 0.10.0（`package.json`） |
 | 壳 | Electron 45 + electron-vite 6 + electron-builder 26 |
 | 界面 | React 19 + TypeScript 7 + Tailwind CSS 4 |
 | 数据 | SQLite（`better-sqlite3` 13），结构化版本 `CURRENT_SCHEMA = 9`（`src/main/db.ts`） |
 | 检索 | FTS5 trigram 虚表 + 触发器；语义向量用本地 ONNX（CLIP） |
-| 测试 | Vitest；基线 **53 文件 / 314 测试全绿**（2026-12-16 核实） |
+| 测试 | Vitest；基线 **55 文件 / 325 测试全绿**（2026-12-16 核实） |
 | Node | `>=22`（见 `.nvmrc`） |
 
 **品牌标识**
