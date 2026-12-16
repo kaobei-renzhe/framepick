@@ -1,6 +1,6 @@
 # Change 提案 · rebrand-shizhen（品牌更名：存照 / photocoffer → 拾帧 / framepick）
 
-> 状态：**草案**（2026-12-16）。规模：**大改动**（触及 `brand-identity` 的 Ask first 项：品牌标识）→ 走完整四件套；本稿先交 proposal，`tasks.md` 与 `specs/brand-identity` delta 在确认后补齐。
+> 状态：**草案**（2026-12-16）。规模：**大改动**（触及 `brand-identity` 的 Ask first 项：品牌标识）→ 四件套齐备（proposal / tasks / specs delta；archive 待验收后写）。
 
 ---
 
@@ -111,4 +111,4 @@
 
 ## ⑧ 配套
 
-确认本提案后补齐 `tasks.md`（按 ⑤ 拆到文件级，含 AC4 真机升级步骤）与 `specs/brand-identity/spec.md` delta，再交 Trae 施工。
+配套已齐：`tasks.md`（T1–T29，含 AC4 真机升级步骤与 MCP 冒烟）与 `specs/brand-identity/spec.md` delta。确认后交 Trae 施工。
