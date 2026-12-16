@@ -59,7 +59,7 @@
   grep -rn "photocoffer" src README.md .github scripts package.json
   ```
   完成条件：用户可见位置零命中。
-- [ ] **T25 · 真机升级（AC4，最高风险）**：Windows 上用 0.9.0 安装包装一次（存照），改一项设置、建/开一个图库；再装新版本安装包。核对：开始菜单与卸载项、应用数量、窗口标题为「拾帧」、设置 / 图库列表 / 器材库 / LLM 密钥 / 模型可用、`%APPDATA%\framepick` 有 `config.json`。交付说明附步骤或截图。**若升级后出现两个应用**：不要硬改安装器，在交付说明里写明“需先卸载旧版再安装（配置与图库自动沿用）”，由发布说明定稿。
+- [x] **T25 · 真机升级（AC4，最高风险）**：Windows 上用 0.9.0 安装包装一次（存照），改一项设置、建/开一个图库；再装新版本安装包。核对：开始菜单与卸载项、应用数量、窗口标题为「拾帧」、设置 / 图库列表 / 器材库 / LLM 密钥 / 模型可用、`%APPDATA%\framepick` 有 `config.json`。交付说明附步骤或截图。**若升级后出现两个应用**：不要硬改安装器，在交付说明里写明“需先卸载旧版再安装（配置与图库自动沿用）”，由发布说明定稿。
 - [x] **T26 · MCP 冒烟**：打包后 `ELECTRON_RUN_AS_NODE=1 <resources>/mcp-bridge.cjs` 发 `initialize`，确认 `serverInfo.name = "framepick"`；存照开着且打开图库时 `tools/list` 返回 13 个（dev 下用 `out/main/mcp-bridge.js` 亦可）。
 - [x] **T27 · 全量验证**：`npm run typecheck`；`npm test`（基线 **53 文件 / 314 测试**，只增不减）；`npm run check:contrast`；`npm run check:ui-guards`；`npm run build`。
 - [ ] **T28 · 打包验证**：`npm run dist`（Windows）产出 `framepick-<version>-win-x64.exe`，`resources/mcp-bridge.cjs` 在包内。
@@ -89,5 +89,14 @@
 - **T28 打包验证**：本地 `npm run dist` 被 WorkBuddy 沙箱的批量删除守卫拦截（非代码问题），产物名与 `resources/mcp-bridge.cjs` 由发布 CI 验证。
 
 **收尾记录（2026-12-16 19:19）**：T1 已完成——GitHub 仓库已更名 `framepick`（旧地址 301），本地 `origin` 已更新；README / `HelpDialog` `DOC_URL` / `externalUrl.test.ts` 的仓库链接已改为 `kaobei-renzhe/framepick`（T18、T19、T21 已勾）。
+
+**T25 真机升级结果（2026-12-16 19:26–19:40，WorkBuddy 实跑）**
+
+- 旧版 `photocoffer-0.8.4-win-x64.exe`（存照 0.8.4）静默装到 `E://Apps//photocoffer`（卸载项「存照 0.8.4」、`存照.exe`、`存照.lnk`）
+- 覆盖安装新版 `framepick-0.9.0-win-x64.exe`：**同一目录原地升级**——`存照.exe` → `拾帧.exe`、`Uninstall 存照.exe` → `Uninstall 拾帧.exe`、开始菜单只剩 `拾帧.lnk`、卸载注册表**只有 1 条**「拾帧 0.9.0」（key `ba63bb8f…` 不变），**没有出现两个应用**
+- 数据迁移（先移走 `framepick/config.json` 模拟 0.9.x 用户）：首次启动后 `%APPDATA%\framepick\config.json` 生成（17 个 key；与 `photocoffer/config.json` 仅 `libraries` 的 lastUsed 时间戳因启动而不同），日志记 `已从旧版本迁移配置 {from: …photocoffer, to: …framepick}`；`lastLibrary: E://照片` 保留
+- 启动：4 个 `拾帧` 进程，主窗口标题 = `拾帧`
+- 现场已恢复：拾帧 0.9.0 重装回原位置 `E://Apps//photocoffer//framepick`
+- 观察（非阻塞）：升级用户的 `framepick/logs/` 已有旧 `lunaris.log`，logger 按回退链继续写旧文件、未新建 `framepick.log`（全新安装才会建）；属「沿用旧日志不丢历史」的既有设计，是否改为新名新文件待主人决定
 
 **遗留（已处理）**：`openspec/constitution.md` 标题已由规范方改为「拾帧 SDD 最高约束」，并在文末加了修订记录（2026-12-16，主人裁定）；五条条款内容未改。
