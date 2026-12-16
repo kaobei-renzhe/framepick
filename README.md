@@ -236,6 +236,17 @@ macOS 上把 `Ctrl` 换成 `Cmd`；删除也可以直接按 `Backspace`。
 - **单张也一样**：不在范围内的照片，详情面板里不会出现 AI 评分、AI 后期建议和读片入口；把星级提上来，或去设置里放宽范围，按钮就会出现。已有的评分和笔记不受影响，随时能看。
 - **本机模型不计额度**：Ollama / 本机 OpenAI 兼容端点不需要 API Key，照片不出本机；外部服务按张数提醒与暂停。详见 [模型能力边界与可替换关系](docs/architecture/模型能力边界与可替换关系.md)。
 
+### 外部 Agent 接入（MCP，默认关闭）
+
+让**你自己的 agent**（WorkBuddy / Claude Code / Cursor / Trae 等支持 MCP 的客户端）直接操作拾帧：搜图、看详情、打标签、设星级、改旗标、加文件夹、写备注、建智能文件夹。
+
+- **开启**：设置 → 外部 Agent → 启用外部 Agent 接入（默认只读）；想让 agent 能写图库，再打开「允许写入」。
+- **接入**：复制设置页里的 MCP 配置片段，贴进客户端的 MCP 配置即可（客户端需支持以 `ELECTRON_RUN_AS_NODE=1` 运行 `mcp-bridge.cjs`，片段里已写好）。
+- **安全边界**：网关只监听 `127.0.0.1` 的随机端口 + 每次启动的随机 token；写操作只改图库索引（标签 / 星级 / 旗标 / 文件夹 / 备注 / 智能文件夹），**永远不碰磁盘原图**；导入、同步、删除、导出、LLM 调用一律不开放。
+- **可追溯**：每次工具调用都记审计日志（JSONL），设置页「最近调用」可看最近 20 条；外部写入不进 Ctrl+Z 撤销栈。
+- **13 个工具**：只读 7 个 —— `search_photos` / `get_photo` / `list_tags` / `list_folders` / `list_smart_folders` / `stats_overview` / `find_duplicates`；写 6 个 —— `tag_photos` / `set_rating` / `set_flag` / `add_to_folder` / `set_note` / `save_smart_folder`。
+- 旧版 MCP 配置（键名 `cunzhao`）需重新复制一次片段（0.10.0 起键名为 `framepick`）。
+
 ## 常见问题
 
 **装的时候被 SmartScreen 拦住了？**
