@@ -62,7 +62,7 @@
 - [x] **T25 · 真机升级（AC4，最高风险）**：Windows 上用 0.9.0 安装包装一次（存照），改一项设置、建/开一个图库；再装新版本安装包。核对：开始菜单与卸载项、应用数量、窗口标题为「拾帧」、设置 / 图库列表 / 器材库 / LLM 密钥 / 模型可用、`%APPDATA%\framepick` 有 `config.json`。交付说明附步骤或截图。**若升级后出现两个应用**：不要硬改安装器，在交付说明里写明“需先卸载旧版再安装（配置与图库自动沿用）”，由发布说明定稿。
 - [x] **T26 · MCP 冒烟**：打包后 `ELECTRON_RUN_AS_NODE=1 <resources>/mcp-bridge.cjs` 发 `initialize`，确认 `serverInfo.name = "framepick"`；存照开着且打开图库时 `tools/list` 返回 13 个（dev 下用 `out/main/mcp-bridge.js` 亦可）。
 - [x] **T27 · 全量验证**：`npm run typecheck`；`npm test`（基线 **53 文件 / 314 测试**，只增不减）；`npm run check:contrast`；`npm run check:ui-guards`；`npm run build`。
-- [ ] **T28 · 打包验证**：`npm run dist`（Windows）产出 `framepick-<version>-win-x64.exe`，`resources/mcp-bridge.cjs` 在包内。
+- [x] **T28 · 打包验证**：`npm run dist`（Windows）产出 `framepick-<version>-win-x64.exe`，`resources/mcp-bridge.cjs` 在包内。
 - [x] **T29 · 提交**：`feat(brand): 更名为 拾帧 / framepick`，交付说明按 proposal ⑤ 的 14 条逐条对照。
 
 ---

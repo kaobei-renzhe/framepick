@@ -32,10 +32,10 @@
 
 ## ③ 判定 / 验收
 
-- [ ] `package.json` 的 `build.appId` 仍为 `com.silvermoon.cunzhao`，`productName` 为"拾帧"，`name` 与 `artifactName` 前缀为 `framepick`。
-- [ ] 全量搜索用户可见文案，无历史品牌名残留（更名说明、迁移链与兼容标识除外）；技术标识（appId、localStorage 键、备份 `app` 标记、`SETTINGS_APP_TAG`、迁移目录）保持原样，`LEGACY_APP_DIRS` 追加 `'photocoffer'`。
-- [ ] Logo 文件与三原色拍立得造型未被 UI 配色改动波及。
-- [ ] 任何标识改动均有 WorkBuddy 的事先确认记录。
+- [x] `package.json` 的 `build.appId` 仍为 `com.silvermoon.cunzhao`，`productName` 为"拾帧"，`name` 与 `artifactName` 前缀为 `framepick`。
+- [x] 全量搜索用户可见文案，无历史品牌名残留（更名说明、迁移链与兼容标识除外）；技术标识（appId、localStorage 键、备份 `app` 标记、`SETTINGS_APP_TAG`、迁移目录）保持原样，`LEGACY_APP_DIRS` 追加 `'photocoffer'`。
+- [x] Logo 文件与三原色拍立得造型未被 UI 配色改动波及。
+- [x] 任何标识改动均有 WorkBuddy 的事先确认记录。
 
 ---
 
