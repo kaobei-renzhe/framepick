@@ -235,7 +235,7 @@ export default function Welcome({ onReady, onBack, backLabel, notice }: WelcomeP
         <div className="w-[440px] text-center">
           {backButton}
           <div className="mx-auto mb-6 w-[64px] h-[64px]">
-            <Logo size={64} />
+            <Logo size={64} decorative />
           </div>
           <h1 className="fs-6 font-bold m-0">拾帧</h1>
           <p className="fs-3 text-[var(--muted)] mt-2 mb-8">
@@ -284,7 +284,7 @@ export default function Welcome({ onReady, onBack, backLabel, notice }: WelcomeP
         {backButton}
         <div className="mb-7 flex items-center gap-3">
           <div className="h-[44px] w-[44px]">
-            <Logo size={44} />
+            <Logo size={44} decorative />
           </div>
           <div>
             <div className="fs-5 font-bold text-[var(--text)]">拾帧</div>

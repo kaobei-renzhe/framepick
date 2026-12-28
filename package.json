@@ -46,7 +46,7 @@
       "target": [
         "nsis"
       ],
-      "icon": "build/icon-win.png",
+      "icon": "build/icon.ico",
       "files": [
         "out/**/*",
         "package.json",
@@ -77,7 +77,7 @@
         }
       ],
       "category": "public.app-category.photography",
-      "icon": "build/icon-mac.png",
+      "icon": "build/icon.icns",
       "identity": "-",
       "files": [
         "out/**/*",
@@ -103,6 +103,8 @@
     "typecheck": "tsc --noEmit",
     "check:contrast": "node scripts/check-contrast.mjs",
     "check:ui-guards": "node scripts/check-ui-guards.mjs",
+    "check:icon": "node scripts/check-icon.mjs",
+    "gen:icons": "node scripts/gen-final-icons.mjs",
     "verify:dist": "node scripts/verify-dist.mjs",
     "test": "vitest run",
     "bench": "node scripts/bench.mjs",

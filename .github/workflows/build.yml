@@ -37,6 +37,9 @@ jobs:
       - name: UI guards
         run: npm run check:ui-guards
 
+      - name: Icon check
+        run: npm run check:icon
+
       - name: Build installer
         shell: bash
         run: |

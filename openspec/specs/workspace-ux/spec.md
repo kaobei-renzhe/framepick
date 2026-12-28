@@ -20,6 +20,7 @@
 - 工作台为**三层结构**；删去"全部"开关（不要再引入"全部"这一类总览开关）。
 - 主窗口快捷键与查看器快捷键分层处理（见 `viewer-shortcuts` 域）。
 - 选中逻辑集中在 hooks/components，网格与瀑布流共用同一份状态，只呈现方式不同。
+- 装饰性品牌标：`Logo.tsx` 支持 `decorative?: boolean`（默认 `false`），为 true 时不输出 `role` / `aria-label`；`Welcome.tsx` 两处紧邻可见「拾帧」标题的 `<Logo>` 传入 `decorative`，读屏只播报一次。
 
 ---
 
@@ -30,6 +31,7 @@
 3. 工作台保持三层；不新增"全部"开关或等价的总览入口。
 4. 样式改动不得同时改布局、字号、间距（纯灰阶施工说明的前提）。
 5. 视觉改动必须给网格与瀑布流两种视图、深色与浅色两套截图。
+6. 禁止用 `aria-hidden` / `inert` 隐藏控件或装饰元素（含 `Logo`）；需要让装饰性 SVG 不进入无障碍树时，通过省略 `role` / `aria-label` 实现。
 
 ---
 
@@ -39,3 +41,4 @@
 - [ ] 瀑布流视图：选中只出现 26px 勾徽标；DOM 中无 ring/border/transform/transition 的选中态样式。
 - [ ] 工作台三层结构不变；搜索全量源码与文案无"全部"开关残留。
 - [ ] 深色 / 浅色截图各一组；`npm run typecheck` 与 `npm test` 全绿。
+- [ ] 欢迎页 Logo 旁有同名可见文字时只播报一次「拾帧」；`npm run check:ui-guards` 全绿且无 `aria-hidden` / `inert` 新增。
