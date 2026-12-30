@@ -1,6 +1,8 @@
 # 拾帧 · framepick
 
-> 存照更名为拾帧，数据与设置不变。
+**中文 | [English](README.en.md)**
+
+> 存照更名为拾帧，数据与设置不变。English README: [README.en.md](README.en.md)
 
 <p align="center">
   <img src="build/icon.png" width="96" alt="framepick logo" />
