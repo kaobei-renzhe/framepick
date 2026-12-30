@@ -131,7 +131,7 @@
 | 01-welcome | `01-welcome.png`（33,747 B） | 全新 userData 的欢迎页（尚无图库） |
 | 02-empty-library | `02-empty-library.png`（62,634 B） | 创建空图库后的空态 |
 | 03-gallery | `03-gallery.png`（463,750 B） | 导入 24 张 fixture 的瀑布流默认视图（无瞬态浮层） |
-| 04-lightbox | `04-lightbox.png`（31,684 B） | 首张灯箱，指针移到视口中心等 3.6s 后工具条退隐（静止 0.38 透明度） |
+| 04-lightbox | `04-lightbox.png`（33,447 B） | **方案 B 锁定常显态**：按反引号切出沉浸（immersive=false），工具条 opacity=1 / 顶部信息 0.72 / 右箭头 0.45，不受指针/焦点影响；截图前已断言 |
 | 05-settings | `05-settings.png`（282,688 B） | 设置弹层默认「外观」tab（背景无详情面板） |
 | 06-pick-delivery | `06-pick-delivery.png`（41,737 B） | 选片交付空态（0 条选片单，manifest 写明固定空态） |
 
@@ -139,9 +139,10 @@
 
 **`--check` 判定**：当前截图存 `.cache/screenshot-diff/current/<scene>.png`；sharp raw RGBA 逐像素比较，**通道差 >16 记为差异像素**；任一场景**差异像素占比 >0.05% 判失败**；变化场景写 `.cache/screenshot-diff/<scene>.diff.png`（差异像素纯红、背景半透明灰）；`.cache/screenshot-diff/report.json` 记录每场景 changed / diffPixels / totalPixels / diffRatio / 阈值 / elapsedMs。失败非零退出并保留临时目录打印路径。
 
-**稳定性**：连续两次 `npm run check:screenshots` 均 `exit 0`、6 场景**差异像素全为 0（0.0000%）**，耗时 10.3s / 11.2s（单次远低于 3 分钟）。跑完 `tasklist` 无残留 `electron.exe`；成功时清理 `.smoke/visual-<ts>`，失败或 `--keep-temp` 时保留并打印路径。
+**稳定性（AC8 修复后复测）**：在 `ELECTRON_RUN_AS_NODE=1` 的自动化 shell 环境里连续两次 `npm run check:screenshots` 均 `exit 0`、6 场景**差异像素全为 0（0.0000%）**，`report.json` 的 `elapsedMs` 为 **10,992 ms / 12,246 ms**（另一次复跑 7,692 ms；单次远低于 3 分钟）。跑完无残留 `electron.exe`；成功时清理 `.smoke/visual-<ts>`，失败或 `--keep-temp` 时保留并打印路径。
+04 场景选**方案 B（锁定常显）**：打开灯箱后把指针移到视口中心（不在四边唤回带、不悬停箭头）、 blur 当前焦点、`Page.bringToFront` + `Emulation.setFocusEmulationEnabled`，再按反引号切出沉浸态（`immersive=false` → `chromeLocked=true`），**循环断言** `[data-lb-chrome]` 的 computed opacity 达到「工具条 1 / 顶部信息 0.72 / 右箭头 0.45」才截图；等待条件成立而非固定 sleep。原「等 3.6s 退隐」在焦点/系统指针不同的环境会变成「工具条常显 + 右箭头」（验收实测差 1575 px / 0.1157% 超阈值），现已消除。
 
-**负向验证（T11）**：临时把 `src/renderer/src/styles.css` 的 `--panel: #1B1B1B;` 改为 `#4A2B6B;` → `node scripts/check-screenshots.mjs --check`：
+**负向验证（T11，AC8 修复后在 `ELECTRON_RUN_AS_NODE=1` 下重跑）**：临时把 `src/renderer/src/styles.css` 的 `--panel: #1B1B1B;` 改为 `#4A2B6B;` → `node scripts/check-screenshots.mjs --check`：
 
 | 场景 | 结果 |
 | --- | --- |
@@ -151,15 +152,17 @@
 | 05-settings | ✗ 变化 311,912 px（22.9078%） |
 | 06-pick-delivery | ✗ 变化 296,533 px（21.7783%） |
 
-退出码 **1**、`report.json passed=false`、产出 `02/03/05/06.diff.png`（29,238 B 等）；随后还原 `styles.css`（`git diff` 为空）并重跑 `--check` 恢复 0 差异。
+退出码 **1**、`report.json passed=false`、产出 `02/03/05/06.diff.png`（29,238 B 等）；随后还原 `styles.css`（`git diff` 为空）并重跑 `--check` 恢复 0 差异（7,692 ms）。
 
 **复现要点（实测踩坑与处理，均不改产品代码）**：
 
-1. **隐藏窗口截图会阻塞**：`LUNARIS_HEADLESS=1` 隐藏窗口下，遇到设置弹层这类全屏半透明叠加时，`Page.captureScreenshot` 实测阻塞上百秒并偶发返回不完整帧（探针另开连接测到 120s 超时；慢的一轮全流程 261s）。改为可见窗口（不设 `LUNARIS_HEADLESS`），并给单次截图加 30s 超时 + 最多 3 次重试；正常一轮 10–12s。
+1. **隐藏窗口截图会阻塞**：`LUNARIS_HEADLESS=1` 隐藏窗口下，遇到设置弹层这类全屏半透明叠加时，`Page.captureScreenshot` 实测阻塞上百秒并偶发返回不完整帧（探针另开连接测到 120s 超时；慢的一轮全流程 261s）。改为可见窗口（不设 `LUNARIS_HEADLESS`），并给单次截图加 30s 超时 + 最多 3 次重试；正常一轮 7–12s。
 2. **滚动条布局抖动**：24 张 fixture 的瀑布流总高恰好卡在视口边界，应用自定义 8px 滚动条「出现→列宽窄 8px→高度变小→消失」会落到两种布局（两次运行整页位移 8px、05 背景卡片位置不同）。启动参数加 `--disable-features=OverlayScrollbar`，并在截图会话内注入测试专用样式（不落盘）把图库滚动容器钉成 `overflow-y: scroll`，布局固定后两次运行 0 差异。
 3. **详情面板带时间戳**：Esc 退出灯箱后选中态仍在，右侧详情面板会显示「导入时间（当前时刻）」和含时间戳的 `.smoke/visual-<ts>` 临时路径，截图不可复现；场 05 前先点「取消选择」并关闭详情面板。
 4. **必须先构建再截图**：截图跑在 `out/` 产物上；首次负向验证只改 `styles.css` 不 build 时 `--check` 误报「一致」。脚本已内置 `electron-vite build` 前置，改样式即被拦截（上表为修复后的结果）。
 5. 场 06 固定用空态（0 条选片单）：不创建草稿单，避免 `updatedAt` 时间戳进入画面；manifest 已写明该固定状态。
+6. **`ELECTRON_RUN_AS_NODE=1` 会顶掉 Electron 窗口**（AC8 验收发现）：自动化 shell 带这个变量时，Electron 以纯 Node 模式启动、CDP 连接超时。`spawn` 前已从子进程 env 中按大小写不敏感方式删除 `ELECTRON_RUN_AS_NODE`；在 `ELECTRON_RUN_AS_NODE=1` 环境里实测 `npm run check:screenshots` 正常（上文耗时即该环境测得）。
+7. **04 灯箱的「沉浸退隐」不确定性**（AC8 验收发现）：原基线依赖「指针静止 3.6s + 不聚焦控件」，不同环境焦点/系统指针会让 `chromeVisible` 变 true（工具条常显 + 右箭头）。已改为方案 B 锁定常显 + 断言透明度的方式（见上方稳定性段落），两次独立运行像素差为 0。
 
 **CI 决定（T12）**：本批**不**把 `Screenshot diff` 写进 `.github/workflows/build.yml`，CI 只新增 `Architecture guard`。原因：不 push / 不触发真实 CI 就无法验证 `windows-latest` 连续 2 次稳定；且本机实测已暴露过 CDP 截图偶发阻塞（已加超时重试兜底）。按 tasks T12「不得把抖动的步骤留在 CI 里」，截图校验保持**本地必跑**，待批次 2 在真实 CI 上跑通 2 次稳定后再评估接入。
 
@@ -218,6 +221,8 @@
 ```
 
 （字段单位：内存 MB、耗时 ms；`queryLatency` 为 20 次采样 p50/p95/max。）
+
+**同款问题排查（`ELECTRON_RUN_AS_NODE`）**：`scripts/perf-check.mjs:208` 的 `spawn` env 同样是 `{ ...process.env, IMAGENEST_USER_DATA, IMAGENEST_DEBUG_PORT }`，**未删除 `ELECTRON_RUN_AS_NODE`**——在带该变量的自动化 shell 里会以 Node 模式启动、同样等不到 CDP。本轮改动范围限定只动 `scripts/check-screenshots.mjs`（及基线图/manifest/本文件），**未修改 perf-check.mjs**；建议后续单独补一行删除（与 check-screenshots 相同处理），或批次 2 一并处理。
 
 ---
 

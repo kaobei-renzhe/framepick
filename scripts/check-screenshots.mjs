@@ -56,8 +56,9 @@ const SCENES = [
   {
     id: '04-lightbox',
     file: '04-lightbox.png',
-    description: '打开排序第一张照片的灯箱，指针移到视口中心等待按需工具条退隐',
-    state: '沉浸态：指针静止于视口中心 3.6 秒后，工具条已退到静止 0.38 透明度'
+    description: '打开排序第一张照片的灯箱，按反引号切出沉浸态（锁定工具条常显）',
+    state:
+      '锁定常显态（方案 B）：immersive=false，工具条 opacity=1、顶部信息 0.72、右箭头 0.45，不受指针/焦点影响；截图前已断言'
   },
   {
     id: '05-settings',
@@ -270,6 +271,17 @@ async function applyEmulation(cdp) {
       { name: 'prefers-color-scheme', value: theme }
     ]
   })
+  // 降低窗口焦点/前后台差异：把页面置前并仿真「窗口有焦点」，避免焦点状态影响可见性/透明度
+  try {
+    await cdp.send('Page.bringToFront')
+  } catch {
+    /* 个别环境不支持就跳过 */
+  }
+  try {
+    await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true })
+  } catch {
+    /* 个别环境不支持就跳过 */
+  }
 }
 
 /**
@@ -326,15 +338,19 @@ async function screenshot(cdp, label) {
   )
 }
 
-async function pressEscape(cdp) {
+async function pressKey(cdp, key, code, virtualKeyCode, text = '') {
   const params = {
-    key: 'Escape',
-    code: 'Escape',
-    windowsVirtualKeyCode: 27,
-    nativeVirtualKeyCode: 27
+    key,
+    code,
+    windowsVirtualKeyCode: virtualKeyCode,
+    nativeVirtualKeyCode: virtualKeyCode
   }
-  await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', ...params })
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', ...params, ...(text ? { text } : {}) })
   await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...params })
+}
+
+async function pressEscape(cdp) {
+  await pressKey(cdp, 'Escape', 'Escape', 27)
 }
 
 async function quit(proc, cdp) {
@@ -437,6 +453,18 @@ try {
   const images = await buildFixtures(incoming)
   step('启动 Electron')
   const pagePort = await freePort()
+  // 自动化 shell 可能带 ELECTRON_RUN_AS_NODE=1：Electron 会以纯 Node 模式启动，窗口与 CDP 都不出现。
+  // 必须从子进程环境里删掉（Windows 环境变量大小写不敏感，按大写比较逐个删）。
+  const childEnv = {
+    ...process.env,
+    IMAGENEST_USER_DATA: userData,
+    IMAGENEST_DEBUG_PORT: String(pagePort)
+    // 不设 LUNARIS_HEADLESS：隐藏窗口下遇到全屏弹层叠加时 CDP 截图实测会阻塞上百秒，
+    // 可见窗口（show: true）出帧稳定，单次全流程可压到 1 分钟内。
+  }
+  for (const key of Object.keys(childEnv)) {
+    if (key.toUpperCase() === 'ELECTRON_RUN_AS_NODE') delete childEnv[key]
+  }
   proc = spawn(
     ELECTRON,
     [
@@ -453,13 +481,7 @@ try {
     {
       cwd: ROOT,
       stdio: 'ignore',
-      env: {
-        ...process.env,
-        IMAGENEST_USER_DATA: userData,
-        IMAGENEST_DEBUG_PORT: String(pagePort)
-        // 不设 LUNARIS_HEADLESS：隐藏窗口下遇到全屏弹层叠加时 CDP 截图实测会阻塞上百秒，
-        // 可见窗口（show: true）出帧稳定，单次全流程可压到 1 分钟内。
-      }
+      env: childEnv
     }
   )
   cdp = await connectWs(`http://127.0.0.1:${pagePort}/json`)
@@ -526,7 +548,9 @@ try {
   if (!onlyScene || onlyScene === '03-gallery') captured.set('03-gallery', await screenshot(cdp, '03-gallery'))
   step('场景 03-gallery 完成，打开灯箱')
 
-  // 打开第一张卡片的大图，指针移到视口中心，等 3.6 秒让按需工具条退隐
+  // 打开第一张卡片的大图。沉浸态下 chromeVisible 取决于焦点/指针位置（不同环境会得到退隐或常显两种画面），
+  // 这里按反引号切到「锁定常显」态（immersive=false → chromeLocked=true），透明度变成确定值，
+  // 再循环断言 [data-lb-chrome] 的 computed opacity 达标后才截图。
   await cdp.eval(`(() => {
     const card = document.querySelector('[data-gallery-id]')
     if (!card) return false
@@ -542,13 +566,47 @@ try {
     })()`,
     '灯箱图片加载完成'
   )
+  // 指针移到视口中心：不落在四边唤回带，也不悬停在左右箭头/按钮上
   await cdp.send('Input.dispatchMouseEvent', {
     type: 'mouseMoved',
     x: VIEWPORT.width / 2,
     y: VIEWPORT.height / 2
   })
-  await delay(3600)
-  await settle(cdp, 0)
+  // 根节点焦点不算「抓住控件」，但清掉其它焦点更稳妥
+  await cdp.eval(`(() => {
+    const active = document.activeElement
+    if (active && active !== document.body && typeof active.blur === 'function') active.blur()
+    return true
+  })()`)
+  const lockedChromeExpr = `(() => {
+    const root = document.querySelector('.lightbox-fixed-dark')
+    if (!root) return false
+    const all = [...root.querySelectorAll('[data-lb-chrome]')]
+    const toolbar = all.find((el) => el.querySelector('button[title*="适应窗口"]'))
+    const info = all.find((el) => el.textContent.includes('vshot-') && el.textContent.includes('/'))
+    const arrow = all.find((el) => el.getAttribute('title') === '下一张')
+    if (!toolbar || !info || !arrow) return false
+    const opacity = (el) => Math.round(Number(getComputedStyle(el).opacity) * 100) / 100
+    return opacity(toolbar) === 1 && opacity(info) === 0.72 && opacity(arrow) === 0.45
+  })()`
+  let chromeLocked = false
+  for (let attempt = 1; attempt <= 3 && !chromeLocked; attempt++) {
+    // 反引号：切出沉浸态 → immersive=false → chromeLocked=true（工具条 1 / 顶部 0.72 / 箭头 0.45）
+    await pressKey(cdp, '`', 'Backquote', 192, '`')
+    try {
+      await waitFor(cdp, lockedChromeExpr, '灯箱锁定常显态的 chrome 透明度', 1500)
+      chromeLocked = true
+    } catch {
+      /* 按键可能没送达，重试一次 */
+    }
+  }
+  if (!chromeLocked) {
+    throw new Error(
+      '灯箱未能切到锁定常显态（解释：反引号未让 [data-lb-chrome] 的透明度达到 1/0.72/0.45）→ 检查 Lightbox 的沉浸切换'
+    )
+  }
+  step('已断言灯箱锁定常显态：工具条 1 / 顶部 0.72 / 右箭头 0.45')
+  await settle(cdp, 100)
   if (!onlyScene || onlyScene === '04-lightbox') captured.set('04-lightbox', await screenshot(cdp, '04-lightbox'))
   step('场景 04-lightbox 完成，Esc 退出灯箱并打开设置')
 
