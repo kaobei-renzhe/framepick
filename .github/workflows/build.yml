@@ -40,6 +40,9 @@ jobs:
       - name: Icon check
         run: npm run check:icon
 
+      - name: Architecture guard
+        run: npm run check:architecture
+
       - name: Build installer
         shell: bash
         run: |

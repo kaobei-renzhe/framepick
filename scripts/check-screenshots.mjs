@@ -1,0 +1,739 @@
+// 用法：
+//   npm run update:screenshots   重写 tests/visual/baseline 下的 6 张基线图与 manifest.json（需人工复核）
+//   npm run check:screenshots    截图并与基线做像素 diff（默认模式），有场景变化则非零退出
+// 可选参数：--theme dark|light（默认 dark）、--scene <id>（只处理单个场景）、--keep-temp（保留临时目录）
+// 环境：Electron + CDP，临时 userData / 图库 / fixture 全部落在 .smoke/visual-<ts>/，不碰真实用户配置。
+import { spawn, spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import net from 'node:net'
+import { join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+import { fileURLToPath } from 'node:url'
+import sharp from 'sharp'
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url))
+const ELECTRON = join(ROOT, 'node_modules', 'electron', 'dist', 'electron.exe')
+const BASELINE_DIR = join(ROOT, 'tests', 'visual', 'baseline')
+const DIFF_DIR = join(ROOT, '.cache', 'screenshot-diff')
+const VIEWPORT = { width: 1480, height: 920, dpr: 1 }
+const CHANNEL_THRESHOLD = 16
+const RATIO_THRESHOLD = 0.0005
+const FIXTURE_COUNT = 24
+
+const args = process.argv.slice(2)
+const argValue = (name, fallback) => {
+  const index = args.indexOf(name)
+  return index >= 0 && args[index + 1] ? args[index + 1] : fallback
+}
+const mode = args.includes('--update') ? 'update' : 'check'
+const theme = argValue('--theme', 'dark')
+const onlyScene = argValue('--scene', null)
+const keepTemp = args.includes('--keep-temp')
+if (theme !== 'dark' && theme !== 'light') {
+  console.error(`不支持的 --theme=${theme}（解释：只支持 dark / light）→ 改用 npm run check:screenshots`)
+  process.exit(1)
+}
+
+const SCENES = [
+  {
+    id: '01-welcome',
+    file: '01-welcome.png',
+    description: '全新 userData 启动后的欢迎页（尚无图库）',
+    state: '空态：尚未创建任何图库'
+  },
+  {
+    id: '02-empty-library',
+    file: '02-empty-library.png',
+    description: '刚创建空图库、尚未导入照片时的空态',
+    state: '空态：图库 0 张照片'
+  },
+  {
+    id: '03-gallery',
+    file: '03-gallery.png',
+    description: '导入 24 张确定性 fixture 后的瀑布流默认视图',
+    state: '有数据：24 张（按最新导入排序）；导入后重载回默认视图，无瞬态浮层'
+  },
+  {
+    id: '04-lightbox',
+    file: '04-lightbox.png',
+    description: '打开排序第一张照片的灯箱，指针移到视口中心等待按需工具条退隐',
+    state: '沉浸态：指针静止于视口中心 3.6 秒后，工具条已退到静止 0.38 透明度'
+  },
+  {
+    id: '05-settings',
+    file: '05-settings.png',
+    description: '设置弹层（默认「外观」tab）',
+    state: '弹层打开：已取消灯箱留下的选中态（无详情面板），背景为 24 张瀑布流'
+  },
+  {
+    id: '06-pick-delivery',
+    file: '06-pick-delivery.png',
+    description: '选片交付视图',
+    state: '空态：0 条选片单（未创建草稿，固定为无数据状态）'
+  }
+]
+const sceneIds = new Set(SCENES.map((scene) => scene.id))
+if (onlyScene && !sceneIds.has(onlyScene)) {
+  console.error(
+    `未知场景 --scene=${onlyScene}（解释：只支持 ${[...sceneIds].join(' / ')}）→ 去掉 --scene 全量执行`
+  )
+  process.exit(1)
+}
+
+const js = (value) => JSON.stringify(value)
+
+function hslToHex(h, s, l) {
+  const a = s * Math.min(l, 1 - l)
+  const channel = (n) => {
+    const k = (n + h / 30) % 12
+    const color = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))
+    return Math.round(255 * color)
+      .toString(16)
+      .padStart(2, '0')
+  }
+  return `#${channel(0)}${channel(8)}${channel(4)}`
+}
+
+/** 24 张完全确定的 fixture：固定渐变 + 色块，无随机数与时间戳，文件名按序固定 */
+async function buildFixtures(incomingDir) {
+  const files = []
+  for (let index = 1; index <= FIXTURE_COUNT; index++) {
+    const hue = (index * 29) % 360
+    const x = ((index - 1) % 5) * 36 + 24
+    const y = ((index - 1) % 3) * 46 + 30
+    const cx = 360 - ((index - 1) % 4) * 36
+    const cy = 86 + ((index - 1) % 3) * 48
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="${hslToHex(hue, 0.44, 0.43)}"/>
+      <stop offset="1" stop-color="${hslToHex((hue + 64) % 360, 0.4, 0.22)}"/>
+    </linearGradient>
+  </defs>
+  <rect width="480" height="320" fill="url(#g)"/>
+  <rect x="${x}" y="${y}" width="168" height="112" fill="${hslToHex((hue + 180) % 360, 0.36, 0.56)}" opacity="0.55"/>
+  <circle cx="${cx}" cy="${cy}" r="42" fill="${hslToHex((hue + 120) % 360, 0.42, 0.66)}" opacity="0.5"/>
+</svg>`
+    const name = `vshot-${String(index).padStart(2, '0')}.jpg`
+    const file = join(incomingDir, name)
+    await sharp(Buffer.from(svg)).jpeg({ quality: 82 }).toFile(file)
+    files.push(file)
+  }
+  return files
+}
+
+async function freePort() {
+  return new Promise((resolve) => {
+    const server = net.createServer()
+    server.listen(0, '127.0.0.1', () => {
+      const port = server.address().port
+      server.close(() => resolve(port))
+    })
+  })
+}
+
+class Cdp {
+  constructor(ws) {
+    this.ws = ws
+    this.id = 0
+    this.pending = new Map()
+    ws.onmessage = (event) => {
+      const message = JSON.parse(event.data)
+      if (!message.id || !this.pending.has(message.id)) return
+      const { resolve, reject } = this.pending.get(message.id)
+      this.pending.delete(message.id)
+      if (message.error) reject(new Error(message.error.message))
+      else resolve(message.result)
+    }
+  }
+
+  send(method, params = {}) {
+    return new Promise((resolve, reject) => {
+      const id = ++this.id
+      this.pending.set(id, { resolve, reject })
+      this.ws.send(JSON.stringify({ id, method, params }))
+    })
+  }
+
+  async eval(expression, timeoutMs = 60000) {
+    const result = await Promise.race([
+      this.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }),
+      delay(timeoutMs).then(() => {
+        throw new Error(`页面脚本超时（${timeoutMs}ms）`)
+      })
+    ])
+    if (result.exceptionDetails) {
+      throw new Error(
+        result.exceptionDetails.exception?.description ?? result.exceptionDetails.text ?? '页面脚本异常'
+      )
+    }
+    return result.result.value
+  }
+}
+
+async function connectWs(url, attempts = 160) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    try {
+      const list = await (await fetch(url)).json()
+      const target = list.find((item) => item.webSocketDebuggerUrl)
+      if (target) {
+        const ws = new WebSocket(target.webSocketDebuggerUrl)
+        await new Promise((resolve, reject) => {
+          ws.onopen = resolve
+          ws.onerror = reject
+        })
+        return new Cdp(ws)
+      }
+    } catch {
+      /* 继续等 */
+    }
+    await delay(200)
+  }
+  throw new Error('CDP 连接超时')
+}
+
+async function waitFor(cdp, expression, label, timeout = 30000) {
+  const started = Date.now()
+  while (Date.now() - started < timeout) {
+    try {
+      if (await cdp.eval(expression)) return
+    } catch {
+      /* 重载中 */
+    }
+    await delay(150)
+  }
+  throw new Error(`等待超时：${label}`)
+}
+
+/** 等字体、两帧渲染与额外静置时间，保证截图时页面状态稳定 */
+async function settle(cdp, extraMs = 300) {
+  await cdp.eval(`(async () => {
+    await document.fonts.ready
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    await new Promise((resolve) => setTimeout(resolve, ${extraMs}))
+    return true
+  })()`)
+}
+
+/** 等页面文字连续 stableMs 不变，用于弹层等异步数据回填完后截图 */
+async function waitStableText(cdp, stableMs = 400, timeout = 6000) {
+  const started = Date.now()
+  let last = null
+  let lastChange = Date.now()
+  while (Date.now() - started < timeout) {
+    let text = ''
+    try {
+      text = await cdp.eval('document.body.innerText')
+    } catch {
+      /* 页面重载中 */
+    }
+    if (text !== last) {
+      last = text
+      lastChange = Date.now()
+    } else if (Date.now() - lastChange >= stableMs) {
+      return
+    }
+    await delay(150)
+  }
+}
+
+/**
+ * 截图跑在 out/ 构建产物上：先重新构建，否则只改 src/ 会拿旧产物误判「一致」
+ * （负向验证实测：改 styles.css 不 build 时 --check 仍通过）。
+ */
+function buildApp() {
+  const bin = join(ROOT, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
+  const result = spawnSync(process.execPath, [bin, 'build'], { cwd: ROOT, encoding: 'utf8' })
+  if (result.status !== 0) {
+    const tail = `${result.stdout ?? ''}${result.stderr ?? ''}`
+      .trim()
+      .split('\n')
+      .slice(-12)
+      .join('\n')
+    throw new Error(
+      `构建未通过，截图检查中止（解释：截图跑在 out/ 产物上，必须先 build）→ 先跑 npm run build 修好再重试。\n${tail}`
+    )
+  }
+}
+
+async function applyEmulation(cdp) {
+  await cdp.send('Emulation.setDeviceMetricsOverride', {
+    width: VIEWPORT.width,
+    height: VIEWPORT.height,
+    deviceScaleFactor: VIEWPORT.dpr,
+    mobile: false
+  })
+  await cdp.send('Emulation.setEmulatedMedia', {
+    media: 'screen',
+    features: [
+      { name: 'prefers-reduced-motion', value: 'reduce' },
+      { name: 'prefers-color-scheme', value: theme }
+    ]
+  })
+}
+
+/**
+ * 只对截图会话注入的布局稳定样式（不落盘、不进产品代码）：
+ * 24 张 fixture 的瀑布流总高恰好卡在视口边界，自定义 8px 滚动条「出现 → 列宽变窄 → 高度变小」会来回抖，
+ * 两次运行可能落到「有滚动条 / 无滚动条」两种布局（列宽差 8px，整页位移）。
+ * 把图库滚动容器钉成 overflow-y: scroll 后滚动条常驻，布局与截图才可复现。
+ */
+async function stabilizeGalleryScroll(cdp) {
+  await cdp.eval(`(() => {
+    if (document.getElementById('visual-stabilize')) return true
+    const style = document.createElement('style')
+    style.id = 'visual-stabilize'
+    style.textContent = '.flex-1.overflow-y-auto.relative { overflow-y: scroll !important; }'
+    document.documentElement.appendChild(style)
+    return true
+  })()`)
+}
+
+async function screenshot(cdp, label) {
+  let lastError = null
+  // CDP 截图在个别机器状态下会阻塞或返回不完整帧：限时 30 秒并重试，避免整轮卡死
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const captureStarted = Date.now()
+    try {
+      const shot = await Promise.race([
+        cdp.send('Page.captureScreenshot', { format: 'png', fromSurface: true }),
+        delay(30000).then(() => {
+          throw new Error('Page.captureScreenshot 超时（30s）')
+        })
+      ])
+      const buffer = Buffer.from(shot.data, 'base64')
+      step(
+        `截图 ${label}：CDP captureScreenshot ${((Date.now() - captureStarted) / 1000).toFixed(1)}s，` +
+          `PNG ${(buffer.length / 1024).toFixed(0)}KB`
+      )
+      const meta = await sharp(buffer).metadata()
+      if (meta.width !== VIEWPORT.width || meta.height !== VIEWPORT.height) {
+        throw new Error(
+          `场景 ${label} 截图尺寸 ${meta.width}×${meta.height} 不是 ${VIEWPORT.width}×${VIEWPORT.height}（解释：视口模拟未生效）→ 检查 Emulation.setDeviceMetricsOverride`
+        )
+      }
+      return buffer
+    } catch (error) {
+      lastError = error
+      step(
+        `截图 ${label} 第 ${attempt} 次失败：${error instanceof Error ? error.message : String(error)}`
+      )
+      await delay(500)
+    }
+  }
+  throw new Error(
+    `截图 ${label} 连续 3 次失败（${lastError instanceof Error ? lastError.message : String(lastError)}）`
+  )
+}
+
+async function pressEscape(cdp) {
+  const params = {
+    key: 'Escape',
+    code: 'Escape',
+    windowsVirtualKeyCode: 27,
+    nativeVirtualKeyCode: 27
+  }
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', ...params })
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...params })
+}
+
+async function quit(proc, cdp) {
+  try {
+    // 关闭窗口后页面上下文消失，CDP 响应可能永远不回来，必须限时
+    await Promise.race([cdp?.eval('window.close()', 3000), delay(3000)])
+  } catch {
+    /* 已经关了 */
+  }
+  await Promise.race([new Promise((resolve) => proc.once('exit', resolve)), delay(8000)])
+  if (proc.exitCode === null) proc.kill()
+  await delay(200)
+}
+
+async function diffScene(baselinePath, currentPath, diffPath) {
+  const [base, cur] = await Promise.all([
+    sharp(baselinePath).ensureAlpha().raw().toBuffer({ resolveWithObject: true }),
+    sharp(currentPath).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+  ])
+  if (
+    base.info.width !== cur.info.width ||
+    base.info.height !== cur.info.height ||
+    base.info.channels !== 4 ||
+    cur.info.channels !== 4
+  ) {
+    return {
+      changed: true,
+      diffPixels: -1,
+      totalPixels: 0,
+      diffRatio: 1,
+      error: `尺寸或通道不一致（基线 ${base.info.width}×${base.info.height}，当前 ${cur.info.width}×${cur.info.height}）`
+    }
+  }
+  const width = base.info.width
+  const height = base.info.height
+  const totalPixels = width * height
+  const baseData = base.data
+  const curData = cur.data
+  let diffPixels = 0
+  for (let pixel = 0; pixel < totalPixels; pixel++) {
+    const offset = pixel * 4
+    if (
+      Math.abs(baseData[offset] - curData[offset]) > CHANNEL_THRESHOLD ||
+      Math.abs(baseData[offset + 1] - curData[offset + 1]) > CHANNEL_THRESHOLD ||
+      Math.abs(baseData[offset + 2] - curData[offset + 2]) > CHANNEL_THRESHOLD ||
+      Math.abs(baseData[offset + 3] - curData[offset + 3]) > CHANNEL_THRESHOLD
+    ) {
+      diffPixels++
+    }
+  }
+  const diffRatio = diffPixels / totalPixels
+  const changed = diffRatio > RATIO_THRESHOLD
+  if (changed) {
+    // 差异图：背景半透明灰，差异像素纯红
+    const overlay = Buffer.alloc(totalPixels * 4)
+    for (let pixel = 0; pixel < totalPixels; pixel++) {
+      const offset = pixel * 4
+      const diff =
+        Math.abs(baseData[offset] - curData[offset]) > CHANNEL_THRESHOLD ||
+        Math.abs(baseData[offset + 1] - curData[offset + 1]) > CHANNEL_THRESHOLD ||
+        Math.abs(baseData[offset + 2] - curData[offset + 2]) > CHANNEL_THRESHOLD ||
+        Math.abs(baseData[offset + 3] - curData[offset + 3]) > CHANNEL_THRESHOLD
+      if (diff) {
+        overlay[offset] = 255
+        overlay[offset + 1] = 0
+        overlay[offset + 2] = 0
+        overlay[offset + 3] = 255
+      } else {
+        overlay[offset] = 128
+        overlay[offset + 1] = 128
+        overlay[offset + 2] = 128
+        overlay[offset + 3] = 96
+      }
+    }
+    await sharp(overlay, { raw: { width, height, channels: 4 } }).png().toFile(diffPath)
+  }
+  return { changed, diffPixels, totalPixels, diffRatio }
+}
+
+const startedAt = Date.now()
+const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+const runDir = join(ROOT, '.smoke', `visual-${stamp}`)
+const userData = join(runDir, 'userData')
+const library = join(userData, 'Library')
+const incoming = join(runDir, 'incoming')
+for (const dir of [userData, incoming, BASELINE_DIR]) mkdirSync(dir, { recursive: true })
+
+let proc = null
+let cdp = null
+let scriptError = null
+let checkFailed = false
+const captured = new Map()
+const step = (message) =>
+  console.log(`[visual] +${((Date.now() - startedAt) / 1000).toFixed(1)}s ${message}`)
+
+try {
+  step('构建应用（截图跑在 out/ 产物上）')
+  buildApp()
+  step('生成 24 张确定性 fixture')
+  const images = await buildFixtures(incoming)
+  step('启动 Electron')
+  const pagePort = await freePort()
+  proc = spawn(
+    ELECTRON,
+    [
+      `--remote-debugging-port=${pagePort}`,
+      '.',
+      '--force-device-scale-factor=1',
+      // Windows 11 的覆盖式滚动条会随空闲时间淡入淡出，还决定是否占布局宽度，导致同页两次截图差一条竖带/整页位移；
+      // 关掉它，滚动条固定为经典形态，截图才可复现。
+      '--disable-features=OverlayScrollbar',
+      '--disable-background-timer-throttling',
+      '--disable-renderer-backgrounding',
+      '--disable-backgrounding-occluded-windows'
+    ],
+    {
+      cwd: ROOT,
+      stdio: 'ignore',
+      env: {
+        ...process.env,
+        IMAGENEST_USER_DATA: userData,
+        IMAGENEST_DEBUG_PORT: String(pagePort)
+        // 不设 LUNARIS_HEADLESS：隐藏窗口下遇到全屏弹层叠加时 CDP 截图实测会阻塞上百秒，
+        // 可见窗口（show: true）出帧稳定，单次全流程可压到 1 分钟内。
+      }
+    }
+  )
+  cdp = await connectWs(`http://127.0.0.1:${pagePort}/json`)
+  step('CDP 已连接，设置视口与 reduced-motion')
+  await applyEmulation(cdp)
+  await waitFor(cdp, `document.body.innerText.includes('新建图库')`, '欢迎页')
+  step('欢迎页就绪，固定外观（dark / classic / pro）并重载')
+
+  // 固定外观与使用方式，reload 后确认主题/皮肤已按固定值生效（不跟随系统）
+  await cdp.eval(
+    `(async () => {
+      await window.api.saveUseCase('pro')
+      await window.api.saveTheme(${js(theme)})
+      await window.api.saveSkin('classic')
+    })()`
+  )
+  await cdp.send('Page.reload')
+  await applyEmulation(cdp)
+  await waitFor(cdp, `document.body.innerText.includes('新建图库')`, '欢迎页（固定外观后）')
+  await waitFor(
+    cdp,
+    `document.documentElement.dataset.theme === ${js(theme)} && !document.documentElement.hasAttribute('data-skin')`,
+    '主题与皮肤生效'
+  )
+  await settle(cdp, 300)
+  if (!onlyScene || onlyScene === '01-welcome') captured.set('01-welcome', await screenshot(cdp, '01-welcome'))
+  step('场景 01-welcome 完成，创建空图库')
+
+  // 创建空图库并重新载入
+  await cdp.eval(`window.api.createLibrary(${js(library)})`)
+  await cdp.send('Page.reload')
+  await applyEmulation(cdp)
+  await waitFor(cdp, `!!document.querySelector('input[placeholder*="搜索文件名"]')`, '图库打开')
+  await stabilizeGalleryScroll(cdp)
+  await waitFor(cdp, `document.body.innerText.includes('图库还是空的')`, '空图库空态')
+  await settle(cdp, 300)
+  if (!onlyScene || onlyScene === '02-empty-library') {
+    captured.set('02-empty-library', await screenshot(cdp, '02-empty-library'))
+  }
+  step('场景 02-empty-library 完成，导入 24 张 fixture')
+
+  // 导入 24 张 fixture。直接调 api 不经过 UI 的 bump()，重载一次让瀑布流拿到新数据；
+  // 重载也顺带清掉首导提示与导入结果卡片这类瞬态浮层，页面回到干净的默认视图。
+  await cdp.eval(`window.api.importPaths(${js(images)})`, 120000)
+  await waitFor(
+    cdp,
+    `(async () => (await window.api.listItems({ sort: 'added' }, 0, 10)).total === ${FIXTURE_COUNT})()`,
+    '24 张 fixture 导入'
+  )
+  await cdp.send('Page.reload')
+  await applyEmulation(cdp)
+  await waitFor(cdp, `!!document.querySelector('input[placeholder*="搜索文件名"]')`, '导入后图库打开')
+  await stabilizeGalleryScroll(cdp)
+  await waitFor(cdp, `!!document.querySelector('[data-gallery-id]')`, '卡片渲染')
+  await waitFor(
+    cdp,
+    `(() => {
+      const imgs = [...document.querySelectorAll('[data-gallery-id] img')]
+      return imgs.length > 0 && imgs.every((img) => img.complete && img.naturalWidth > 0)
+    })()`,
+    '缩略图加载完成'
+  )
+  await settle(cdp, 300)
+  if (!onlyScene || onlyScene === '03-gallery') captured.set('03-gallery', await screenshot(cdp, '03-gallery'))
+  step('场景 03-gallery 完成，打开灯箱')
+
+  // 打开第一张卡片的大图，指针移到视口中心，等 3.6 秒让按需工具条退隐
+  await cdp.eval(`(() => {
+    const card = document.querySelector('[data-gallery-id]')
+    if (!card) return false
+    card.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+    return true
+  })()`)
+  await waitFor(cdp, `!!document.querySelector('.lightbox-fixed-dark')`, '灯箱打开')
+  await waitFor(
+    cdp,
+    `(() => {
+      const img = document.querySelector('.lightbox-fixed-dark img')
+      return !!img && img.complete && img.naturalWidth > 0
+    })()`,
+    '灯箱图片加载完成'
+  )
+  await cdp.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: VIEWPORT.width / 2,
+    y: VIEWPORT.height / 2
+  })
+  await delay(3600)
+  await settle(cdp, 0)
+  if (!onlyScene || onlyScene === '04-lightbox') captured.set('04-lightbox', await screenshot(cdp, '04-lightbox'))
+  step('场景 04-lightbox 完成，Esc 退出灯箱并打开设置')
+
+  // Esc 退出灯箱 → 侧栏「更多操作」→ 设置（默认外观 tab）
+  step('按下 Esc 退出灯箱')
+  await pressEscape(cdp)
+  step('等待灯箱关闭')
+  await waitFor(cdp, `!document.querySelector('.lightbox-fixed-dark')`, '灯箱关闭')
+  // 退出灯箱后仍处于选中态，右侧详情面板会露出导入时间与临时路径；截图前取消选择并关闭详情面板
+  step('取消选择并关闭右侧详情面板')
+  await cdp.eval(`(() => {
+    const clear = document.querySelector('button[title="取消选择"]')
+    if (clear) clear.click()
+    const panelClose = document.querySelector('button[title="关闭"]')
+    if (panelClose) panelClose.click()
+    return true
+  })()`)
+  await waitFor(cdp, `!document.querySelector('button[title="取消选择"]')`, '选区已清空')
+  await waitFor(cdp, `!document.querySelector('button[title="关闭"]')`, '详情面板已关闭')
+  await settle(cdp, 200)
+  step('点击「更多操作」')
+  await cdp.eval(`(() => {
+    const more = document.querySelector('button[title="更多操作"]')
+    if (!more) return false
+    more.click()
+    return true
+  })()`)
+  step('等待更多菜单展开')
+  await waitFor(
+    cdp,
+    `[...document.querySelectorAll('button.menu-item')].some((b) => b.textContent.trim() === '设置')`,
+    '更多菜单展开'
+  )
+  step('点击菜单里的「设置」')
+  await cdp.eval(`(() => {
+    const item = [...document.querySelectorAll('button.menu-item')].find((b) => b.textContent.trim() === '设置')
+    if (!item) return false
+    item.click()
+    return true
+  })()`)
+  step('等待设置弹层打开')
+  await waitFor(cdp, `!!document.querySelector('#settings-title')`, '设置弹层打开')
+  step('等待外观 tab 内容')
+  await waitFor(cdp, `document.body.innerText.includes('界面风格')`, '外观 tab 内容')
+  step('等待文字稳定')
+  await waitStableText(cdp, 400, 6000)
+  step('等待渲染静置')
+  await settle(cdp, 300)
+  step('截取 05-settings')
+  if (!onlyScene || onlyScene === '05-settings') captured.set('05-settings', await screenshot(cdp, '05-settings'))
+  step('场景 05-settings 完成，打开选片交付')
+
+  // 关闭设置 → 侧栏「选片交付」（空态：0 条选片单）
+  step('关闭设置弹层')
+  await cdp.eval(`(() => {
+    const close = document.querySelector('#settings-title')?.closest('[role="dialog"]')?.querySelector('button[aria-label="关闭"]')
+    if (close) close.click()
+    return !!close
+  })()`)
+  step('设置弹层关闭脚本已返回')
+  await waitFor(cdp, `!document.querySelector('#settings-title')`, '设置弹层关闭')
+  step('设置弹层已关闭，点击选片交付')
+  await cdp.eval(`(() => {
+    const entry = [...document.querySelectorAll('aside button')].find((b) => b.textContent.includes('选片交付'))
+    if (!entry) return false
+    entry.click()
+    return true
+  })()`)
+  step('选片交付点击已返回')
+  await waitFor(cdp, `document.body.innerText.includes('还没有选片单')`, '选片交付空态')
+  step('选片交付空态出现')
+  await waitStableText(cdp, 300, 4000)
+  step('选片交付文字稳定')
+  await settle(cdp, 300)
+  if (!onlyScene || onlyScene === '06-pick-delivery') {
+    captured.set('06-pick-delivery', await screenshot(cdp, '06-pick-delivery'))
+  }
+  step('场景 06-pick-delivery 完成，退出 Electron')
+
+  await quit(proc, cdp)
+  proc = null
+
+  const sceneList = SCENES.filter((scene) => captured.has(scene.id))
+  const manifest = {
+    version: 1,
+    viewport: VIEWPORT,
+    theme,
+    skin: 'classic',
+    scenes: SCENES.map(({ id, file, description, state }) => ({ id, file, description, state }))
+  }
+
+  if (mode === 'update') {
+    for (const scene of sceneList) {
+      writeFileSync(join(BASELINE_DIR, scene.file), captured.get(scene.id))
+    }
+    writeFileSync(join(BASELINE_DIR, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8')
+    console.log(`已更新视觉基线：${sceneList.map((scene) => scene.id).join('、')}`)
+    console.log(`基线目录：tests/visual/baseline（${sceneList.length} 张 + manifest.json）`)
+  } else {
+    const currentDir = join(DIFF_DIR, 'current')
+    mkdirSync(currentDir, { recursive: true })
+    const manifestPath = join(BASELINE_DIR, 'manifest.json')
+    if (!existsSync(manifestPath)) {
+      throw new Error(
+        `找不到 ${manifestPath}（解释：--check 需要先有基线）→ 运行 npm run update:screenshots 生成基线`
+      )
+    }
+    const results = []
+    for (const scene of sceneList) {
+      const currentPath = join(currentDir, scene.file)
+      writeFileSync(currentPath, captured.get(scene.id))
+      const baselinePath = join(BASELINE_DIR, scene.file)
+      if (!existsSync(baselinePath)) {
+        results.push({
+          id: scene.id,
+          file: scene.file,
+          baseline: `tests/visual/baseline/${scene.file}`,
+          current: `.cache/screenshot-diff/current/${scene.file}`,
+          changed: true,
+          diffPixels: -1,
+          totalPixels: 0,
+          diffRatio: 1,
+          threshold: RATIO_THRESHOLD,
+          error: '基线图缺失'
+        })
+        continue
+      }
+      const result = await diffScene(
+        baselinePath,
+        currentPath,
+        join(DIFF_DIR, `${scene.id}.diff.png`)
+      )
+      results.push({
+        id: scene.id,
+        file: scene.file,
+        baseline: `tests/visual/baseline/${scene.file}`,
+        current: `.cache/screenshot-diff/current/${scene.file}`,
+        ...result,
+        threshold: RATIO_THRESHOLD
+      })
+    }
+    const changedScenes = results.filter((item) => item.changed).map((item) => item.id)
+    checkFailed = changedScenes.length > 0
+    const report = {
+      generatedAt: new Date().toISOString(),
+      mode: 'check',
+      viewport: VIEWPORT,
+      theme,
+      skin: 'classic',
+      channelThreshold: CHANNEL_THRESHOLD,
+      ratioThreshold: RATIO_THRESHOLD,
+      elapsedMs: Date.now() - startedAt,
+      passed: !checkFailed,
+      scenes: results
+    }
+    writeFileSync(join(DIFF_DIR, 'report.json'), `${JSON.stringify(report, null, 2)}\n`, 'utf8')
+    for (const item of results) {
+      const percent = (item.diffRatio * 100).toFixed(4)
+      if (item.changed) {
+        console.log(
+          `✗ ${item.id} 变化：差异像素 ${item.diffPixels} / ${item.totalPixels}（${percent}%）超过阈值 0.05%` +
+            `${item.error ? ` · ${item.error}` : ''}`
+        )
+      } else {
+        console.log(`✓ ${item.id} 一致：差异像素 ${item.diffPixels}（${percent}%）`)
+      }
+    }
+    if (checkFailed) {
+      console.error(`\n✗ 视觉回归未通过：${changedScenes.join('、')} 有变化`)
+      console.error('  → 报告：.cache/screenshot-diff/report.json；差异图：.cache/screenshot-diff/<scene>.diff.png')
+      console.error('  → 确认是预期改动后运行 npm run update:screenshots 重写基线并人工复核')
+      process.exitCode = 1
+    } else {
+      console.log(`\n视觉回归通过 ✓（${results.length} 个场景均与基线一致）`)
+    }
+  }
+} catch (error) {
+  scriptError = error
+  console.error(`截图脚本失败：${error instanceof Error ? error.message : String(error)}`)
+  if (proc) await quit(proc, cdp)
+} finally {
+  if (scriptError || checkFailed || keepTemp) {
+    console.log(`临时目录保留：${runDir}`)
+  } else {
+    rmSync(runDir, { recursive: true, force: true })
+  }
+  if (scriptError) process.exitCode = 1
+}

@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "viewport": {
+    "width": 1480,
+    "height": 920,
+    "dpr": 1
+  },
+  "theme": "dark",
+  "skin": "classic",
+  "scenes": [
+    {
+      "id": "01-welcome",
+      "file": "01-welcome.png",
+      "description": "全新 userData 启动后的欢迎页（尚无图库）",
+      "state": "空态：尚未创建任何图库"
+    },
+    {
+      "id": "02-empty-library",
+      "file": "02-empty-library.png",
+      "description": "刚创建空图库、尚未导入照片时的空态",
+      "state": "空态：图库 0 张照片"
+    },
+    {
+      "id": "03-gallery",
+      "file": "03-gallery.png",
+      "description": "导入 24 张确定性 fixture 后的瀑布流默认视图",
+      "state": "有数据：24 张（按最新导入排序）；导入后重载回默认视图，无瞬态浮层"
+    },
+    {
+      "id": "04-lightbox",
+      "file": "04-lightbox.png",
+      "description": "打开排序第一张照片的灯箱，指针移到视口中心等待按需工具条退隐",
+      "state": "沉浸态：指针静止于视口中心 3.6 秒后，工具条已退到静止 0.38 透明度"
+    },
+    {
+      "id": "05-settings",
+      "file": "05-settings.png",
+      "description": "设置弹层（默认「外观」tab）",
+      "state": "弹层打开：已取消灯箱留下的选中态（无详情面板），背景为 24 张瀑布流"
+    },
+    {
+      "id": "06-pick-delivery",
+      "file": "06-pick-delivery.png",
+      "description": "选片交付视图",
+      "state": "空态：0 条选片单（未创建草稿，固定为无数据状态）"
+    }
+  ]
+}
