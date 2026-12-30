@@ -16,6 +16,8 @@
 | 菜单 | Windows 5 个菜单（文件/编辑/视图/帮助等既有结构） |
 | 原生模块 | `onnxruntime-node` / `@img/sharp*` 需按平台裁剪并 `asarUnpack`；`npmRebuild: false` |
 | 图标容器 | `win.icon = build/icon.ico`（7 帧 32bit RGBA PNG：16/24/32/48/64/128/256）、`mac.icon = build/icon.icns`（11 chunk Apple 标准 OSType）；由 `npm run gen:icons`（含 `scripts/pack-icons.mjs`）生成并提交，`npm run check:icon` 守卫；`build/icon.png` 路径保留 |
+| 工程守卫 | `scripts/stats.mjs`（`npm run stats`：162 非测试文件；总行 42,876 / 非空行 39,756；SCC 0；禁用词 0；双口径）；`scripts/check-architecture.mjs`（`npm run check:architecture`，`--self-test` / `--snapshot`）+ `scripts/architecture-baseline.json`（31 个 >350 非空行文件快照）；`build.yml` 在 `Icon check` 后执行 `Architecture guard` |
+| 视觉回归 | `scripts/check-screenshots.mjs`（`npm run check:screenshots` / `update:screenshots`）+ `tests/visual/baseline/` 6 张 1480×920 基线（classic+dark；场景 01-welcome / 02-empty-library / 03-gallery / 04-lightbox / 05-settings / 06-pick-delivery）+ `manifest.json`；`04-lightbox` 固定为「方案 B 锁定常显态」并断言 chrome 透明度后截图；本批**仅本地必跑**，未接 CI |
 
 ---
 
@@ -28,6 +30,8 @@
 5. 未配置更新源时保持 disabled；不得让自动更新阻塞离线使用（宪章 V）。
 6. 平台裁剪规则不得删掉当前构建目标的原生二进制；打包后用 `npm run verify:dist` 校验产物。
 7. 图标必须经多分辨率 `.ico` / `.icns` 直接提供，不得退化为单张 PNG 交给 electron-builder 缩放（会丢掉 `build/icons*` 中按档手工降级的 PNG，改用 512 等比缩放）；`build/icon.png` 路径不可删（窗口图标、files、README 引用）；CI 在打包前执行 `npm run check:icon`（守卫全档匣壁 + 井结构一致性与容器像素哈希）。
+8. 架构守卫在 CI 打包前执行（`npm run check:architecture`），四类规则不得放宽或绕过：① 非测试源码 0 循环依赖；② 依赖方向（renderer 不引 main / preload / electron / Node 内置；main 不引 renderer；preload 只引 shared / electron；shared 不引 main / renderer / preload / electron / Node）；③ 行数 ratchet（`scripts/architecture-baseline.json` 快照内 31 个文件非空行只许降；新文件非空行 ≤350；快照只能经显式 `--snapshot` 下调）；④ 非测试源码禁用 `: any` / `as any` / `@ts-ignore` / `@ts-expect-error` / 注释型 TODO·FIXME·HACK（不得把变量名 `todo` 误判）。违规应修代码，不得靠改脚本 / 删除快照条目放行。
+9. 性能基线只记录不设 CI 门槛：`npm run perf:check`（3 万条库）结果记录在 change 基线文档；统计/口径以 `npm run stats` 为唯一事实来源（双行数口径）。
 
 ---
 
@@ -39,3 +43,5 @@
 - [ ] 设置 `FRAMEPICK_UPDATE_URL`（或兼容旧名）时更新检查指向该地址；不设置时自动更新 disabled 且无报错。
 - [ ] 断网状态下安装与启动不受更新检查阻塞。
 - [ ] `npm run check:icon` 全绿；EXE / NSIS 安装器 / 卸载器 / 快捷方式内嵌 7 帧 PNG（16–256），macOS 真机 Dock / 访达 / 关于本机图标与 `Contents/Resources/icon.icns` 复核通过。
+- [ ] `npm run check:architecture` 全绿（0 环 / 0 越界 / 快照未超 / 禁用词 0）并作为 `Architecture guard` 步骤在 CI 打包前执行；`node scripts/check-architecture.mjs --self-test` 通过。
+- [ ] `npm run check:screenshots` 连续两次通过（6 场景 0 差异）；临时改一处可见样式时非零退出并产出 diff 报告；改动基线须显式 `npm run update:screenshots` 并人工复核。

@@ -22,6 +22,13 @@
 - 选中逻辑集中在 hooks/components，网格与瀑布流共用同一份状态，只呈现方式不同。
 - 装饰性品牌标：`Logo.tsx` 支持 `decorative?: boolean`（默认 `false`），为 true 时不输出 `role` / `aria-label`；`Welcome.tsx` 两处紧邻可见「拾帧」标题的 `<Logo>` 传入 `decorative`，读屏只播报一次。
 
+### 视觉回归基线（2026-12-31）
+
+- 脚本：`scripts/check-screenshots.mjs`（`npm run check:screenshots` 校验 / `npm run update:screenshots` 重写），Electron + CDP 截图，sharp 逐像素 diff（通道差 >16 计差异像素；任一场景差异占比 >0.05% 判失败并产出 `.cache/screenshot-diff/report.json` 与 `*.diff.png`）。
+- 基线：`tests/visual/baseline/` 6 张 1480×920、DPR 1、classic 皮肤 + 深色主题 PNG + `manifest.json`：`01-welcome`、`02-empty-library`、`03-gallery`（24 张确定性 fixture 瀑布流）、`04-lightbox`（**方案 B 锁定常显态**：反引号切出沉浸后断言工具条 1 / 顶部信息 0.72 / 右箭头 0.45 再截）、`05-settings`（默认外观 tab）、`06-pick-delivery`（固定空态）。
+- 确定性措施：临时 userData/图库；sharp 生成固定 24 张 fixture；固定主题/皮肤；`prefers-reduced-motion`；`--disable-features=OverlayScrollbar` + 会话内固定滚动容器；子进程 env 删除 `ELECTRON_RUN_AS_NODE`；`Page.bringToFront` + `Emulation.setFocusEmulationEnabled`。
+- 本批为**本地必跑**，未接入 CI（待批次 2 在真实 CI 稳定 2 次后再评估）；脚本为 Windows 路径，mac 未实机验证。
+
 ---
 
 ## ② 硬约束
@@ -32,6 +39,7 @@
 4. 样式改动不得同时改布局、字号、间距（纯灰阶施工说明的前提）。
 5. 视觉改动必须给网格与瀑布流两种视图、深色与浅色两套截图。
 6. 禁止用 `aria-hidden` / `inert` 隐藏控件或装饰元素（含 `Logo`）；需要让装饰性 SVG 不进入无障碍树时，通过省略 `role` / `aria-label` 实现。
+7. 视觉回归基线（`tests/visual/baseline/*.png` + `manifest.json`）是受保护资产：改任何可见样式 / 文案前后必须运行 `npm run check:screenshots`；只有确认是预期改动才可 `npm run update:screenshots` 并人工复核新基线；不得通过提高 diff 阈值、删场景或改确定性参数来绕过拦截。
 
 ---
 
@@ -42,3 +50,4 @@
 - [ ] 工作台三层结构不变；搜索全量源码与文案无"全部"开关残留。
 - [ ] 深色 / 浅色截图各一组；`npm run typecheck` 与 `npm test` 全绿。
 - [ ] 欢迎页 Logo 旁有同名可见文字时只播报一次「拾帧」；`npm run check:ui-guards` 全绿且无 `aria-hidden` / `inert` 新增。
+- [ ] UI 类 change 交付前 `npm run check:screenshots` 连续两次通过（6 场景 0 差异）；如有预期视觉变化，已 `npm run update:screenshots` 更新基线并人工复核、在 change 中说明原因。
