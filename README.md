@@ -1,378 +1,378 @@
-# 拾帧 · framepick
+# Framepick — local-first photo library for photographers
 
-**中文 | [English](README.en.md)**
+**English | [中文](README.zh.md)**
 
-> 存照更名为拾帧，数据与设置不变。English README: [README.en.md](README.en.md)
+> Formerly Cunzhao (存照). Renamed to Framepick (拾帧) in v0.10.0 — your photos, libraries and settings stay where they are.
 
 <p align="center">
-  <img src="build/icon.png" width="96" alt="framepick logo" />
+  <img src="build/icon.png" width="96" alt="Framepick app icon" />
 </p>
 
 <p align="center">
-  <b>给摄影师的本地图片库</b><br />
-  照片留在你的硬盘上，找图、挑片、交付都在一个窗口里完成。
+  <b>A local-first photo library for photographers</b><br />
+  Shoot → cull → get client picks → deliver finals. Your originals never move, never upload.
 </p>
 
 <p align="center">
-  <a href="https://github.com/kaobei-renzhe/framepick/releases"><b>⬇ 下载最新版</b></a>
+  <a href="https://github.com/kaobei-renzhe/framepick/releases"><b>⬇ Download latest release</b></a>
   &nbsp;·&nbsp;
-  <a href="#第一次打开约-3-分钟">快速上手</a>
+  <a href="#first-run-about-3-minutes">Quick start</a>
   &nbsp;·&nbsp;
-  <a href="#日常怎么用">功能一览</a>
+  <a href="#everyday-use">Features</a>
 </p>
 
 <p align="center">
-  Windows 10 / 11 · macOS 12+ · 免费开源（MIT）· 默认完全离线
+  Windows 10 / 11 · macOS 12+ · Free &amp; open source (MIT) · Fully offline by default
 </p>
 
 <p align="center">
-  <b>framepick</b> — a local-first photo library for photographers.<br />
-  Chinese-first semantic search (CLIP) · star-based culling · client proofing — all offline.<br />
-  Your originals never move, never upload.
+  <b>framepick</b> — offline photo culling, client proofing and a local photo library for photographers.<br />
+  Semantic photo search (CLIP) · star-based culling with RAW + JPEG pairing · client proofing · Lightroom / Bridge sidecar workflow.<br />
+  No cloud, no account, no uploads — your originals stay on your disk.
 </p>
 
 <p align="center">
-  <sub>The UI is Chinese-first; English semantic search works out of the box.</sub>
+  <sub>The app UI is currently Chinese-first; the English UI is on the roadmap. English semantic search works out of the box.</sub>
 </p>
 
 ---
 
-## 为什么用它
+## Why Framepick
 
-拍完一场照片，系统自带的文件管理器不够用，网盘又不想把原图传上去——拾帧补的就是这一段：
+After a shoot, the built-in file manager is not enough and you do not want to upload RAW originals to a cloud drive. Framepick fills exactly that gap:
 
-- **照片不搬家**：只在你指定的文件夹里建一份索引和缩略图，原图原地不动、不改名、不删除。
-- **从一堆照片到客户拿到的成品**：打星挑片 → 生成客户选片页 → 客户回传 → 只看客户要的 → 导出成品。
-- **学别人的片子**：人像维度（景别、光线、氛围…）标好，灯箱里圈出一块画面提问，AI 先反问你两轮再给答案。
-- **用中文找图**：不用记文件名，「海边的日落」「低饱和冷色调的街拍」都能搜。
+- **Your photos stay put**: Framepick only builds an index and thumbnails in the folder you choose. Originals are never moved, renamed or deleted.
+- **From a folder of RAW files to delivered finals**: star-based culling → generate a client proofing page → import the client's reply → see only what they picked → export delivery-ready files.
+- **Learn from other photographers' work**: tag portrait dimensions (shot size, lighting, mood…), draw a box on a photo in the lightbox, and let AI ask you two rounds of questions before giving its answer.
+- **Find photos in natural language**: no need to remember filenames — search for "sunset at the beach" or "low-saturation cold-toned street photo".
 
-## 安装
+## Install
 
-**[⬇ 从 Releases 下载最新版](https://github.com/kaobei-renzhe/framepick/releases)**
+**[⬇ Download the latest release from GitHub Releases](https://github.com/kaobei-renzhe/framepick/releases)**
 
-**Windows**
+### Windows
 
-1. 在 [Releases](https://github.com/kaobei-renzhe/framepick/releases) 页面下载最新的 `.exe`，双击运行。
-2. 安装包没有买代码签名，Windows 会提示「已保护你的电脑」→ 点「更多信息」→「仍要运行」。
-3. 装完从开始菜单打开「拾帧」。
+1. Download the latest `.exe` from [Releases](https://github.com/kaobei-renzhe/framepick/releases) and double-click it.
+2. The installer is not code-signed, so Windows SmartScreen will say "Windows protected your PC" → click **More info** → **Run anyway**.
+3. After installation, open **Framepick (拾帧)** from the Start menu.
 
-**macOS**
+### macOS
 
-- **Apple 芯片（arm64）**：在 [Releases](https://github.com/kaobei-renzhe/framepick/releases) 页面下载 `.dmg`。这是 CI 在 Apple 芯片 runner 上产出的预编译包。
-- **Intel 芯片（x64）**：暂无预编译包 —— 原生模块没法交叉打包，需要在 Intel Mac 上自己构建：
+- **Apple Silicon (arm64)**: download the `.dmg` from [Releases](https://github.com/kaobei-renzhe/framepick/releases). This is a prebuilt package produced by CI on an Apple Silicon runner.
+- **Intel (x64)**: there is no prebuilt package yet — native modules cannot be cross-packaged, so build it on your Intel Mac:
 
 ```bash
 npm ci
 npm run dist:mac
 ```
 
-产物在 `release/` 下。注意：在哪种架构的 Mac 上构建，就产出哪种架构的 dmg（不会一次产出两个）。自己构建出来的包不会被 macOS 拦，不用管下面这一节；只有从网上下载的包才需要。
+The output lands in `release/`. The architecture of the Mac you build on determines the dmg architecture (one dmg per build). A locally built package is not blocked by macOS; only builds downloaded from the internet need the steps below.
 
-**第一次打开被 macOS 拦住怎么办（约 1 分钟）**
+### First launch blocked by macOS (about 1 minute)
 
-从网上下载的包，第一次双击会被 macOS 拦一下，弹窗写「"拾帧"无法打开，因为 Apple 无法检查其是否包含恶意软件」。这不是病毒，也不是文件坏了 —— 是因为这个包没有买 Apple 的开发者证书（每年 99 美元）。放行一次就好，以后双击正常打开。
+A downloaded build is blocked on first launch because the app is not signed with an Apple Developer certificate (US$99/year) and is not notarized. It is not a virus and the download is not broken — you only need to allow it once.
 
-**macOS 15（Sequoia）及更新版本：**
+**macOS 15 (Sequoia) and later:**
 
-1. 先双击一次「拾帧」，看到弹窗后点 **「完成」**。⚠️ 别点「移到废纸篓」，那是把 App 删了。
-2. 打开 **「系统设置」**（屏幕左上角 菜单 →「系统设置…」）。
-3. 点 **「隐私与安全性」**，把页面往下滚到 **「安全性」** 区域。
-4. 看到一行「"拾帧"已被阻止，以保护你的 Mac」，点它右边的 **「仍要打开」**。
-5. 系统要求验证身份：按 **触控 ID** 或输入**开机密码**。
-6. 再弹一次确认框，点 **「打开」**。完成，以后不会再问。
+1. Double-click **Framepick (拾帧)** once, then click **Done** in the dialog. ⚠️ Do not click "Move to Trash" — that deletes the app.
+2. Open **System Settings** (Apple menu → System Settings…).
+3. Go to **Privacy & Security** and scroll down to the **Security** section.
+4. Find the line `"拾帧" was blocked to protect your Mac`, then click **Open Anyway** next to it.
+5. Authenticate with **Touch ID** or your login password.
+6. Confirm once more with **Open**. Done — it will open normally from now on.
 
-> 第 4 步那个「仍要打开」按钮**只有在你第 1 步双击过之后才会出现**。没看到就回第 1 步。
+> The **Open Anyway** button only appears *after* you have double-clicked the app once in step 1. If you do not see it, go back to step 1.
 
-**macOS 14（Sonoma）及更早版本：**
+**macOS 14 (Sonoma) and earlier:**
 
-右键（或按住 Control 键）点「拾帧」→ 选 **「打开」** → 在弹窗里再点一次 **「打开」**。
+Right-click (or Control-click) **Framepick (拾帧)** → **Open** → click **Open** in the dialog.
 
-**如果提示的是「"拾帧"已损坏，无法打开」而不是「无法验证开发者」**
+**If macOS says the app "is damaged" instead of "cannot be verified"**
 
-那说明你下的是 0.8.1 或更早的版本，打包时漏了签名，是发布方的 bug，不是你的电脑问题。升级到 0.8.2 或更高版本即可。急用的话，打开「终端」（在「启动台」里搜 Terminal），粘贴这一行后回车：
+That means you downloaded v0.8.1 or earlier, which shipped without a signature — a packaging bug on our side, not a problem with your Mac. Upgrade to v0.8.2 or later. As an emergency workaround, open Terminal and run:
 
 ```bash
 xattr -cr /Applications/拾帧.app
 ```
 
-然后再双击打开。这条命令只是把"从网上下载"这个标记去掉，不修改 App 本身。
+Then double-click the app again. This command only removes the "downloaded from the internet" quarantine flag; it does not modify the app.
 
-**懒得自己动手？让 AI 代劳**
+**Prefer to let an AI assistant install it for you?**
 
-把下载好的安装包路径发给你常用的 AI 助手，附一句：
+Send the installer path to your AI assistant with this prompt:
 
-> 帮我装好拾帧：运行这个 exe，按默认设置装完，然后打开一次确认能启动。
+> Install Framepick (拾帧) for me: run this exe, finish the installer with the default options, then launch it once to verify it starts.
 
-卸载：Windows 在 设置 → 应用 里卸载；macOS 把「拾帧」拖进废纸篓。**卸载不会删你的照片和图库。**
+Uninstall: on Windows, use Settings → Apps; on macOS, drag **拾帧** to the Trash. **Uninstalling never deletes your photos or libraries.**
 
-## 第一次打开（约 3 分钟）
+## First run (about 3 minutes)
 
-1. **新建图库**：选一个空文件夹，或选你已有的照片目录。
-   - 图库就是一个普通文件夹，里面会多出 `library.db` 和 `thumbnails/` 等索引文件，原图不受影响。
-   - 不想让索引文件待在照片目录，可以到「设置 → 存储位置」把它们整体搬到别的盘。
-2. **导入照片**：把文件夹直接拖进窗口，或点工具栏「导入图片」。支持 JPEG / PNG / WebP / GIF / BMP / TIFF / AVIF / HEIC 等格式，以及 20 多种 RAW（读相机内嵌的预览图）。
-   - 导入中途关掉应用也没关系，下次启动会问你要不要接着导，已入库的不会重复处理。
-   - 图库目录里外部新增或删除的文件，会自动同步进来。
-3. **开始看**：单击选中（右侧出现信息面板），双击或按空格打开大图。
+1. **Create a library**: pick an empty folder or an existing photo folder.
+   - A library is just a normal folder with `library.db`, `thumbnails/` and other index files added. Your originals are untouched.
+   - If you do not want index files in the photo folder, move them to another drive in **Settings → Storage location**.
+2. **Import photos**: drag a folder into the window, or click **Import images** in the toolbar. Supports JPEG / PNG / WebP / GIF / BMP / TIFF / AVIF / HEIC and 20+ RAW formats (using the camera's embedded preview).
+   - It is fine to close the app mid-import: the next launch asks whether to resume, and already-imported files are not processed twice.
+   - Files added or removed outside the app inside the library folder are synced automatically.
+3. **Start browsing**: click to select (the info panel appears on the right), double-click or press Space to open the large view.
 
-## 日常怎么用
+## Everyday use
 
-### 找图
+### Find photos
 
-- 顶部搜索框输入关键词，可以再叠加评分、旗标、颜色、横竖构图、文件夹、标签等条件。
-- 左侧「智能文件夹」能把当前筛选条件存下来，下次一点就回到同样的结果。
-- 语义索引建好后，直接用中文描述找图，或者在某张图上点「找相似」。
+- Type keywords in the top search box and combine them with rating, flag, color, orientation, folder and tag filters.
+- **Smart folders** in the left sidebar save the current filter as a one-click view.
+- Once the semantic index is built, describe the photo in natural language, or click **Find similar** on any photo.
 
-### 挑片
+### Culling
 
-- 数字键 `0`–`5` 打星，`P` 留用 / `X` 淘汰 / `U` 清除旗标。
-- 连拍自动堆叠，点角标展开；RAW + JPEG 自动配对，默认只显示一张。
-- 「查找重复」用画面指纹找出同一张图的不同副本，一键清理。
+- Press `0`–`5` to rate, `P` to pick, `X` to reject, `U` to clear flags.
+- Burst shots are stacked automatically — click the badge to expand. RAW + JPEG pairs are grouped so only one image is shown by default.
+- **Find duplicates** uses visual fingerprints to detect copies of the same image and clean them up in one click.
 
-### 给客户选片
+### Client proofing
 
-1. 选中要发出去的照片（Ctrl 点选、Shift 连选、Ctrl+A 全选当前已加载的）。
-2. 工具栏点「生成选片页」：填标题和客户名，选水印位置与透明度，再选保存位置。
-   输出是一张**自包含的 HTML**，图片已经压好、水印烘进像素，断网也能打开。单次最多 999 张。
-3. 把 HTML 发给客户。客户双击打开，点「要 / 要修 / 不要」，最后复制一段文字发回给你。
-4. 回到应用点「导入选片结果」，把那段文字粘进去 → 预览 → 应用。
-5. 左侧会出现「客户已选」，点一下就只看客户要的（含要修的），接着导出成品。
+1. Select the photos to send (Ctrl-click, Shift-click, Ctrl+A to select all currently loaded).
+2. Click **Generate proofing page** in the toolbar: enter title and client name, choose watermark position and opacity, then pick a save location.
+   The result is a **self-contained HTML** file with compressed images and baked-in watermarks that opens offline. Up to 999 photos per page.
+3. Send the HTML file to your client. They open it, mark **Pick / Retouch / Reject**, then copy the generated summary and send it back.
+4. In Framepick, click **Import client selection**, paste the reply → preview → apply.
+5. A **Client picks** entry appears in the sidebar — click it to see only what the client wants (including retouch requests), then export the finals.
 
-### 交付成品
+### Deliver finals
 
-选中照片 → 工具栏「导出成品」：
+Select photos → **Export finals** in the toolbar:
 
-- **转成 JPEG**：可选长边（原尺寸 / 2560 / 2048 / 1600 / 1200）、画质，可加水印文字。
-- **原件复制**：原样拷贝，RAW、EXIF、色彩配置全部保留。
-- 命名可用原名，也可以「前缀-001」连续编号；同名文件不会覆盖，会自动加 `-2`、`-3`。
-- 上次用的选项会记住，第二次导出不用重填。
+- **Convert to JPEG**: choose long-edge size (original / 2560 / 2048 / 1600 / 1200), quality, and optional text watermark.
+- **Copy originals**: copy files as-is, preserving RAW, EXIF and color profiles.
+- Name files with the original name, or sequentially as `prefix-001`. Existing files are never overwritten — `-2`, `-3` suffixes are added automatically.
+- The last used options are remembered, so the second export needs no re-entry.
 
-### 学片与复盘（灯箱）
+### Study & review (lightbox)
 
-1. 大图里按 `N` 打开右侧档案，切到「研读」。
-2. 按 `F`，在画面上拖出一个框，框住你想问的那一块。
-3. 写下你的观察或问题，选「AI 反问」或「直接告诉我」。
-   - AI 会先反问你，最多两轮，第三轮一定给解释。
-   - 没配大模型也能用，纯当笔记本记。
-4. 别人的好片子可以在「信息」里勾「这是参考片」，研读模式会自动切过去。
-5. 点图上的框，会跳回对应的那条笔记。
+1. Press `N` in the large view to open the right-hand panel, then switch to **Study**.
+2. Press `F`, then drag a box over the part of the frame you want to ask about.
+3. Write your observation or question and choose **AI asks back** or **Tell me directly**.
+   - The AI asks you up to two rounds of questions, then always explains on the third round.
+   - Works as a plain notebook even without an LLM configured.
+4. For someone else's great shot, tick **Reference photo** in the Info panel and Study mode switches automatically.
+5. Click a box on the image to jump back to its note.
 
-### 器材与备份
+### Gear & backup
 
-- 左侧「装备」：录入机身、镜头、配件，按 13 种拍摄场景给出必带 / 可选清单，也能统计每件器材的实际出片量。
-- 左侧「维护 → 备份图库」：导出一个 zip；换机器时「从备份恢复」解到新文件夹就能继续用。可以设置按天自动备份并保留最近几份。
-- 同一处「导出素材清单」可以把当前筛选结果导成 CSV，交给别人对账或做表格。
+- **Gear** in the left sidebar: add bodies, lenses and accessories, get must-have / optional checklists for 13 shooting scenarios, and see how many keepers each piece of gear actually produced.
+- **Maintenance → Back up library**: export a zip; on a new machine use **Restore from backup** into a folder and continue. You can also schedule daily auto-backups and keep the most recent copies.
+- **Export asset list** in the same place exports the current filtered view as CSV for hand-off or spreadsheets.
 
-### 界面与其它
+### Interface & more
 
-- **多图库**：左侧栏顶部「拾帧」旁边的 ⇄ 按钮可以新建 / 切换图库，每个图库各自独立，互不干扰。
-- **界面**：4 套外观（默认 / 深色 / 浅色 / 高对比），默认跟随系统深浅色；左右两栏宽度能拖，尺寸会记住。
-- **缩略图**：工具栏右侧的「缩略图」滑杆可调大小；清晰度默认「自动」，按卡片尺寸和屏幕像素密度挑档，也能手动锁定低 / 中 / 高。
-- **拖出去**：按住 Alt 把卡片拖到资源管理器或微信、邮件里，可以直接当文件用。
-- **自动分类**：建好语义索引后，可以让它给照片打上「人像 / 风景 / 街拍」这类普通标签，阈值可调，也能一键清除。
-- **和 Lightroom / Bridge 配合**：设置里可以打开「XMP 侧车」，把星级、旗标、标签和短备注写到原图旁边的 `.xmp` 里，别的软件能直接读到；只写你手动做过的判断，不写 AI 评分，默认关闭。
+- **Multiple libraries**: the ⇄ button next to the library name at the top of the sidebar creates or switches libraries. Libraries are fully independent.
+- **Appearance**: 4 themes (default / dark / light / high contrast), follows the system by default; left and right panel widths are draggable and remembered.
+- **Thumbnails**: the slider on the right side of the toolbar adjusts thumbnail size; **Auto** picks a resolution tier from card size and display pixel density, and you can lock it to low / medium / high.
+- **Drag out**: hold Alt and drag a card to Explorer, WeChat or an email draft to use it as a file directly.
+- **Auto categorization**: after building the semantic index, Framepick can tag photos as ordinary labels such as "Portrait / Landscape / Street"; threshold adjustable, one-click clear.
+- **Lightroom / Bridge workflow**: enable **XMP sidecars** in Settings to write ratings, flags, tags and short notes to `.xmp` files next to your originals, readable by other software. Only manual judgments are written — AI scores are never written. Off by default.
 
-## 常用快捷键
+## Keyboard shortcuts
 
-macOS 上把 `Ctrl` 换成 `Cmd`；删除也可以直接按 `Backspace`。
+On macOS, use `Cmd` instead of `Ctrl`. You can also press `Backspace` to delete.
 
-| 按键 | 作用 |
+| Key | Action |
 | --- | --- |
-| 方向键 | 按画面位置移动选择 |
-| `J` / `K` | 上一张 / 下一张 |
-| 空格 | 打开大图 |
-| `0`–`5` | 打星 |
-| `P` / `X` / `U` | 留用 / 淘汰 / 清除旗标 |
-| `Ctrl + A` | 全选当前已加载的照片 |
-| `Ctrl + C` | 复制图片到剪贴板 |
-| `Ctrl + Z` | 撤销上一步（最多 20 步） |
-| `Delete` | 从图库移出（原图不动） |
-| `Esc` | 关闭大图 / 详情 / 取消选择 |
+| Arrow keys | Move selection by on-screen position |
+| `J` / `K` | Previous / next photo |
+| `Space` | Open large view |
+| `0`–`5` | Set star rating |
+| `P` / `X` / `U` | Pick / reject / clear flag |
+| `Ctrl + A` | Select all loaded photos |
+| `Ctrl + C` | Copy image to clipboard |
+| `Ctrl + Z` | Undo last action (up to 20 steps) |
+| `Delete` | Remove from library (originals untouched) |
+| `Esc` | Close large view / details / clear selection |
 
-大图里：
+In the large view:
 
-| 按键 | 作用 |
+| Key | Action |
 | --- | --- |
-| `←` `→` | 上一张 / 下一张 |
-| 滚轮、`+` / `-` | 缩放 |
-| 双击、`0` | 100% 查看 / 适应窗口 |
-| `R`、`Shift + R` | 顺时针 / 逆时针旋转（只影响查看，不改文件） |
-| `N` | 开关右侧档案 |
-| `F` | 开关框选 |
-| `Esc` | 先取消框选，再关档案，最后关大图 |
+| `←` `→` | Previous / next photo |
+| Scroll wheel, `+` / `-` | Zoom |
+| Double-click, `0` | 100% view / fit to window |
+| `R`, `Shift + R` | Rotate clockwise / counter-clockwise (view only, files untouched) |
+| `N` | Toggle right-hand panel |
+| `F` | Toggle draw-box mode |
+| `Esc` | Clear box first, then close panel, then close large view |
 
-## 数据放在哪
+## Where your data lives
 
-| 内容 | 位置 |
+| Content | Location |
 | --- | --- |
-| 原图 | 始终在你原来的位置，不改名、不移动、不删除 |
-| 索引与缩略图 | 默认在图库目录（`library.db`、`thumbnails/`、`previews/`、`vectors/`），可整体搬到别的盘 |
-| 配置与日志 | Windows 在 `%APPDATA%\framepick`，macOS 在 `~/Library/Application Support/framepick`，日志只在本地 |
-| 备份 | 一个可以拷走的 zip |
+| Originals | Always where you keep them — never renamed, moved or deleted |
+| Index & thumbnails | In the library folder by default (`library.db`, `thumbnails/`, `previews/`, `vectors/`); can be moved to another drive |
+| Config & logs | Windows: `%APPDATA%\framepick`; macOS: `~/Library/Application Support/framepick`. Logs stay local |
+| Backups | A portable zip file |
 
-删除照片只是把它从图库里移出（标记为已删除），**硬盘上的原图不会被删**；误删可以 `Ctrl / Cmd + Z` 撤销。
+Deleting a photo only removes it from the library (marked as deleted) — **the file on disk is never deleted**; accidental removals can be undone with `Ctrl / Cmd + Z`.
 
-## 可选功能（默认关闭）
+## Optional features (off by default)
 
-### 语义搜图（本地模型，只需下载一次）
+### Semantic search (local model, one-time download)
 
-第一次点左侧「语义索引」会下载模型：
+The first time you click **Semantic index** in the sidebar, Framepick downloads a model:
 
-- **Chinese-CLIP**（约 190 MB，中文效果更好，默认）
-- **SigLIP 2**（约 393 MB，多语言，可作对比）
+- **Chinese-CLIP** (~190 MB, best for Chinese, default)
+- **SigLIP 2** (~393 MB, multilingual, for comparison)
 
-下载完就能完全离线用中文搜图与自动分类。几万张的图库建议在「设置 → 语义索引」里打开「闲时自动建立」，让它慢慢跑。
+After download, search and auto-categorization run fully offline. For libraries with tens of thousands of photos, enable **Build index when idle** in Settings → Semantic index and let it run in the background.
 
-### AI 辅助（用你自己的大模型）
+### AI assist (bring your own LLM)
 
-三件事：照片质量评分、单张后期建议、一句话智能筛选。
+Three capabilities: photo quality scoring, per-photo editing advice, and one-sentence smart filtering.
 
-- 开启方式：设置 → 大模型 → 打开总开关 → 选服务商（OpenAI 兼容接口或 Anthropic）→ 填接口地址和模型名 → 粘 API Key → 点「测试连接」。
-- Key 用系统加密保存，界面上只显示 `sk-…abcd` 这样的掩码。
-- 总开关不开时，界面上**不会出现任何 AI 按钮**；三个能力还各有独立开关。
-- **没有后台自动调用**：只有你点按钮时，才会把压缩后的图片发给你自己配置的服务商。一次评分最多 12 张、智能筛选最多 30 张。
-- **量大先打招呼**：批量调用前会粗估这次要花多少 token，量级较大时先弹窗警示，确认后才发请求。
-- 评分结果会存进图库，可以按 AI 评分排序、筛选。
-- **默认只处理 ★★★ 及以上**：低于门槛、以及没标星的照片，AI 入口会直接藏起来，避免一次把整库都送给模型；想不限星级就选「全部照片」。
-- **还能限定文件夹**：同一处可以勾选若干个文件夹，只有这些文件夹里的照片才能用到 AI；不选就是全库。
-- **单张也一样**：不在范围内的照片，详情面板里不会出现 AI 评分、AI 后期建议和读片入口；把星级提上来，或去设置里放宽范围，按钮就会出现。已有的评分和笔记不受影响，随时能看。
-- **本机模型不计额度**：Ollama / 本机 OpenAI 兼容端点不需要 API Key，照片不出本机；外部服务按张数提醒与暂停。详见 [模型能力边界与可替换关系](docs/architecture/模型能力边界与可替换关系.md)。
+- Enable via Settings → LLM → master switch → choose provider (OpenAI-compatible or Anthropic) → enter base URL and model name → paste API key → **Test connection**.
+- API keys are stored with OS encryption and shown masked as `sk-…abcd`.
+- When the master switch is off, **no AI buttons appear anywhere**. Each of the three capabilities also has its own switch.
+- **No background calls**: images are sent to your configured provider only when you click a button. Up to 12 photos per scoring run and 30 photos for smart filtering.
+- **Heads-up before big runs**: token usage is estimated before batch calls; large runs show a warning dialog and wait for confirmation.
+- Scores are stored in the library and can be sorted and filtered.
+- **Defaults to ★★★ and above**: photos below the threshold or unrated hide AI entry points, avoiding sending a whole library to a model at once; choose "All photos" to remove the limit.
+- **Folder scoping**: in the same place you can limit AI to selected folders only.
+- **Per-photo behavior**: photos outside the scope hide AI scoring, advice and study entry points in the info panel; raise the rating or relax the scope to bring them back. Existing scores and notes remain visible.
+- **Local models do not count against quota**: Ollama / local OpenAI-compatible endpoints need no API key and photos stay on your machine; external services warn and pause based on usage. See [Model capability boundaries](docs/architecture/模型能力边界与可替换关系.md).
 
-### 外部 Agent 接入（MCP，默认关闭）
+### External agent access (MCP, off by default)
 
-让**你自己的 agent**（WorkBuddy / Claude Code / Cursor / Trae 等支持 MCP 的客户端）直接操作拾帧：搜图、看详情、打标签、设星级、改旗标、加文件夹、写备注、建智能文件夹。
+Let **your own agent** (WorkBuddy / Claude Code / Cursor / Trae and other MCP-capable clients) work directly with Framepick: search photos, read details, tag, set ratings, set flags, add to folders, write notes, create smart folders.
 
-- **开启**：设置 → 外部 Agent → 启用外部 Agent 接入（默认只读）；想让 agent 能写图库，再打开「允许写入」。
-- **接入**：复制设置页里的 MCP 配置片段，贴进客户端的 MCP 配置即可（客户端需支持以 `ELECTRON_RUN_AS_NODE=1` 运行 `mcp-bridge.cjs`，片段里已写好）。
-- **安全边界**：网关只监听 `127.0.0.1` 的随机端口 + 每次启动的随机 token；写操作只改图库索引（标签 / 星级 / 旗标 / 文件夹 / 备注 / 智能文件夹），**永远不碰磁盘原图**；导入、同步、删除、导出、LLM 调用一律不开放。
-- **可追溯**：每次工具调用都记审计日志（JSONL），设置页「最近调用」可看最近 20 条；外部写入不进 Ctrl+Z 撤销栈。
-- **13 个工具**：只读 7 个 —— `search_photos` / `get_photo` / `list_tags` / `list_folders` / `list_smart_folders` / `stats_overview` / `find_duplicates`；写 6 个 —— `tag_photos` / `set_rating` / `set_flag` / `add_to_folder` / `set_note` / `save_smart_folder`。
-- 旧版 MCP 配置（键名 `cunzhao`）需重新复制一次片段（0.10.0 起键名为 `framepick`）。
+- **Enable**: Settings → External Agent → enable external agent access (read-only by default); turn on **Allow writes** to let an agent modify the library.
+- **Connect**: copy the MCP config snippet from Settings into your client's MCP configuration (the client must support running `mcp-bridge.cjs` with `ELECTRON_RUN_AS_NODE=1`; the snippet already sets it up).
+- **Security boundary**: the gateway only listens on a random `127.0.0.1` port with a per-launch random token; write tools only touch the library index (tags / rating / flags / folders / notes / smart folders) and **never touch original files**. Import, sync, delete, export and LLM calls are never exposed.
+- **Auditable**: every tool call is logged to a JSONL audit log; Settings shows the latest 20 calls. External writes are not part of the Ctrl+Z undo stack.
+- **13 tools**: 7 read-only — `search_photos` / `get_photo` / `list_tags` / `list_folders` / `list_smart_folders` / `stats_overview` / `find_duplicates`; 6 write — `tag_photos` / `set_rating` / `set_flag` / `add_to_folder` / `set_note` / `save_smart_folder`.
+- Old MCP configs (key `cunzhao`, pre-0.10.0) must copy the snippet again (the key is `framepick` since 0.10.0).
 
-## 常见问题
+## FAQ
 
-**装的时候被 SmartScreen 拦住了？**
-正常，安装包没有代码签名。点「更多信息 → 仍要运行」即可。
+**SmartScreen blocked the installer?**
+Expected — the installer is not code-signed. Click "More info → Run anyway".
 
-**换电脑，或者把图库挪到移动硬盘？**
-把整个图库目录拷过去，在新机器上点「打开已有图库」。如果照片路径变了，用「维护 → 重新定位」，会按目录、文件名、画面指纹逐层帮你找回来。
+**New computer, or moving a library to an external drive?**
+Copy the whole library folder to the new machine and click **Open existing library**. If photo paths changed, use Maintenance → Relocate, which finds photos by folder, filename, then visual fingerprint.
 
-**RAW 能调色吗？**
-不能。拾帧只读 RAW 内嵌的预览图，负责看和挑，不代替 Lightroom / Capture One。
+**Can I develop RAW files in Framepick?**
+No. Framepick reads embedded RAW previews for viewing and culling — it does not replace Lightroom / Capture One.
 
-**会偷偷上传照片吗？**
-不会。除了你主动开启并手动点击的 AI 功能，所有处理都在本机完成。
+**Does it upload my photos secretly?**
+No. Every operation runs locally, except AI features that you explicitly enable and trigger manually.
 
-**索引文件能删吗？**
-能，删了下次重新导入或重建即可，原图不受影响。但标签、评分、笔记都存在索引里，删之前先备份。
+**Can I delete the index files?**
+Yes — re-import or rebuild next time; originals are unaffected. But ratings, tags and notes live in the index, so back up first.
 
-**同一个图库能在两个窗口打开吗？**
-不建议，两个进程会争 SQLite 的锁。想同时看两个图库，用「多图库」功能切换。
+**Can I open the same library in two windows?**
+Not recommended — two processes will contend for SQLite locks. Use the multiple-libraries switcher to view another library.
 
-## 从旧版本升级
+## Upgrading from older versions
 
-旧版「存照」或更早的「月巢」的配置、器材库、日志与密钥会在首次启动时自动迁移，图库路径和界面偏好不用重配，已下载的语义模型也会复用。确认新版正常后建议卸载旧版——两个版本同时开同一个图库会争锁。
+Settings, gear library, logs and keys from the old "Cunzhao" (存照) or earlier "Moonnest" (月巢) installs migrate automatically on first launch; library paths and UI preferences do not need to be reconfigured, and downloaded semantic models are reused. Uninstall the old version once the new one works — running both against the same library causes SQLite lock contention.
 
-## 给开发者
+## For developers
 
-技术栈：Electron 45 + React 19 + TypeScript，数据用 better-sqlite3，图像处理用 sharp，语义检索用 onnxruntime-node（Chinese-CLIP / SigLIP 2 的 int8 ONNX 模型）。
-Node 版本要求 ≥ 22（`.nvmrc` 固定 22，与 CI 一致）；原生模块必须在目标平台上 `npm install`，不要跨平台复用 `node_modules`。
+Stack: Electron 45 + React 19 + TypeScript. Data in better-sqlite3, image processing with sharp, semantic retrieval with onnxruntime-node (int8 ONNX models of Chinese-CLIP / SigLIP 2).
+
+Node ≥ 22 (`.nvmrc` pins 22, matching CI). Native modules must be installed on the target platform with `npm install` — do not reuse `node_modules` across platforms.
 
 ```bash
 npm install
-npm run dev        # 开发模式
-npm run typecheck  # 类型检查
-npm test           # 单元测试
-npm run build      # 构建到 out/
-npm run dist       # 打包 Windows 安装包到 release/
-npm run dist:mac   # 打包 macOS dmg（需在 macOS 上执行）
-npm run verify:dist # 检查打包产物里没有混入其他平台的二进制
-npm run bench:clip # 语义检索性能基准
+npm run dev        # development mode
+npm run typecheck  # type check
+npm test           # unit tests
+npm run build      # build to out/
+npm run dist       # build Windows installer into release/
+npm run dist:mac   # build macOS dmg (must run on macOS)
+npm run verify:dist # verify no other-platform binaries leaked into the package
+npm run bench:clip # semantic search benchmark
 ```
 
-目录结构：
+Project layout:
 
 ```
-src/main        主进程：数据库、导入、缩略图、备份、查重、语义索引、大模型接入
-src/preload     contextBridge 暴露的 window.api
-src/renderer    React 界面
-src/shared      两端共用的类型与常量
-build/          图标与打包资源
-docs/           技术方案与实测文档
+src/main        Main process: database, import, thumbnails, backup, dedupe, semantic index, LLM integration
+src/preload     window.api exposed via contextBridge
+src/renderer    React UI
+src/shared      Types and constants shared by both sides
+build/          Icons and packaging resources
+docs/           Technical notes and measurements
 ```
 
-## 发布与更新
+## Build & release
 
-### 打包
+### Packaging
 
 ```bash
-npm run dist      # Windows：release/framepick-<版本>-win-x64.exe + latest.yml + .exe.blockmap
-npm run dist:mac  # macOS：需要在 macOS 上执行
+npm run dist      # Windows: release/framepick-<version>-win-x64.exe + latest.yml + .exe.blockmap
+npm run dist:mac  # macOS: must run on macOS
 ```
 
-Windows 包已去掉 onnxruntime 的 DirectML 运行库（`DirectML.dll` / `dxil.dll` / `dxcompiler.dll`）。
-应用只用 CPU 推理，裁剪后语义索引、文本语义搜索与识图自动分类都实测通过：
+The Windows package strips onnxruntime's DirectML runtime (`DirectML.dll` / `dxil.dll` / `dxcompiler.dll`). Inference runs on CPU only; semantic indexing, text semantic search and auto-categorization are verified after stripping:
 
-| | 裁剪前 | 裁剪后 |
+| | Before | After |
 | --- | --- | --- |
-| 安装包 | 144.7 MB | 131.2 MB |
-| 解包体积 | 505 MB | 468.8 MB |
+| Installer size | 144.7 MB | 131.2 MB |
+| Unpacked size | 505 MB | 468.8 MB |
 
-对应 `package.json` 里 `files` 的三条排除；换 onnxruntime 版本后需要重新验证一次。
+This corresponds to the three `files` exclusions in `package.json`; re-verify after upgrading onnxruntime.
 
-### 自动更新
+### Auto-update
 
-更新源用 generic 静态文件服务，地址只从环境变量读取：
+The update feed is a generic static file server whose URL comes only from an environment variable:
 
 ```bash
-FRAMEPICK_UPDATE_URL=https://你的更新地址/framepick
+FRAMEPICK_UPDATE_URL=https://your-update-host/framepick
 ```
 
-- 留空：完全不联网检查，界面也不出现任何更新提示。
-- 地址必须是 https；只对本机（localhost / 127.0.0.1）放行 http，方便发布前自测。
-- 启动 10 秒后静默检查；失败只写日志，不弹窗。
-- 关于页可以手动「检查更新」，下载完成后点「重启安装」才会替换版本。
+- Empty: no network checks at all, no update UI anywhere.
+- URL must be HTTPS; HTTP is allowed only for localhost / 127.0.0.1 for pre-release testing.
+- A silent check runs 10 seconds after launch; failures are logged only, never pop up a dialog.
+- The About page has a manual **Check for updates**; after download, click **Restart and install** to switch versions.
 
-每次发版上传三个文件到该地址：
+Upload three files to the feed for each release:
 
-1. `framepick-<版本>-win-x64.exe`
+1. `framepick-<version>-win-x64.exe`
 2. `latest.yml`
-3. `framepick-<版本>-win-x64.exe.blockmap`
+3. `framepick-<version>-win-x64.exe.blockmap`
 
-记得先把 `latest.yml` 里的版本号改成新版本。打包配置里的 `publish.url` 只是让 electron-builder 生成 `latest.yml` 的占位地址，运行时以 `FRAMEPICK_UPDATE_URL` 为准（旧名 `PHOTOCOFFER_UPDATE_URL` / `LUNARIS_UPDATE_URL` 仍兼容）。
+Remember to update the version in `latest.yml` first. The `publish.url` in the packaging config is only a placeholder for electron-builder to generate `latest.yml`; at runtime `FRAMEPICK_UPDATE_URL` wins (legacy names `PHOTOCOFFER_UPDATE_URL` / `LUNARIS_UPDATE_URL` still work).
 
-回滚：把 `latest.yml` 换回上一版（版本号与文件都指回旧版），客户端下次检查会重新下载旧版并覆盖。`npm run dist` 会保留最近两个版本的安装包，上一版随时可以拿来回滚。
+Rollback: point `latest.yml` back to the previous version (version and file); clients will download and reinstall the older build on the next check. `npm run dist` keeps the last two installers so the previous version is always available.
 
-### 发布检查清单
+### Release checklist
 
-- [ ] `npm run typecheck` / `npm test` / `npm run check:contrast` 全过
-- [ ] `npm run dist` 成功，`release/` 下 exe、`latest.yml`、`.exe.blockmap` 齐全
-- [ ] `npm run verify:dist` 通过，产物里没有其他平台的二进制
-- [ ] 覆盖安装一次，确认「关于」页版本号正确
-- [ ] 语义搜图、AI 配置、图库切换各点一次
-- [ ] 三个文件上传到更新源，并把 `latest.yml` 版本号改成新版
-- [ ] 留空 `FRAMEPICK_UPDATE_URL` 启动一次，确认没有任何更新请求
+- [ ] `npm run typecheck` / `npm test` / `npm run check:contrast` all pass
+- [ ] `npm run dist` succeeds; exe, `latest.yml` and `.exe.blockmap` are in `release/`
+- [ ] `npm run verify:dist` passes; no other-platform binaries in the package
+- [ ] Overwrite-install once and confirm the version in About
+- [ ] Click through semantic search, AI settings and library switching
+- [ ] Upload the three files to the update feed and bump `latest.yml`
+- [ ] Start once with `FRAMEPICK_UPDATE_URL` empty and confirm no update requests
 
-## 已知限制
+## Known limitations
 
-- 只提供 Windows 与 macOS 的打包配置，Linux 尚未配置。
-- macOS 安装包使用 ad-hoc 临时签名（`build.mac.identity: "-"`），保证 Apple 芯片能正常加载，但没有 Apple 开发者证书、也未公证：首次打开需在「系统设置 → 隐私与安全性 → 仍要打开」手动放行一次（macOS 15 起右键「打开」的绕过方式已被 Apple 移除）。要做到下载即开、完全无提示，需要 Apple Developer 账号（99 美元/年）做 Developer ID 签名 + 公证 —— 非必需，不影响使用。
-- macOS 包的自动更新在 ad-hoc 签名下不可用（Squirrel.Mac 需要校验更新包的签名身份，ad-hoc 没有 Team ID）。当前 `publish` 地址仍是占位符，更新功能本未启用，不影响正常使用。
-- macOS 原生模块（better-sqlite3 / sharp / onnxruntime）必须在 macOS 上安装与打包，Windows 上只能打 Windows 包。
-- RAW 只读内嵌预览，不支持在应用内调整显影参数。
-- HEIC / HEIF 依赖系统的 HEIF 解码器：macOS 自带，Windows 需要装「HEIF 图像扩展」，没装时可能读不出来。
-- 语义搜索与自动分类需要先建向量索引，首次耗时与图库规模相关。
-- AI 功能依赖服务商：模型必须支持看图；智能筛选只覆盖当前已加载的 30 张。
-- AI 评分不会自动失效，原图被替换或换了模型后需要手动重新评分。
+- Only Windows and macOS packaging are configured; Linux is not configured yet.
+- macOS builds use an ad-hoc signature (`build.mac.identity: "-"`) so native modules load on Apple Silicon, but they are not signed with an Apple Developer certificate and not notarized: on first launch, allow the app once in System Settings → Privacy & Security → Open Anyway (macOS 15 removed the right-click → Open workaround). Fully prompt-free launching requires an Apple Developer account (US$99/year) with Developer ID signing + notarization — not required for normal use.
+- Auto-update on macOS does not work under ad-hoc signing (Squirrel.Mac validates the update's signing identity, and ad-hoc has no Team ID). The `publish` URL is still a placeholder and updates are disabled by default anyway.
+- macOS native modules (better-sqlite3 / sharp / onnxruntime) must be installed and packaged on macOS; Windows can only build Windows packages.
+- RAW is preview-only; in-app develop adjustments are not supported.
+- HEIC / HEIF relies on the system decoder: built into macOS; on Windows install the "HEIF Image Extensions" if images fail to load.
+- Semantic search and auto-categorization require a vector index first; initial build time scales with library size.
+- AI features depend on the provider: the model must accept images; smart filtering only covers the 30 currently loaded photos.
+- AI scores do not invalidate automatically; re-score manually after replacing originals or changing models.
 
-## 许可证
+## License
 
 [MIT](LICENSE)
 
-## 致谢
+## Credits
 
-- [Chinese-CLIP](https://github.com/OFA-Sys/Chinese-CLIP) 提供中文图文模型
-- [SigLIP 2](https://huggingface.co/google/siglip2-base-patch16-224) 提供多语言零样本图文模型
-- [Xenova/chinese-clip-vit-base-patch16](https://huggingface.co/Xenova/chinese-clip-vit-base-patch16) 提供 ONNX 转换版本
-- [onnx-community/siglip2-base-patch16-224-ONNX](https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX) 提供 SigLIP 2 的 ONNX 转换版本
-- [Electron](https://www.electronjs.org/)、[React](https://react.dev/)、[better-sqlite3](https://github.com/WiseLibs/better-sqlite3)、[sharp](https://sharp.pixelplumbing.com/)
+- [Chinese-CLIP](https://github.com/OFA-Sys/Chinese-CLIP) — Chinese image-text model
+- [SigLIP 2](https://huggingface.co/google/siglip2-base-patch16-224) — multilingual zero-shot image-text model
+- [Xenova/chinese-clip-vit-base-patch16](https://huggingface.co/Xenova/chinese-clip-vit-base-patch16) — ONNX conversion
+- [onnx-community/siglip2-base-patch16-224-ONNX](https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX) — ONNX conversion of SigLIP 2
+- [Electron](https://www.electronjs.org/), [React](https://react.dev/), [better-sqlite3](https://github.com/WiseLibs/better-sqlite3), [sharp](https://sharp.pixelplumbing.com/)
