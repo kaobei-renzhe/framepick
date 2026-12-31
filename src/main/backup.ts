@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, wri
 import { basename, dirname, join, relative, sep } from 'node:path'
 import { CURRENT_SCHEMA, getDb, getIndexPath, getLibraryPath } from './db'
 import { exportRows, stats } from './repo'
+import { verifyBackupArchive } from './selfheal/archive'
 import { ZipWriter, listZipEntries, readZipEntry } from './zip'
 
 function walkFiles(dir: string, onFile: (fullPath: string) => void): void {
@@ -70,6 +71,8 @@ export async function createBackup(
 }
 
 export function restoreBackup(zipPath: string, targetDir: string): { files: number } {
+  const verified = verifyBackupArchive(zipPath)
+  if (!verified.ok) throw new Error(`备份文件校验失败：${verified.reason ?? '未知原因'}`)
   const entries = listZipEntries(zipPath)
   const hasDb = entries.some((entry) => entry.name === 'library.db')
   if (!hasDb) throw new Error('备份包里没有图库的数据文件，可能不是拾帧的备份')
@@ -83,7 +86,7 @@ export function restoreBackup(zipPath: string, targetDir: string): { files: numb
       }
       const app = String(meta.app ?? '')
       // 旧备份（lunaris / image-nest）必须继续能恢复，否则历史备份全被判成"别人的"
-      if (app && app !== 'photocoffer' && app !== 'lunaris' && app !== 'image-nest') {
+      if (app && app !== 'photocoffer' && app !== 'lunaris' && app !== 'image-nest' && app !== 'framepick') {
         throw new Error('这不是拾帧的备份')
       }
       const version = Number(meta.userVersion ?? 0)

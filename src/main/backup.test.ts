@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -37,6 +37,10 @@ function makeZip(file: string, meta: unknown, dbBytes: Buffer): void {
   writer.finish()
 }
 
+function validDbBytes(): Buffer {
+  return readFileSync(join(root, 'Library', 'library.db'))
+}
+
 describe('备份与恢复', () => {
   it('正常备份可以恢复出库文件与缩略图目录', async () => {
     const zip = join(root, 'backup.zip')
@@ -57,7 +61,7 @@ describe('备份与恢复', () => {
 
   it('拒绝更新版本的备份', () => {
     const zip = join(root, 'future.zip')
-    makeZip(zip, { app: 'lunaris', userVersion: CURRENT_SCHEMA + 1 }, Buffer.from('db'))
+    makeZip(zip, { app: 'lunaris', format: 1, userVersion: CURRENT_SCHEMA + 1 }, Buffer.from('db'))
     expect(() => restoreBackup(zip, join(root, 'Future'))).toThrow(/更新版本/)
   })
 
@@ -69,7 +73,7 @@ describe('备份与恢复', () => {
 
   it('兼容旧版 image-nest 标记', () => {
     const zip = join(root, 'legacy.zip')
-    makeZip(zip, { app: 'image-nest', userVersion: 2 }, Buffer.from('db'))
+    makeZip(zip, { app: 'image-nest', format: 1, userVersion: 2 }, validDbBytes())
     const result = restoreBackup(zip, join(root, 'Legacy'))
     expect(result.files).toBe(1)
   })
@@ -77,7 +81,7 @@ describe('备份与恢复', () => {
   it('改名后仍能恢复 photocoffer / lunaris 标记的旧备份', () => {
     for (const app of ['photocoffer', 'lunaris']) {
       const zip = join(root, `legacy-${app}.zip`)
-      makeZip(zip, { app, userVersion: CURRENT_SCHEMA }, Buffer.from('db'))
+      makeZip(zip, { app, format: 1, userVersion: CURRENT_SCHEMA }, validDbBytes())
       const result = restoreBackup(zip, join(root, `Restored-${app}`))
       expect(result.files).toBe(1)
     }

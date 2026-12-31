@@ -72,6 +72,7 @@ import { isMac, isWindows } from './platform'
 import { quotaSnapshot, resetQuota, saveQuotaSettings } from './llm/quota'
 import type { LlmQuotaSettings } from '../shared/quota'
 import { startAutoBackup } from './scheduler'
+import { assertIndexHealthy, registerSelfHealIpc } from './selfheal'
 import { checkForUpdates, onUpdateStatus, quitAndInstall, updateStatus, updatesEnabled } from './updater'
 import {
   clipStatus,
@@ -331,13 +332,11 @@ function askDialog(options: AppDialogOptions): Promise<AppDialogResult> {
   })
 }
 
-/** 暂停/继续/取消后立刻把最新状态推给界面，不用等下一个文件处理完 */
 function pushImportStatus(): void {
   const status = importStatus()
   if (status) activeWindow()?.webContents.send('import:progress', status)
 }
 
-/** 切换界面风格时同步原生控件深浅与窗口底色，避免露出白底 */
 function applySkinNative(id: SkinId): void {
   const def = SKINS.find((skin) => skin.id === id) ?? SKINS[0]
   nativeTheme.themeSource = def.mode === 'auto' ? getTheme() : def.mode
@@ -369,6 +368,7 @@ export function stopLibraryWatcher(): void {
 }
 
 export function registerIpc(): void {
+  registerSelfHealIpc()
   ipcMain.handle('library:pick', async () => {
     const result = await dialog.showOpenDialog({
       title: '选择图库文件夹',
@@ -379,7 +379,6 @@ export function registerIpc(): void {
     return result.filePaths[0]
   })
 
-  /** 渲染层只能打开注册表里已有的库、刚选中的目录，或应用自己的数据目录内 */
   const isKnownLibraryPath = (dir: string): boolean => {
     if (isPickedPath(dir)) return true
     if (isInside(app.getPath('userData'), dir)) return true
@@ -410,7 +409,7 @@ export function registerIpc(): void {
     if (isImportRunning()) throw new Error('正在导入图片，等导入结束后再切换图库')
     if (!isKnownLibraryPath(dir)) throw new Error('请通过「打开图库」选择文件夹')
     if (!existsSync(dir)) throw new Error('图库目录不存在')
-    // 用户主动打开一个带 library.db 的目录时，以目录内的索引为准
+    assertIndexHealthy(dir, existsSync(join(dir, 'library.db')))
     if (existsSync(join(dir, 'library.db'))) setIndexDirFor(dir, null)
     openLibrary(dir)
     regroup()
@@ -425,11 +424,12 @@ export function registerIpc(): void {
   ipcMain.handle('library:last', async () => {
     const config = readConfig()
     if (!config.library) return { dir: null }
+    assertIndexHealthy(config.library)
     const indexDir = resolveIndexDir(config.library)
     if (!existsSync(join(indexDir, 'library.db'))) {
       // 索引目录不在了：把原因带回界面，别让用户以为图库凭空消失
       const mapped = getIndexDirFor(config.library)
-      const missing = libraryKey(mapped) !== libraryKey(config.library) ? mapped : undefined
+      const missing = libraryKey(mapped) !== libraryKey(config.library) ? mapped : config.library
       void log.warn('library', '上次的索引目录里没有 library.db', {
         library: config.library,
         indexDir

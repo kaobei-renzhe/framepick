@@ -2,6 +2,8 @@ import { mkdirSync, readdirSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { createBackup } from './backup'
 import { getLibraryPath } from './db'
+import { log } from './logger'
+import { verifyBackupArchive } from './selfheal/archive'
 import { getAutoBackup, saveAutoBackup } from './settings'
 
 export interface AutoBackupResult {
@@ -62,6 +64,19 @@ async function tick(onResult: (result: AutoBackupResult) => void): Promise<void>
     mkdirSync(directory, { recursive: true })
     const target = join(directory, `${PREFIX}${stamp()}.zip`)
     const result = await createBackup(target, false)
+    const verified = verifyBackupArchive(target)
+    if (!verified.ok) {
+      try {
+        rmSync(target, { force: true })
+      } catch {
+        /* 坏快照删不掉也不能 prune：旧备份必须原样保留 */
+      }
+      void log.warn('autobackup', '自动备份校验失败，已丢弃本次快照', {
+        path: target,
+        reason: verified.reason
+      })
+      throw new Error(`自动备份校验失败：${verified.reason ?? '未知原因'}`)
+    }
     prune(directory, Math.max(1, settings.keep))
     saveAutoBackup({ lastRunAt: Date.now() })
     lastFailureAt = 0

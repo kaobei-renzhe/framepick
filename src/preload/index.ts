@@ -13,7 +13,7 @@ import type {
   LibraryChange,
   FinalsExportProgress,
   PickExportProgress,
-  UpdateStatus,
+  UpdateStatus, HealBackupInfo, HealRestoreReport, HealRebuildReport, HealProgress,
   VolumeStatus,
   XmpProgress
 } from '../shared/types'
@@ -170,6 +170,11 @@ const api: Api = {
   findDuplicates: () => ipcRenderer.invoke('duplicates:find'),
   backupLibrary: () => ipcRenderer.invoke('library:backup'),
   restoreLibrary: () => ipcRenderer.invoke('library:restore'),
+  healBackups: () => ipcRenderer.invoke('heal:backups'),
+  healRestore: (payload) => ipcRenderer.invoke('heal:restore', payload),
+  healRebuild: (payload) => ipcRenderer.invoke('heal:rebuild', payload),
+  healReset: (payload) => ipcRenderer.invoke('heal:reset', payload),
+  healPick: (kind, libraryDir) => ipcRenderer.invoke('heal:pick', kind, libraryDir),
   exportCsv: () => ipcRenderer.invoke('library:exportCsv'),
   getAutoBackup: () => ipcRenderer.invoke('settings:autoBackup:get'),
   saveAutoBackup: (patch) => ipcRenderer.invoke('settings:autoBackup:save', patch),
@@ -181,15 +186,9 @@ const api: Api = {
   saveClipAutoIndex: (enabled: boolean) => ipcRenderer.invoke('clip:autoIndex:save', enabled),
   clipIndex: () => ipcRenderer.invoke('clip:index'),
   clipCancel: () => ipcRenderer.invoke('clip:cancel'),
-  clipSearchText: (
-    query: string,
-    filter: FilterState,
-    limit?: number,
-    offset?: number,
-    cap?: number
-  ) => ipcRenderer.invoke('clip:searchText', query, filter, limit, offset, cap),
-  clipSimilar: (itemId: number, limit?: number, offset?: number) =>
-    ipcRenderer.invoke('clip:similar', itemId, limit, offset),
+  clipSearchText: (query: string, filter: FilterState, limit?: number, offset?: number, cap?: number) =>
+    ipcRenderer.invoke('clip:searchText', query, filter, limit, offset, cap),
+  clipSimilar: (itemId: number, limit?: number, offset?: number) => ipcRenderer.invoke('clip:similar', itemId, limit, offset),
   clipDownloadModel: (id) => ipcRenderer.invoke('clip:download', id),
   autoTagCategories: () => ipcRenderer.invoke('clip:autoTagCategories'),
   addTagCategory: (name: string) => ipcRenderer.invoke('clip:tagCategory:add', name),
@@ -292,6 +291,11 @@ const api: Api = {
     ipcRenderer.on('backup:auto', handler)
     return () => ipcRenderer.removeListener('backup:auto', handler)
   },
+  onHealProgress: (cb: (progress: HealProgress) => void) => {
+    const handler = (_e: unknown, payload: HealProgress): void => cb(payload)
+    ipcRenderer.on('heal:progress', handler)
+    return () => ipcRenderer.removeListener('heal:progress', handler)
+  },
   onClipIndex: (cb: (progress: ClipProgress) => void) => {
     const handler = (_e: unknown, payload: ClipProgress): void => cb(payload)
     ipcRenderer.on('clip:index-progress', handler)
@@ -322,8 +326,7 @@ const api: Api = {
   portraitImportModel: () => ipcRenderer.invoke('portrait:importModel'),
   portraitRemoveModel: () => ipcRenderer.invoke('portrait:removeModel'),
   portraitScan: (ids: number[]) => ipcRenderer.invoke('portrait:scan', ids),
-  portraitOverride: (ids: number[], value: 0 | 1 | null) =>
-    ipcRenderer.invoke('portrait:override', ids, value),
+  portraitOverride: (ids: number[], value: 0 | 1 | null) => ipcRenderer.invoke('portrait:override', ids, value),
   onMenuAction: (cb: (id: string) => void) => {
     const handler = (_e: unknown, id: string): void => cb(id)
     ipcRenderer.on('menu:action', handler)
@@ -359,12 +362,11 @@ function reportRendererIssue(message: string, stack?: string): void {
       })
       .catch(() => undefined)
   } catch {
-    // 页面销毁时 ipcRenderer 可能已不可用；日志链路失败不能反过来影响页面
+    /* 页面销毁时 ipcRenderer 可能已不可用 */
   }
 }
 
 window.addEventListener('error', (event) => {
-  // isolated world 与页面不是同一个 realm，跨 realm 的 instanceof Error 恒为 false，只能鸭子类型取 stack
   const e = event.error
   const stack = e && typeof e.stack === 'string' ? e.stack : undefined
   reportRendererIssue(event.message || '渲染异常', stack)
@@ -373,10 +375,8 @@ window.addEventListener('error', (event) => {
 window.addEventListener('unhandledrejection', (event) => {
   const e = event.reason
   const stack = e && typeof e.stack === 'string' ? e.stack : undefined
-  const message =
-    e && typeof e.message === 'string' ? e.message : `未处理的 Promise 拒绝：${String(e)}`
+  const message = e && typeof e.message === 'string' ? e.message : `未处理的 Promise 拒绝：${String(e)}`
   reportRendererIssue(message, stack)
 })
 
-// 渲染层拿不到 process，这里只暴露一个平台字符串，避免用废弃的 navigator.platform
 contextBridge.exposeInMainWorld('env', { platform: process.platform })

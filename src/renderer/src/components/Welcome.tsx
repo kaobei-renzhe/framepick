@@ -14,35 +14,30 @@ import {
 import type { LibrarySummary } from '@shared/types'
 import { formatRelative } from '../lib/format'
 import Logo from './Logo'
-import { explainError } from '../lib/errorHint'
+import SelfHealEntry from './SelfHealEntry'
+import { errorText, explainError } from '../lib/errorHint'
 
 interface WelcomeProps {
   onReady: (dir: string) => void
-  /** 从已有图库切过来时，可以不做任何操作直接返回 */
   onBack?: () => void
   backLabel?: string
-  /** 上次的索引目录失效时的说明（原图还在，索引需要重建） */
   notice?: string | null
 }
-
 
 function coverStyle(id: string): CSSProperties {
   let hash = 0
   for (const ch of id) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
   const hue = hash % 360
-  return {
-    background: `linear-gradient(140deg, hsl(${hue} 38% 34%), hsl(${(hue + 28) % 360} 34% 22%))`
-  }
+  return { background: `linear-gradient(140deg, hsl(${hue} 38% 34%), hsl(${(hue + 28) % 360} 34% 22%))` }
 }
 
-function initial(name: string): string {
-  return name.trim().charAt(0) || '库'
-}
+const initial = (name: string): string => name.trim().charAt(0) || '库'
 
 export default function Welcome({ onReady, onBack, backLabel, notice }: WelcomeProps) {
   const [libraries, setLibraries] = useState<LibrarySummary[] | null>(null)
   const [covers, setCovers] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
+  const [corrupt, setCorrupt] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [menuId, setMenuId] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -50,18 +45,11 @@ export default function Welcome({ onReady, onBack, backLabel, notice }: WelcomeP
   const menuRef = useRef<HTMLDivElement | null>(null)
 
   const refresh = useCallback(async (): Promise<void> => {
-    try {
-      setLibraries(await window.api.listLibraries())
-    } catch (err) {
-      setError(explainError(err))
-    }
+    try { setLibraries(await window.api.listLibraries()) } catch (err) { setError(explainError(err)) }
   }, [])
 
-  useEffect(() => {
-    void refresh()
-  }, [refresh])
+  useEffect(() => { void refresh() }, [refresh])
 
-  // 库封面：取不到真缩略图时保留哈希色块
   useEffect(() => {
     if (!libraries) return
     const targets = libraries.filter((entry) => entry.status === 'ok')
@@ -89,7 +77,6 @@ export default function Welcome({ onReady, onBack, backLabel, notice }: WelcomeP
     }
   }, [libraries])
 
-  // 点菜单外面收起
   useEffect(() => {
     if (!menuId) return
     const close = (event: MouseEvent): void => {
@@ -101,11 +88,17 @@ export default function Welcome({ onReady, onBack, backLabel, notice }: WelcomeP
     return () => document.removeEventListener('mousedown', close)
   }, [menuId])
 
+  const handleOpenError = (err: unknown, dir: string): void => {
+    if (errorText(err).startsWith('INDEX_CORRUPT')) { setCorrupt(dir); setError(null); return }
+    setCorrupt(null); setError(explainError(err))
+  }
+
   const createLibrary = async (): Promise<void> => {
     const dir = await window.api.pickLibraryDir()
     if (!dir) return
     setBusy('new')
     setError(null)
+    setCorrupt(null)
     try {
       const path = await window.api.createLibrary(dir)
       onReady(path)
@@ -125,7 +118,7 @@ export default function Welcome({ onReady, onBack, backLabel, notice }: WelcomeP
       const path = await window.api.openLibrary(dir)
       onReady(path)
     } catch (err) {
-      setError(explainError(err))
+      handleOpenError(err, dir)
     } finally {
       setBusy(null)
     }
@@ -139,7 +132,7 @@ export default function Welcome({ onReady, onBack, backLabel, notice }: WelcomeP
       const path = await window.api.openLibrary(entry.path)
       onReady(path)
     } catch (err) {
-      setError(explainError(err))
+      handleOpenError(err, entry.path)
     } finally {
       setBusy(null)
     }
@@ -212,10 +205,13 @@ export default function Welcome({ onReady, onBack, backLabel, notice }: WelcomeP
       <div className="mt-1 text-[var(--muted)]">
         索引可能被移动或删除了。原图都还在图库里——打开图库后点「刷新图库」就能重建索引，但标签、评分等元数据无法恢复。
       </div>
+      <SelfHealEntry kind="notice" libraryDir={libraries?.[0]?.path ?? notice} onRecovered={onReady} />
     </div>
   ) : null
 
-  const errorBlock = error ? (
+  const errorBlock = corrupt ? (
+    <SelfHealEntry kind="corrupt" libraryDir={corrupt} onRecovered={onReady} />
+  ) : error ? (
     <div className="mt-4 fs-2 text-[var(--danger)]">{error}</div>
   ) : null
 

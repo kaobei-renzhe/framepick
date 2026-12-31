@@ -33,11 +33,9 @@ export interface Tag {
   count: number
   /** 多级标签树：NULL 表示顶层 */
   parentId?: number | null
-  /** 属于某个人像维度时记录维度 id（普通标签为 null） */
   facetId?: string | null
 }
 
-/** 人像维度的一个取值，本质是带 facet_id 的普通标签 */
 export interface FacetValue {
   id: number
   name: string
@@ -45,7 +43,6 @@ export interface FacetValue {
   count: number
 }
 
-/** 人像维度（景别 / 光线 / 氛围……），可自定义增删 */
 export interface Facet {
   id: string
   name: string
@@ -63,7 +60,6 @@ export interface Folder {
   parentId: number | null
   /** 同级排序，小的在前 */
   sort: number
-  /** 用户指定的封面；null 表示用文件夹里的第一张图兜底 */
   coverItemId: number | null
   note: string
 }
@@ -98,10 +94,8 @@ export interface FilterState {
   folderId?: number | null
   /** 按源目录筛选（含子目录） */
   dir?: string | null
-  /** 拍摄时间范围（毫秒时间戳，对应 items.mtime；外部 Agent 与智能文件夹使用） */
   dateFrom?: number
   dateTo?: number
-  /** 相机 / 镜头型号（精确匹配 EXIF 的 camera / lens） */
   camera?: string
   lens?: string
   minRating?: number
@@ -109,24 +103,19 @@ export interface FilterState {
   colorFamily?: ColorFamily | null
   orientation?: Orientation | null
   flag?: number
-  /** 人像维度：facetId → 选中的 tagId 列表（同维度 OR，跨维度 AND） */
   facets?: Record<string, number[]>
   expandBursts?: boolean
   expandedGroups?: string[]
   missing?: boolean
   /** 只看导入失败的异常文件 */
   errors?: boolean
-  /** 大模型评分下限（0-100），0 或不填表示不限 */
   minAiScore?: number
   /** 只看还没被大模型评过分的 */
   unscored?: boolean
-  /** 只保留这些 id（AI 智能筛选的结果），空数组等于不限制 */
   onlyIds?: number[]
   /** 只看回收站里软删除的照片 */
   trashed?: boolean
-  /** 客户选片：只看客户「要的」「要修的」或两者都看（默认最近一次已回传结果的会话） */
   pickAction?: 'keep' | 'fix' | 'any'
-  /** 指定选片会话；不填表示最近一次已回传结果的会话 */
   pickSessionId?: number
   sort?: 'added' | 'name' | 'mtime' | 'rating' | 'size' | 'ai'
 }
@@ -996,6 +985,13 @@ export interface Api {
   findDuplicates: () => Promise<DuplicateGroup[]>
   backupLibrary: () => Promise<{ path: string; size: number } | null>
   restoreLibrary: () => Promise<string | null>
+  /** 数据自愈：备份列表 / 恢复索引 / 从 XMP 重建 / 新建空库 / 选文件或文件夹 / 进度 */
+  healBackups: () => Promise<HealBackupInfo[]>
+  healRestore: (payload: { zipPath: string; libraryDir: string }) => Promise<HealRestoreReport>
+  healRebuild: (payload: { libraryDir: string }) => Promise<HealRebuildReport>
+  healReset: (payload: { libraryDir: string }) => Promise<{ keptFiles: string[] }>
+  healPick: (kind: 'backup' | 'folder', libraryDir?: string) => Promise<string | null>
+  onHealProgress: (cb: (progress: HealProgress) => void) => () => void
   exportCsv: () => Promise<{ path: string; count: number } | null>
   getAutoBackup: () => Promise<AutoBackupSettings>
   saveAutoBackup: (patch: Partial<AutoBackupSettings>) => Promise<AutoBackupSettings>
@@ -1215,6 +1211,11 @@ export interface AutoBackupResult {
   size?: number
   error?: string
 }
+
+export interface HealBackupInfo { path: string; name: string; size: number; mtime: number }
+export interface HealRestoreReport { ok: true; keptFiles: string[]; source: string }
+export interface HealRebuildReport { scanned: number; xmpFound: number; xmpApplied: number; xmpFailed: number }
+export interface HealProgress { phase: 'backup' | 'scan' | 'xmp' | 'done'; done: number; total: number }
 
 /** 内嵌语义模型：换模型要重建索引，但新旧索引可以同时留在库里 */
 export type EmbeddingModelId = 'chinese-clip' | 'siglip2'
