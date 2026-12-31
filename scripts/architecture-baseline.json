@@ -1,7 +1,7 @@
 {
   "version": 1,
   "metric": "nonblank-lines",
-  "generatedAtCommit": "636358a",
+  "generatedAtCommit": "938b83b",
   "defaultNewFileLimit": 350,
   "files": {
     "src/main/agent/tools.ts": 442,
@@ -19,7 +19,7 @@
     "src/main/settings.ts": 408,
     "src/main/xmp.ts": 466,
     "src/preload/index.ts": 366,
-    "src/renderer/src/App.tsx": 2492,
+    "src/renderer/src/App.tsx": 2434,
     "src/renderer/src/components/DraftPhotoPicker.tsx": 360,
     "src/renderer/src/components/EquipmentDialog.tsx": 891,
     "src/renderer/src/components/FinalsExportDialog.tsx": 470,
@@ -27,7 +27,7 @@
     "src/renderer/src/components/inspector/InfoTab.tsx": 400,
     "src/renderer/src/components/inspector/StudyTab.tsx": 625,
     "src/renderer/src/components/Lightbox.tsx": 1061,
-    "src/renderer/src/components/PickDelivery.tsx": 607,
+    "src/renderer/src/components/PickDelivery.tsx": 601,
     "src/renderer/src/components/PickExportDialog.tsx": 409,
     "src/renderer/src/components/Sidebar.tsx": 1449,
     "src/renderer/src/components/Toolbar.tsx": 922,

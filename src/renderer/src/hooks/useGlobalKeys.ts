@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react'
-
-export type GlobalView = 'gallery' | 'portrait' | 'delivery'
+import type { ShellMode } from '../features/shell/useShellMode'
 
 interface Options {
   enabled: boolean
-  onView: (view: GlobalView) => void
+  onMode: (mode: ShellMode) => void
+  onPalette: () => void
   onSearch: () => void
   onSettings: () => void
   onReload: () => void
@@ -19,23 +19,29 @@ export function useGlobalKeys(options: Options): void {
     const onKey = (event: KeyboardEvent): void => {
       const current = latest.current
       if (!current.enabled || event.defaultPrevented) return
+      const mod = event.ctrlKey || event.metaKey
+      // 命令面板在输入框里也要能唤起，所以 mod+K 必须排在 INPUT/TEXTAREA 排除之前
+      if (mod && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        current.onPalette()
+        return
+      }
       const target = event.target as HTMLElement | null
       if (target && /^(INPUT|TEXTAREA)$/.test(target.tagName)) return
       if (target?.isContentEditable) return
-      const mod = event.ctrlKey || event.metaKey
       if (mod && event.key === '1') {
         event.preventDefault()
-        current.onView('gallery')
+        current.onMode('library')
         return
       }
       if (mod && event.key === '2') {
         event.preventDefault()
-        current.onView('portrait')
+        current.onMode('cull')
         return
       }
       if (mod && event.key === '3') {
         event.preventDefault()
-        current.onView('delivery')
+        current.onMode('deliver')
         return
       }
       if (mod && event.key.toLowerCase() === 'f') {

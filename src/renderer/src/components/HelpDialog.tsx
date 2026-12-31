@@ -16,7 +16,8 @@ const SHORTCUTS: Array<[string, string]> = [
   ['P / X / U', '留用 / 淘汰 / 清除旗标'],
   [`${modLabel} + A`, '全选当前已加载的照片'],
   [`${modLabel} + Z`, '撤销上一步'],
-  [`${modLabel} + 1 / 2 / 3`, '切换 图库 / 人像 / 交付'],
+  [`${modLabel} + 1 / 2 / 3`, '切换 图库 / 挑片台 / 交付'],
+  [`${modLabel} + K`, '打开命令面板'],
   [`${modLabel} + F`, '搜索'],
   [`${modLabel} + ,`, '打开设置'],
   ['F5', '刷新'],
@@ -92,7 +93,7 @@ export default function HelpDialog({ onClose }: HelpDialogProps) {
             </div>
             <p className="mt-1.5 fs-1 leading-4 text-[var(--faint)]">
               大图里：滚轮或 + / − 缩放 · 0 适应窗口 · R / Shift + R 旋转 · N 开关档案 · F 开关框选 · ` 切换沉浸（隐藏 / 显示工具条）；Tab 在控件间移动焦点。
-              macOS 上把 Ctrl 换成 Cmd。
+              人像工作台从图库侧栏「人像」进入，不占用全局快捷键。macOS 上把 Ctrl 换成 Cmd。
             </p>
           </section>
 

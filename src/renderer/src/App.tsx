@@ -28,9 +28,7 @@ import type {
   ImportDirNode,
   Item,
   ItemQuality,
-  PickApplyResult,
   PickExportResult,
-  PickSessionSummary,
   SemanticCapMode,
   SmartFolder,
   Stats,
@@ -59,10 +57,7 @@ import SmartFilterDialog from './components/SmartFilterDialog'
 import PickExportDialog from './components/PickExportDialog'
 import FinalsExportDialog from './components/FinalsExportDialog'
 import ContextMenu, { type ContextMenuEntry } from './components/ContextMenu'
-import PickImportDialog from './components/PickImportDialog'
-import PickDelivery from './components/PickDelivery'
 import FirstRunDialog from './components/FirstRunDialog'
-import FirstImportHint from './components/FirstImportHint'
 import ImportDialog from './components/ImportDialog'
 import ImportStatusCard from './components/ImportStatusCard'
 import ResumeImportCard from './components/ResumeImportCard'
@@ -83,6 +78,14 @@ import { useShortcuts } from './hooks/useShortcuts'
 import { useSelection } from './hooks/useSelection'
 import { useImport } from './hooks/useImport'
 import { useGlobalKeys } from './hooks/useGlobalKeys'
+import { useShellMode } from './features/shell/useShellMode'
+import TitleBarWithModes from './features/shell/TitleBarWithModes'
+import CullModePlaceholder from './features/shell/CullModePlaceholder'
+import DeliverMode from './features/shell/DeliverMode'
+import { useCommandPalette } from './features/shell/useCommandPalette'
+import CommandPalette from './features/palette/CommandPalette'
+import { useOnboarding } from './features/onboarding/useOnboarding'
+import OnboardingSteps from './features/onboarding/OnboardingSteps'
 import { modLabel } from './lib/platform'
 
 const EMPTY_STATS: Stats = {
@@ -106,6 +109,7 @@ interface Toast {
 
 export default function App() {
   const [library, setLibrary] = useState<string | null>(null)
+  const { mode, setMode } = useShellMode()
   /** 图库显示名（启动页可重命名） */
   const [libraryName, setLibraryName] = useState('')
   const [switcherOpen, setSwitcherOpen] = useState(false)
@@ -153,23 +157,11 @@ export default function App() {
   const [aiScope, setAiScope] = useState<AiScope | null>(null)
   const [smartFilterOpen, setSmartFilterOpen] = useState(false)
   const [pickExportOpen, setPickExportOpen] = useState(false)
-  /** 从选片交付打开草稿：生成时写回同一单，不新建 */
-  const [pickExportDraft, setPickExportDraft] = useState<{
-    session: PickSessionSummary
-    itemIds: number[]
-  } | null>(null)
   const [finalsExportOpen, setFinalsExportOpen] = useState(false)
-  /** 导出成品的目标照片；null = 用主图库当前选中的照片 */
-  const [finalsExportIds, setFinalsExportIds] = useState<number[] | null>(null)
+  /** 交付模式内的弹层打开时也要挡住全局快捷键 */
+  const [deliverModalOpen, setDeliverModalOpen] = useState(false)
   /** 右键菜单：同一时间只有一份，位置是鼠标坐标 */
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; id: number } | null>(null)
-  const [pickImportOpen, setPickImportOpen] = useState(false)
-  /** 选片交付视图：和主图库、人像工作台同级 */
-  const [pickDeliveryOpen, setPickDeliveryOpen] = useState(false)
-  /** 回传或删除后递增，让交付视图重新拉会话 */
-  const [pickDeliveryTick, setPickDeliveryTick] = useState(0)
-  /** 从选片交付进入导入时，预选那一单 */
-  const [pickImportSessionId, setPickImportSessionId] = useState<number | null>(null)
   /** AI 筛选用的规则文案，仅用于工具栏 chip 展示；筛选条件本身在 filter.onlyIds 里 */
   const [aiRule, setAiRule] = useState<string | null>(null)
   const [lastRelocateDir, setLastRelocateDir] = useState<string | null>(null)
@@ -291,9 +283,6 @@ export default function App() {
     importResult,
     setImportResult,
     pendingImport,
-    firstImportHint,
-    closeFirstImportHint,
-    hideFirstImportHint,
     startImport,
     importFiles,
     importFolder,
@@ -302,6 +291,15 @@ export default function App() {
     retryFailedImports,
     syncLibrary
   } = useImport({ library, notify, bump, setFilter })
+
+  const {
+    state: onboardingState,
+    markRated: markOnboardingRated,
+    dismiss: dismissOnboardingHint
+  } = useOnboarding({
+    libraryReady: library !== null,
+    importAdded: (importResult?.added ?? 0) > 0
+  })
 
   const pushUndo = useCallback(
     (label: string, run: () => Promise<void>, showToast = true) => {
@@ -806,6 +804,7 @@ export default function App() {
         .filter((i) => ids.includes(i.id))
         .map((i) => ({ id: i.id, rating: i.rating }))
       await window.api.bulkUpdate(ids, { rating })
+      if (rating >= 1) markOnboardingRated()
       pushUndo(
         `评分改为 ${rating} 星`,
         async () => {
@@ -825,7 +824,7 @@ export default function App() {
       patchItems(ids, { rating })
       void refreshStats().catch(() => undefined)
     },
-    [selectedIds, activeId, pushUndo, patchItems, refreshStats]
+    [selectedIds, activeId, markOnboardingRated, pushUndo, patchItems, refreshStats]
   )
 
   const setFlagSelected = useCallback(
@@ -1145,49 +1144,6 @@ export default function App() {
       prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key]
     )
   }, [])
-
-  // 所有「盖住主图库的弹层」都算 modal：任何一个开着，主图库快捷键一律让位
-  const modalOpen =
-    importOpen ||
-    duplicatesOpen ||
-    autoBackupOpen ||
-    autoTagOpen ||
-    relocateOpen ||
-    equipmentOpen ||
-    settingsOpen ||
-    helpOpen ||
-    adviceOpen ||
-    smartFilterOpen ||
-    pickExportOpen ||
-    finalsExportOpen ||
-    pickImportOpen ||
-    switcherOpen ||
-    (library !== null && useCaseLoaded && useCase === null) // 首次选择用途弹窗
-
-  useShortcuts({
-    portraitOpen,
-    pickDeliveryOpen,
-    helpOpen,
-    modalOpen,
-    library,
-    useCaseLoaded,
-    useCase,
-    lightboxId,
-    activeId,
-    selectedIds,
-    setSelectedIds,
-    selectAll,
-    setActiveId,
-    openLightbox,
-    closeLightbox,
-    undoLast,
-    deleteSelected,
-    rateSelected,
-    setFlagSelected,
-    moveSelection,
-    moveSelectionBy,
-    notify
-  })
 
   const selectedIdsRef = useRef<number[]>([])
   selectedIdsRef.current = selectedIds
@@ -1514,7 +1470,6 @@ export default function App() {
       setExpandedGroups([])
       setSemanticMode(false)
       setSimilar(null)
-      setPickDeliveryOpen(false)
       notify('已从备份恢复')
       bump()
     } catch (error) {
@@ -1533,6 +1488,69 @@ export default function App() {
       notify(`导出失败：${explainError(error)}`)
     }
   }, [notify])
+
+  const palette = useCommandPalette({
+    mod: modLabel,
+    hasLibrary: library !== null,
+    setMode,
+    openSettings: () => openSettings('appearance'),
+    openImport: openImportDialog,
+    refreshLibrary: () => void syncLibrary(),
+    switchLibrary: () => setSwitcherOpen(true),
+    backupLibrary,
+    exportCsv,
+    openAutoBackup: () => setAutoBackupOpen(true),
+    openEquipment: () => setEquipmentOpen(true),
+    openHelp: () => setHelpOpen(true),
+    searchPhotos: (query) => {
+      setFilter((prev) => ({ ...prev, query }))
+      setMode('library')
+    }
+  })
+
+  // 所有「盖住主图库的弹层」都算 modal：任何一个开着，主图库快捷键一律让位
+  const modalOpen =
+    importOpen ||
+    duplicatesOpen ||
+    autoBackupOpen ||
+    autoTagOpen ||
+    relocateOpen ||
+    equipmentOpen ||
+    settingsOpen ||
+    helpOpen ||
+    adviceOpen ||
+    smartFilterOpen ||
+    pickExportOpen ||
+    finalsExportOpen ||
+    deliverModalOpen ||
+    switcherOpen ||
+    palette.open ||
+    (library !== null && useCaseLoaded && useCase === null) // 首次选择用途弹窗
+
+  useShortcuts({
+    portraitOpen: mode === 'library' && portraitOpen,
+    pickDeliveryOpen: mode !== 'library',
+    helpOpen,
+    modalOpen,
+    library,
+    useCaseLoaded,
+    useCase,
+    lightboxId,
+    activeId,
+    selectedIds,
+    setSelectedIds,
+    selectAll,
+    setActiveId,
+    openLightbox,
+    closeLightbox,
+    undoLast,
+    deleteSelected,
+    rateSelected,
+    setFlagSelected,
+    moveSelection,
+    moveSelectionBy,
+    notify
+  })
 
   const downloadClipModel = useCallback(
     async (modelId?: EmbeddingModelId): Promise<boolean> => {
@@ -1664,7 +1682,6 @@ export default function App() {
       await window.api.pickCreateDraft({ itemIds: pickItemIds, title: pickTitle })
       notify('已存为待交付，去侧栏「选片交付」里生成浏览页')
       setSelectedIds([])
-      setPickDeliveryTick((value) => value + 1)
     } catch (error) {
       notify(`存草稿失败：${explainError(error)}`)
     }
@@ -1680,7 +1697,6 @@ export default function App() {
           title: `人像选片 ${new Date().toLocaleDateString('zh-CN')}`
         })
         notify(`已加入选片：${ids.length} 张`)
-        setPickDeliveryTick((value) => value + 1)
       } catch (error) {
         notify(`加入选片失败：${explainError(error)}`)
       }
@@ -1716,26 +1732,10 @@ export default function App() {
         case 'app.help':
           setHelpOpen(true)
           return
-        case 'view.gallery':
-          setPortraitOpen(false)
-          setPickDeliveryOpen(false)
-          return
-        case 'view.portrait':
-          setPortraitOpen(true)
-          setPickDeliveryOpen(false)
-          return
-        case 'view.delivery':
-          setPickDeliveryOpen(true)
-          setPortraitOpen(false)
-          return
-        case 'view.fullscreen':
-          void window.api.setFullScreen()
-          return
         case 'photo.addToPick':
           void savePickDraft()
           return
         case 'photo.export':
-          setFinalsExportIds(null)
           setFinalsExportOpen(true)
           return
         case 'photo.rate.0':
@@ -1795,17 +1795,21 @@ export default function App() {
 
   useGlobalKeys({
     enabled: !lightboxId && !modalOpen,
-    onView: (view) => handleMenuAction(`view.${view}`),
+    onMode: setMode,
+    onPalette: palette.openPalette,
     onSearch: () => document.querySelector<HTMLInputElement>('[data-search-input]')?.focus(),
     onSettings: () => openSettings('appearance'),
     onReload: bump
   })
 
   const titleBar = (
-    <TitleBar
+    <TitleBarWithModes
       libraryName={libraryName || (library ? folderName(library) : '拾帧')}
       onMenuAction={handleMenuAction}
       onSwitch={() => setSwitcherOpen(true)}
+      mode={mode}
+      onModeChange={setMode}
+      onOpenPalette={palette.openPalette}
     />
   )
 
@@ -1833,7 +1837,6 @@ export default function App() {
       setSemanticMode(false)
       setSimilar(null)
       setOtherHint(null)
-      setPickDeliveryOpen(false)
       closeLightbox()
       bump()
     },
@@ -1887,7 +1890,7 @@ export default function App() {
       onRelocate: (): void => setRelocateOpen(true),
       onPickDelivery: (): void => {
         growFeature('delivery')
-        setPickDeliveryOpen(true)
+        setMode('deliver')
       },
       onEquipment: (): void => setEquipmentOpen(true),
       onSettings: (): void => openSettings('appearance'),
@@ -1932,6 +1935,7 @@ export default function App() {
       filter,
       bump,
       notify,
+      setMode,
       openImportDialog,
       growFeature,
       syncLibrary,
@@ -1991,11 +1995,9 @@ export default function App() {
         void savePickDraft()
       },
       onExportPick: (): void => {
-        setPickExportDraft(null)
         setPickExportOpen(true)
       },
       onExportFinals: (): void => {
-        setFinalsExportIds(null)
         setFinalsExportOpen(true)
       }
     }),
@@ -2021,42 +2023,71 @@ export default function App() {
     ]
   )
 
-  if (booting) {
-    return (
-      <div className="h-full flex flex-col">
-        {titleBar}
+  const onboardingBar = !onboardingState.done && !modalOpen && mode === 'library' && (
+    <OnboardingSteps state={onboardingState} onDismiss={dismissOnboardingHint} />
+  )
+
+  const deliverView = (
+    <DeliverMode
+      hasLibrary={library !== null}
+      onBack={() => setMode('library')}
+      onPickNew={() => {
+        setMode('library')
+        setSelectedIds([])
+        notify('在主图库选中照片后，点选中操作条里的「生成浏览页」')
+      }}
+      onViewSession={(sessionId) => {
+        setMode('library')
+        setFilter({ ...filter, pickAction: 'any', pickSessionId: sessionId })
+        setSelectedIds([])
+        setActiveId(null)
+      }}
+      onSessionDeleted={(sessionId) => {
+        if (filter.pickSessionId === sessionId) {
+          setFilter({ ...filter, pickAction: undefined, pickSessionId: undefined })
+        }
+        bump()
+      }}
+      onNotify={notify}
+      onBump={bump}
+      onModalChange={setDeliverModalOpen}
+    />
+  )
+
+  return (
+    <div ref={shellRef} className="h-full flex flex-col relative">
+      {titleBar}
+      {booting ? (
         <div className="flex-1 grid place-items-center border-t border-[var(--border)] text-[var(--faint)] fs-3">正在打开图库…</div>
-      </div>
-    )
-  }
-
-  if (!library) {
-    return (
-      <div className="h-full flex flex-col">
-        {titleBar}
-        <div className="flex-1 min-h-0 border-t border-[var(--border)]">
-          <Welcome
-            notice={indexMissing}
-            onReady={(dir) => {
-              setIndexMissing(null)
-              setLibrary(dir)
-              setFilter({ ...RESET_FILTER })
-              setSelectedIds([])
-              setActiveId(null)
-              setSemanticMode(false)
-              setSimilar(null)
-              setPickDeliveryOpen(false)
-            }}
-          />
-        </div>
-      </div>
-    )
-  }
-
-  if (portraitOpen) {
-    return (
-      <div className="h-full flex flex-col">
-        {titleBar}
+      ) : !library ? (
+        mode === 'cull' ? (
+          <CullModePlaceholder onBack={() => setMode('library')} />
+        ) : mode === 'deliver' ? (
+          deliverView
+        ) : (
+          <div className="flex-1 min-h-0 flex flex-col border-t border-[var(--border)]">
+            {onboardingBar}
+            <div className="flex-1 min-h-0">
+              <Welcome
+                notice={indexMissing}
+                onReady={(dir) => {
+                  setIndexMissing(null)
+                  setLibrary(dir)
+                  setFilter({ ...RESET_FILTER })
+                  setSelectedIds([])
+                  setActiveId(null)
+                  setSemanticMode(false)
+                  setSimilar(null)
+                }}
+              />
+            </div>
+          </div>
+        )
+      ) : mode === 'cull' ? (
+        <CullModePlaceholder onBack={() => setMode('library')} />
+      ) : mode === 'deliver' ? (
+        deliverView
+      ) : portraitOpen ? (
         <div className="flex-1 min-h-0 border-t border-[var(--border)]">
           <PortraitWorkspace
             onBack={() => setPortraitOpen(false)}
@@ -2069,13 +2100,7 @@ export default function App() {
             refreshTick={tick}
           />
         </div>
-      </div>
-    )
-  }
-
-  return (
-    <div ref={shellRef} className="h-full flex flex-col relative">
-      {titleBar}
+      ) : (
       <div className="flex-1 flex min-h-0 border-t border-[var(--border)]">
         <Sidebar
           library={library}
@@ -2105,6 +2130,7 @@ export default function App() {
         />
 
         <div className="flex-1 flex flex-col min-w-0">
+          {onboardingBar}
           {volume && (volume.libraryOffline || volume.offlineSources.length > 0) && (
             <div className="shrink-0 flex items-center gap-2 bg-[var(--warn-soft)] px-4 py-2 fs-2 text-[var(--text)]">
               <TriangleAlert size={14} className="text-[var(--warn)] shrink-0" />
@@ -2214,6 +2240,7 @@ export default function App() {
           />
         )}
       </div>
+      )}
 
       {dragging && (
         <div className="absolute inset-0 z-40 grid place-items-center bg-[rgba(9,11,15,0.82)] pointer-events-none">
@@ -2247,23 +2274,6 @@ export default function App() {
         onRetryErrors={() => void retryFailedImports()}
         onViewErrors={() => setFilter((prev) => ({ ...prev, errors: true }))}
       />
-
-      {firstImportHint !== null && (
-        <FirstImportHint
-          count={firstImportHint}
-          onTag={() => {
-            closeFirstImportHint()
-            setAutoTagOpen(true)
-          }}
-          onSend={() => {
-            closeFirstImportHint()
-            growFeature('delivery')
-            setPickDeliveryOpen(true)
-          }}
-          onClose={closeFirstImportHint}
-          onAutoHide={hideFirstImportHint}
-        />
-      )}
 
       {library && useCaseLoaded && useCase === null && (
         <FirstRunDialog onChoose={(value) => void chooseUseCase(value)} />
@@ -2360,11 +2370,7 @@ export default function App() {
       </div>
 
       {toast && (
-        <div
-          className={`absolute ${
-            firstImportHint !== null ? 'bottom-[72px]' : 'bottom-4'
-          } left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--panel)] px-4 py-2 fs-3 text-[var(--text)] shadow-[var(--shadow-2)]`}
-        >
+        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--panel)] px-4 py-2 fs-3 text-[var(--text)] shadow-[var(--shadow-2)]">
           <span>{toast.text}</span>
           {toast.undo && (
             <button
@@ -2518,32 +2524,23 @@ export default function App() {
 
       {pickExportOpen && (
         <PickExportDialog
-          itemIds={pickExportDraft?.itemIds ?? pickItemIds}
-          defaultTitle={pickExportDraft?.session.title ?? pickTitle}
-          sessionId={pickExportDraft?.session.id}
-          defaultClient={pickExportDraft?.session.client}
-          onClose={() => {
-            setPickExportOpen(false)
-            setPickExportDraft(null)
-          }}
+          itemIds={pickItemIds}
+          defaultTitle={pickTitle}
+          onClose={() => setPickExportOpen(false)}
           onExported={(result: PickExportResult) => {
             notify(
               `已生成浏览页 · ${result.count} 张 · ${formatBytes(result.bytes)}${
                 result.failed.length ? `（${result.failed.length} 张读取失败已跳过）` : ''
               }`
             )
-            setPickDeliveryTick((value) => value + 1)
           }}
         />
       )}
 
       {finalsExportOpen && (
         <FinalsExportDialog
-          itemIds={finalsExportIds ?? pickItemIds}
-          onClose={() => {
-            setFinalsExportOpen(false)
-            setFinalsExportIds(null)
-          }}
+          itemIds={pickItemIds}
+          onClose={() => setFinalsExportOpen(false)}
           onExported={(result) => {
             notify(
               `已导出 ${result.count} 张到 ${folderName(result.dir)}${
@@ -2554,71 +2551,16 @@ export default function App() {
         />
       )}
 
-      {pickImportOpen && (
-        <PickImportDialog
-          initialSessionId={pickImportSessionId}
-          onClose={() => setPickImportOpen(false)}
-          onApplied={(result: PickApplyResult, sessionId: number) => {
-            setPickImportOpen(false)
-            setPickImportSessionId(null)
-            // 在选片交付里粘贴反馈时，留在原视图看这一单更新；在主图库入口进来才跳去筛选
-            if (!pickDeliveryOpen) {
-              setFilter({ ...filter, pickAction: 'any', pickSessionId: sessionId })
-            }
-            setPickDeliveryTick((value) => value + 1)
-            notify(
-              `浏览页已选 ${result.keep + result.fix} 张（要修 ${result.fix} 张）${
-                result.unmatched.length ? ` · ${result.unmatched.length} 个编号对不上` : ''
-              }${result.replyCount > 1 ? ` · 第 ${result.replyCount} 次回传` : ''}`
-            )
-            bump()
-          }}
-        />
-      )}
-
-      {pickDeliveryOpen && (
-        <PickDelivery
-          refreshTick={pickDeliveryTick}
-          onBack={() => setPickDeliveryOpen(false)}
-          onPickNew={() => {
-            setPickDeliveryOpen(false)
-            setSelectedIds([])
-            notify('在主图库选中照片后，点选中操作条里的「生成浏览页」')
-          }}
-          onOpenImport={(sessionId) => {
-            setPickImportSessionId(sessionId)
-            setPickImportOpen(true)
-          }}
-          onViewSession={(sessionId) => {
-            setPickDeliveryOpen(false)
-            setFilter({ ...filter, pickAction: 'any', pickSessionId: sessionId })
-            setSelectedIds([])
-            setActiveId(null)
-          }}
-          onExportFinals={(itemIds) => {
-            setFinalsExportIds(itemIds)
-            setFinalsExportOpen(true)
-          }}
-          onExportDraft={(session, itemIds) => {
-            setPickExportDraft({ session, itemIds })
-            setPickExportOpen(true)
-          }}
-          onDeleted={(sessionId) => {
-            // 正在看这一单时把它删了，筛选条件也一起收回，避免列表空着
-            if (filter.pickSessionId === sessionId) {
-              setFilter({ ...filter, pickAction: undefined, pickSessionId: undefined })
-            }
-            setPickDeliveryTick((value) => value + 1)
-            bump()
-          }}
-        />
-      )}
-      {switcherOpen && (
+      {switcherOpen && library && (
         <LibrarySwitcher
           current={library}
           onClose={() => setSwitcherOpen(false)}
           onSwitched={switchLibrary}
         />
+      )}
+
+      {palette.open && (
+        <CommandPalette context={palette.context} onClose={palette.closePalette} />
       )}
     </div>
   )

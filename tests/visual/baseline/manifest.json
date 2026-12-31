@@ -41,8 +41,32 @@
     {
       "id": "06-pick-delivery",
       "file": "06-pick-delivery.png",
-      "description": "选片交付视图",
-      "state": "空态：0 条选片单（未创建草稿，固定为无数据状态）"
+      "description": "交付模式（侧栏「选片交付」入口切入）",
+      "state": "空态：0 条选片单（「先在项目里创建选片单」+ 项目占位标「即将上线」）"
+    },
+    {
+      "id": "07-command-palette",
+      "file": "07-command-palette.png",
+      "description": "图库状态下按 Ctrl+K 打开的命令面板",
+      "state": "空查询：模式 3 项 + 动作 9 项，高亮第一项「切到图库」"
+    },
+    {
+      "id": "08-onboarding-steps",
+      "file": "08-onboarding-steps.png",
+      "description": "清空 onboarding 本地键后的欢迎页首启三步引导",
+      "state": "空态：尚未创建图库；三步都未完成，当前步「建库」高亮"
+    },
+    {
+      "id": "09-cull-placeholder",
+      "file": "09-cull-placeholder.png",
+      "description": "挑片台模式的 3-A 占位空态",
+      "state": "空态：无假分析数据与假按钮，仅文案与「回到图库」"
+    },
+    {
+      "id": "10-deliver-empty",
+      "file": "10-deliver-empty.png",
+      "description": "交付模式的无选片单空态（顶栏「交付」切入）",
+      "state": "空态：0 条选片单（「先在项目里创建选片单」+ 项目占位标「即将上线」）"
     }
   ]
 }

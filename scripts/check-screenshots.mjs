@@ -1,5 +1,5 @@
 // 用法：
-//   npm run update:screenshots   重写 tests/visual/baseline 下的 6 张基线图与 manifest.json（需人工复核）
+//   npm run update:screenshots   重写 tests/visual/baseline 下的 10 张基线图与 manifest.json（需人工复核）
 //   npm run check:screenshots    截图并与基线做像素 diff（默认模式），有场景变化则非零退出
 // 可选参数：--theme dark|light（默认 dark）、--scene <id>（只处理单个场景）、--keep-temp（保留临时目录）
 // 环境：Electron + CDP，临时 userData / 图库 / fixture 全部落在 .smoke/visual-<ts>/，不碰真实用户配置。
@@ -69,8 +69,32 @@ const SCENES = [
   {
     id: '06-pick-delivery',
     file: '06-pick-delivery.png',
-    description: '选片交付视图',
-    state: '空态：0 条选片单（未创建草稿，固定为无数据状态）'
+    description: '交付模式（侧栏「选片交付」入口切入）',
+    state: '空态：0 条选片单（「先在项目里创建选片单」+ 项目占位标「即将上线」）'
+  },
+  {
+    id: '07-command-palette',
+    file: '07-command-palette.png',
+    description: '图库状态下按 Ctrl+K 打开的命令面板',
+    state: '空查询：模式 3 项 + 动作 9 项，高亮第一项「切到图库」'
+  },
+  {
+    id: '08-onboarding-steps',
+    file: '08-onboarding-steps.png',
+    description: '清空 onboarding 本地键后的欢迎页首启三步引导',
+    state: '空态：尚未创建图库；三步都未完成，当前步「建库」高亮'
+  },
+  {
+    id: '09-cull-placeholder',
+    file: '09-cull-placeholder.png',
+    description: '挑片台模式的 3-A 占位空态',
+    state: '空态：无假分析数据与假按钮，仅文案与「回到图库」'
+  },
+  {
+    id: '10-deliver-empty',
+    file: '10-deliver-empty.png',
+    description: '交付模式的无选片单空态（顶栏「交付」切入）',
+    state: '空态：0 条选片单（「先在项目里创建选片单」+ 项目占位标「即将上线」）'
   }
 ]
 const sceneIds = new Set(SCENES.map((scene) => scene.id))
@@ -338,12 +362,13 @@ async function screenshot(cdp, label) {
   )
 }
 
-async function pressKey(cdp, key, code, virtualKeyCode, text = '') {
+async function pressKey(cdp, key, code, virtualKeyCode, text = '', modifiers = 0) {
   const params = {
     key,
     code,
     windowsVirtualKeyCode: virtualKeyCode,
-    nativeVirtualKeyCode: virtualKeyCode
+    nativeVirtualKeyCode: virtualKeyCode,
+    modifiers
   }
   await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', ...params, ...(text ? { text } : {}) })
   await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...params })
@@ -506,9 +531,47 @@ try {
     `document.documentElement.dataset.theme === ${js(theme)} && !document.documentElement.hasAttribute('data-skin')`,
     '主题与皮肤生效'
   )
+  // 01 只验证顶栏变化：先把首启引导标成已消费，避免引导条干扰旧基线归因
+  await cdp.eval(
+    `localStorage.setItem('lunaris:onboarding:v1', JSON.stringify({ steps: [true, true, true], done: true }))`
+  )
+  await cdp.send('Page.reload')
+  await applyEmulation(cdp)
+  await waitFor(cdp, `document.body.innerText.includes('新建图库')`, '欢迎页（固定外观 + 引导已消费）')
+  await waitFor(
+    cdp,
+    `document.documentElement.dataset.theme === ${js(theme)} && !document.documentElement.hasAttribute('data-skin')`,
+    '主题与皮肤生效（引导已消费）'
+  )
+  await waitFor(cdp, `!document.querySelector('[data-onboarding]')`, '引导条已隐藏')
   await settle(cdp, 300)
   if (!onlyScene || onlyScene === '01-welcome') captured.set('01-welcome', await screenshot(cdp, '01-welcome'))
-  step('场景 01-welcome 完成，创建空图库')
+  step('场景 01-welcome 完成，清空首启引导并截取 08-onboarding-steps')
+
+  // 08：清掉 onboarding 本地键回到欢迎页，三步引导应完整显示且不自动消失
+  await cdp.eval(`localStorage.removeItem('lunaris:onboarding:v1')`)
+  await cdp.send('Page.reload')
+  await applyEmulation(cdp)
+  await waitFor(cdp, `document.body.innerText.includes('新建图库')`, '欢迎页（清空引导后）')
+  await waitFor(cdp, `!!document.querySelector('[data-onboarding]')`, '首启三步引导出现')
+  await settle(cdp, 300)
+  if (!onlyScene || onlyScene === '08-onboarding-steps') {
+    captured.set('08-onboarding-steps', await screenshot(cdp, '08-onboarding-steps'))
+  }
+  // 点 × 关闭：写入 done，后续场景不再被引导条干扰
+  await cdp.eval(`(() => {
+    const close = document.querySelector('[data-onboarding] button[aria-label="关闭引导"]')
+    if (!close) return false
+    close.click()
+    return true
+  })()`)
+  await waitFor(cdp, `!document.querySelector('[data-onboarding]')`, '首启引导点 × 后消失')
+  await waitFor(
+    cdp,
+    `(JSON.parse(localStorage.getItem('lunaris:onboarding:v1') || '{}').done === true)`,
+    '首启引导已写入 done'
+  )
+  step('场景 08-onboarding-steps 完成，创建空图库')
 
   // 创建空图库并重新载入
   await cdp.eval(`window.api.createLibrary(${js(library)})`)
@@ -676,15 +739,78 @@ try {
     return true
   })()`)
   step('选片交付点击已返回')
-  await waitFor(cdp, `document.body.innerText.includes('还没有选片单')`, '选片交付空态')
-  step('选片交付空态出现')
+  await waitFor(cdp, `document.body.innerText.includes('先在项目里创建选片单')`, '交付模式空态')
+  step('交付模式空态出现')
   await waitStableText(cdp, 300, 4000)
-  step('选片交付文字稳定')
+  step('交付模式文字稳定')
   await settle(cdp, 300)
   if (!onlyScene || onlyScene === '06-pick-delivery') {
     captured.set('06-pick-delivery', await screenshot(cdp, '06-pick-delivery'))
   }
-  step('场景 06-pick-delivery 完成，退出 Electron')
+  step('场景 06-pick-delivery 完成，回图库并用 Ctrl+K 打开命令面板')
+
+  // 07：顶栏切回图库 → Ctrl+K 打开命令面板（空查询高亮第一项）
+  await cdp.eval(`(() => {
+    const tab = document.querySelector('nav[aria-label="主导航"] button[data-mode="library"]')
+    if (!tab) return false
+    tab.click()
+    return true
+  })()`)
+  await waitFor(cdp, `!!document.querySelector('[data-gallery-id]')`, '回到图库模式')
+  await waitFor(cdp, `!document.body.innerText.includes('先在项目里创建选片单')`, '交付视图已卸载')
+  // 指针移到标题栏空白处：既不触发卡片/按钮 hover，也避免悬停改变命令面板高亮项
+  await cdp.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: VIEWPORT.width / 2,
+    y: 8
+  })
+  await pressKey(cdp, 'k', 'KeyK', 75, '', 2)
+  await waitFor(cdp, `!!document.querySelector('[data-command-palette]')`, '命令面板打开')
+  await waitFor(
+    cdp,
+    `document.activeElement?.getAttribute('role') === 'combobox'`,
+    '命令面板输入框聚焦'
+  )
+  await settle(cdp, 300)
+  if (!onlyScene || onlyScene === '07-command-palette') {
+    captured.set('07-command-palette', await screenshot(cdp, '07-command-palette'))
+  }
+  step('场景 07-command-palette 完成，Esc 关闭并切到挑片台')
+
+  // 09：Esc 关面板 → 顶栏「挑片台」占位空态
+  await pressEscape(cdp)
+  await waitFor(cdp, `!document.querySelector('[data-command-palette]')`, '命令面板关闭')
+  await cdp.eval(`(() => {
+    const tab = document.querySelector('nav[aria-label="主导航"] button[data-mode="cull"]')
+    if (!tab) return false
+    tab.click()
+    return true
+  })()`)
+  await waitFor(
+    cdp,
+    `document.body.innerText.includes('把上千张原片挑成值得交付的几百张')`,
+    '挑片台占位'
+  )
+  await settle(cdp, 300)
+  if (!onlyScene || onlyScene === '09-cull-placeholder') {
+    captured.set('09-cull-placeholder', await screenshot(cdp, '09-cull-placeholder'))
+  }
+  step('场景 09-cull-placeholder 完成，切到交付空态')
+
+  // 10：顶栏「交付」→ 无选片单空态
+  await cdp.eval(`(() => {
+    const tab = document.querySelector('nav[aria-label="主导航"] button[data-mode="deliver"]')
+    if (!tab) return false
+    tab.click()
+    return true
+  })()`)
+  await waitFor(cdp, `document.body.innerText.includes('先在项目里创建选片单')`, '交付空态')
+  await waitStableText(cdp, 300, 4000)
+  await settle(cdp, 300)
+  if (!onlyScene || onlyScene === '10-deliver-empty') {
+    captured.set('10-deliver-empty', await screenshot(cdp, '10-deliver-empty'))
+  }
+  step('场景 10-deliver-empty 完成，退出 Electron')
 
   await quit(proc, cdp)
   proc = null
