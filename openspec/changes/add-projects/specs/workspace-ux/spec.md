@@ -1,7 +1,7 @@
 # Delta 规格 · workspace-ux（add-projects）
 
 > 变更类型：MODIFIED。仅描述本 change 引入的差异；完整当前事实见 `openspec/specs/workspace-ux/spec.md`。
-> 状态：待施工（批次 4-A）。交付模式由「选片单列表」改为「项目（默认）/ 选片单」子页签；「项目 · 即将上线」占位转为真实功能；截图 12 → 13 场景。
+> 状态：待施工（批次 4-A）。交付模式由「选片单列表」改为「项目（默认）/ 选片单」子页签；「项目 · 即将上线」占位转为真实功能；截图 13 → 14 场景。
 
 ---
 
@@ -25,16 +25,16 @@
 
 ### Requirement: 视觉回归基线（截图场景）
 
-`scripts/check-screenshots.mjs` 的场景 SHALL 由 12 增至 **13**：
+`scripts/check-screenshots.mjs` 的场景 SHALL 由 13 增至 **14**：
 
 - 更新 `06-pick-delivery`（交付模式：默认「项目」页签空态 + 子页签条）与 `10-deliver-empty`（顶栏「交付」切入，同上画面；场景定义注释同步更新）；
-- **新增 `13-project-detail`**：确定性 fixture（测试库中建一个项目：名称 / 客户 / 若干原片，其中 3 张 `flag = 1`）→ 交付 → 项目页签 → 进入详情 → 截图（进度四步 + chips + 网格）；fixture 构造在脚本内完成（确定性，不依赖网络 / 用户数据）；
-- 其余 10 场景 SHALL 保持 0 差异；`manifest.json` 更新为 13 场景；只有确认属本项目预期改动才可 `update:screenshots`，不得提高阈值 / 删场景。
+- **新增 `14-project-detail`**：确定性 fixture（测试库中建一个项目：名称 / 客户 / 若干原片，其中 3 张 `flag = 1`）→ 交付 → 项目页签 → 进入详情 → 截图（进度四步 + chips + 网格）；fixture 构造在脚本内完成（确定性，不依赖网络 / 用户数据）；
+- 其余 11 场景 SHALL 保持 0 差异；`manifest.json` 更新为 14 场景；只有确认属本项目预期改动才可 `update:screenshots`，不得提高阈值 / 删场景。
 
-#### Scenario: 13 场景 0 差异
+#### Scenario: 14 场景 0 差异
 
 - **WHEN** 执行 `npm run build && npm run check:screenshots`（更新基线后复跑）
-- **THEN** 13 个场景全部 0 差异；变更仅限 06 / 10 / 13，其余 10 张逐像素一致
+- **THEN** 14 个场景全部 0 差异；变更仅限 06 / 10 / 14，其余 11 张逐像素一致
 
 ### Requirement: 交付模式硬约束更新（原硬约束 14）
 

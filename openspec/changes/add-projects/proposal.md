@@ -3,7 +3,7 @@
 > 状态：**待施工**。建立日期：2026-12-31。
 > 来源：《拾帧_综合开工任务单_v2.0_改造版》批次 4 第 1 条 + 第 6 条；《拾帧_产品路线图_v0.1.md》Phase 2「项目（一级入口）」/ §2.1「项目（拍摄场次）为一级工作单元」；《拾帧_吸引力判断一页纸》§六。
 > 批次 4 抓手：spike ✅（`spike-pdf-pickbook` 已归档）→ **4-A 本篇（项目）** → 4-B `add-retouched-backfill`（成片回填）→ 正式 PDF 选片册 → `pickReply` 扩展 → 交付增强。
-> 基线：`feat/pc-local` @ `5f9366d`（spike 归档后 HEAD）。
+> 基线：`feat/pc-local` @ **4-C 归档后 HEAD**（4-C `b4dd8c3` 已落地：`ipc.ts` 1599 / `App.tsx` 2431 / 截图 13 场景含 `13-pick-export-pdf`）。
 > 定位：**项目的容器与入口**——schema 11 建 `projects` / `project_items` 两表（含成片回填所需的 `role/derived_from/link_method/confidence` 列，**本 change 只写 `original` 行**；`retouched` 行与匹配由 4-B 写）；交付模式以「项目」为默认一级视图（保留「选片单」子页签，不丢旧能力）；新建项目两条路（从图库选片 / 从文件夹导入）；老库升级后已有照片全部落「未分组」。
 
 ---
@@ -22,18 +22,18 @@
 | `src/main/db.ts`（快照 **777**） | `CURRENT_SCHEMA = 11`（同行改数字）、`import { migrationV11 } from './projects/schema'`、`MIGRATION_STEPS` 追加 `{ version: 11, up: migrationV11 }` → **非空行持平 777**（等量置换：删旧注释 / 合并短行） |
 | **新增** `src/main/projects/store.ts`（≤350 非空） | 项目 CRUD + 统计 + 照片查询（`getDb()` 直查；**不改 `repo.ts`**） |
 | **新增** `src/main/projects/ipc.ts` | `registerProjectsIpc()`：`projects:*` 9 通道（见 §3.3） |
-| `src/main/ipc.ts`（快照 **1601**） | 加 1 行 `import { registerProjectsIpc } from './projects/ipc'` + 1 行 `registerProjectsIpc()` → 同文件等量删行保持 1601 |
+| `src/main/ipc.ts`（快照 **1599**） | 加 1 行 `import { registerProjectsIpc } from './projects/ipc'` + 1 行 `registerProjectsIpc()` → 同文件等量删行保持 1599 |
 | `src/preload/index.ts`（快照 **366**）、`src/shared/types.ts`（快照 **1307**） | 9 个 preload 方法 + 项目相关类型（`ProjectSummary` / `ProjectStats` / `ProjectPhoto` / `ProjectChip` / `ProjectLinkMethod` / `ProjectCreateInput` / `ProjectFolderInput` / `ProjectUpdateInput` / `ProjectListResult` / `ProjectFolderCreateResult`）→ **非空行不增**（等量置换） |
 | **新增** `src/renderer/src/features/projects/` | `copy.ts`（全部用户可见文案 key）、`projectView.ts`（纯函数：进度四步 / chips / 统计行 / 空态判定 + 测试）、`useProjects.ts`（IPC 状态）、`ProjectList.tsx`、`ProjectDetail.tsx`、`NewProjectDialog.tsx`、`ProjectPhotoGrid.tsx` |
 | `src/renderer/src/features/shell/DeliverMode.tsx`（非快照） | 交付模式改为子页签「**项目**（默认）/ 选片单」；「项目」→ `ProjectList` / `ProjectDetail`；「选片单」→ 现有 `PickDelivery` + 三个弹层原样保留；无图库空态改为「先打开图库」版（删去「项目功能随批次 4 上线」旧文案）；合并子组件弹层打开状态传给 `onModalChange` |
 | `src/renderer/src/components/PickDelivery.tsx`（快照 **601**） | 去掉「项目 · 即将上线」占位徽标 + 去掉引用「批次 4 上线」的空态旧文案（**只减不增**） |
-| `scripts/check-screenshots.mjs` + `tests/visual/baseline/` | 更新 `06-pick-delivery`、`10-deliver-empty`；**新增 `13-project-detail`**（项目详情：进度四步 + chips + 网格）→ 共 **13 场景**；其余 10 场景 0 差异 |
+| `scripts/check-screenshots.mjs` + `tests/visual/baseline/` | 更新 `06-pick-delivery`、`10-deliver-empty`；**新增 `14-project-detail`**（项目详情：进度四步 + chips + 网格）→ 共 **14 场景**；其余 11 场景 0 差异 |
 | `tests/**` | 新增：schema 11（新库 / 旧库 10→11 / 幂等 / purge 触发器）、备份兼容、store（CRUD / 统计 / chips / removePhoto 级联 / trashed 排除 / createFromFolder）、`projectView` 纯函数测试；既有 schema 断言同步 11（数量不减） |
 
 **明确不做（硬边界）**：
 
 - **不写 `retouched` 行、不做匹配 / 配对 / 回填**（4-B `add-retouched-backfill` 负责）；本 change 只建列位、只写 `original` 行（但统计 SQL / `photos` 查询 / `removePhoto` 级联要按含 `retouched` 的口径实现，用注入数据单测）。
-- **不改 `App.tsx`**（2434 快照 · 0 diff）：`DeliverMode` props 不变（复用 `onBack` / `onPickNew` / `onViewSession` / `onSessionDeleted` / `onNotify` / `onBump` / `onModalChange`），项目视图全部收在 `DeliverMode` + `features/projects/` 内。
+- **不改 `App.tsx`**（2431 快照 · 0 diff）：`DeliverMode` props 不变（复用 `onBack` / `onPickNew` / `onViewSession` / `onSessionDeleted` / `onNotify` / `onBump` / `onModalChange`），项目视图全部收在 `DeliverMode` + `features/projects/` 内。
 - 不改 `repo.ts` / `pick.ts` / `pickHtml.ts` / `pickReply.ts` / `finals.ts` / `importer.ts` / `xmp.ts` / `settings.ts` / `sync.ts` / `embeddings.ts` / `cull/**` / `Sidebar.tsx` / `Toolbar.tsx` / `Gallery.tsx`。
 - 不改 `pick_sessions` / 不给项目挂选片单（编号回传与交付增强的后续 change 再做）；不改命令面板条目（`features/palette/**` 0 diff，不新增「跳项目」条目）。
 - 不删除 / 移动 / 复制任何照片文件；删除项目、移出照片只删 `project_items`（及 `projects`）行，照片仍留图库。
@@ -120,7 +120,7 @@
 
 - preload 方法：`projectsList` / `projectsGet` / `projectsCreate` / `projectsCreateFromFolder` / `projectsUpdate` / `projectsDelete` / `projectsRemovePhoto` / `projectsPhotos` / `projectsSetDelivered`（`ipcRenderer.invoke`）。
 - `shared/types.ts` 新类型：`ProjectLinkMethod = 'explicit' | 'basename' | 'exif' | 'manual'`、`ProjectChip = 'original' | 'retouched' | 'pending' | 'delivered'`、`ProjectStats`、`ProjectSummary`、`ProjectPhoto`、`ProjectCreateInput`、`ProjectFolderInput`、`ProjectUpdateInput`、`ProjectListResult`、`ProjectFolderCreateResult`。
-- **行数**：`ipc.ts` 1601 / `preload/index.ts` 366 / `types.ts` 1307 非空行**不增**（等量置换：删旧注释 / 合并短行；交付说明列前后）；`db.ts` 777 持平；`App.tsx` 2434 **0 diff**。
+- **行数**：`ipc.ts` 1599 / `preload/index.ts` 366 / `types.ts` 1307 非空行**不增**（等量置换：删旧注释 / 合并短行；交付说明列前后）；`db.ts` 777 持平；`App.tsx` 2431 **0 diff**。
 - 新增依赖：无。
 
 ### 3.4 交付模式（`DeliverMode.tsx` + `features/projects/`）
@@ -151,17 +151,17 @@
   - 弹层打开/关闭状态通过 `DeliverMode` 合并进 `onModalChange`（让全局快捷键让位）。
 - **i18n 预留**：`features/projects/copy.ts` 导出 `PROJECTS_COPY` 常量对象（页签、按钮、空态、校验/错误文案、确认文案、进度标题、chip 标签、单位、toast 等**全部用户可见字符串**）；`features/projects/*.tsx` 内 **SHALL NOT** 出现裸中文字符串字面量（注释可中文；测试可断言 copy 值）；主进程 IPC 只返回结构化数据/枚举与既有风格报错，不返回展示文案常量。
 
-### 3.5 截图（12 → 13 场景）
+### 3.5 截图（13 → 14 场景）
 
 - 更新 `06-pick-delivery`（交付模式：默认「项目」页签空态 + 子页签条）与 `10-deliver-empty`（顶栏「交付」切入，同上画面；场景定义注释同步更新）。
-- **新增 `13-project-detail`**：确定性 fixture —— 脚本在测试库中建一个项目（如「冬日街拍」/ 客户「林小满」/ 若干原片，其中 3 张 `flag=1`）→ 交付 → 项目页签 → 进入详情 → 截图（进度四步 + chips + 网格）。构造方式由 Trae 在脚本内实现（直插 DB 或走 IPC，须确定性、不依赖网络/用户数据）。
-- 其余 10 场景 0 差异；`manifest.json` 更新为 13 场景。
+- **新增 `14-project-detail`**：确定性 fixture —— 脚本在测试库中建一个项目（如「冬日街拍」/ 客户「林小满」/ 若干原片，其中 3 张 `flag=1`）→ 交付 → 项目页签 → 进入详情 → 截图（进度四步 + chips + 网格）。构造方式由 Trae 在脚本内实现（直插 DB 或走 IPC，须确定性、不依赖网络/用户数据）。
+- 其余 11 场景 0 差异；`manifest.json` 更新为 14 场景。
 
 ### 3.6 既有文件改动边界
 
 - `DeliverMode.tsx`（非快照）：可改；但 `features/projects/**` 每个非测试文件 ≤350 非空行。
 - `PickDelivery.tsx`（快照 601）：只删不加（去徽标 + 改旧空态文案）；改后非空行 ≤601。
-- `App.tsx`（快照 2434）、`Sidebar.tsx`、`Toolbar.tsx`、`Gallery.tsx`、`paletteItems.ts`：**0 diff**。
+- `App.tsx`（快照 2431）、`Sidebar.tsx`、`Toolbar.tsx`、`Gallery.tsx`、`paletteItems.ts`：**0 diff**。
 
 ---
 
@@ -173,12 +173,12 @@
 4. **CRUD 语义**：`create`（去重 / 过滤非法与 trashed / 空名报错 / 0 张报错）、`createFromFolder`（走 `importPaths`、进度 `import:progress`、`invalidateItemTotals` + `startWatching`、无照片抛错不建项目、`imported` 数字取自 `ImportResult`）、`update`、`delete`（不删 items / 文件）、`removePhoto`（原片级联删 `derived_from` 成片行；成片只删行；照片留图库）、`setDelivered`（幂等 / 取消）—— SQLite 单测 ≥8 用例。
 5. **统计口径**：六个统计字段按 §3.2 精确（trashed 排除、多项目共享、已交付 = `delivered_at ? selected : 0`、`已修` 去重 `derived_from`、`待配对`）；用直插 `retouched` 行验证「已修 / 成片 / 待配对」与 `pending` chip（≥4 用例）。
 6. **未分组**：`projects:list.ungrouped` 随建 / 删项目 / 移出正确变化；trashed 不计；同一照片在两个项目里不算未分组。
-7. **IPC / preload / types**：9 通道全通；`ipc.ts` 1601 / `preload` 366 / `types.ts` 1307 非空行不增（列前后）；`App.tsx` **0 diff**（2434）。
+7. **IPC / preload / types**：9 通道全通；`ipc.ts` 1599 / `preload` 366 / `types.ts` 1307 非空行不增（列前后）；`App.tsx` **0 diff**（2431）。
 8. **交付模式 UI**：默认「项目」页签；可切「选片单」且 `PickDelivery` 全部能力保留；无图库空态已更新且无「批次 4 上线」旧文案；`PickDelivery` 去掉「项目 · 即将上线」徽标且非空行 ≤601。
 9. **项目页**：列表（名称 / 客户 / 统计行 / 已交付徽标 / 空态 / 未分组行）；详情（进度四步数字正确、四 chips 切换与空态、缩略图网格 / 缺失标记 / 移出项目、编辑、删除确认、标记 / 取消已交付）；新建弹窗（两来源、校验、导入进度、错误提示、成功进入详情）；弹层 `role="dialog"` + `aria-modal` + `useModalFocus` + Esc；纯灰阶、L1 动效、`prefers-reduced-motion`。
 10. **i18n 预留**：`features/projects/copy.ts` 全量 key；`features/projects/*.tsx` 无裸中文字面量（grep 验证，结果贴交付说明）。
 11. **测试与守卫**：新增 ≥15 用例（schema / 备份 / store / `projectView`）；`npm test` 全过、总数只增（基线 68 文件 / 406 用例，报实际）；`typecheck` / `check:contrast` / `check:ui-guards` / `check:icon` / `check:architecture` / `build` 全绿。
-12. **截图**：13 场景（06 / 10 更新 + 新增 `13-project-detail`）；逐张归因；`update:screenshots` 后复跑全部 13 场景 0 差异。
+12. **截图**：14 场景（06 / 10 更新 + 新增 `14-project-detail`）；逐张归因；`update:screenshots` 后复跑全部 14 场景 0 差异。
 13. **边界与交付**：`repo.ts` / `pick*.ts` / `importer.ts` / `xmp.ts` / `settings.ts` / `sync.ts` / `embeddings.ts` / `finals.ts` / `Sidebar.tsx` / `Toolbar.tsx` / `Gallery.tsx` / `paletteItems.ts` 无 diff；`package*.json` 无 diff；新文件 ≤350 非空；一个 commit（「批次 4-A」）；不建 tag、不 push、不归档；交付说明列 commit hash、文件清单、行数前后、IPC 列表、测试数、截图归因、走查记录。
 
 ---
@@ -188,5 +188,5 @@
 - I 边界透明：项目只记引用、不动文件；删除项目/移出照片不删照片；不联网。
 - II 用户数据：不删 / 不改用户照片；删项目只删行；回收站照片不进统计但恢复后仍在项目。
 - III 迁移：`CURRENT_SCHEMA` 10 → 11 恰 +1；`migrationV11` 幂等；老库向后兼容（已有照片归未分组）；备份兼容测试。
-- IV 验证：纯函数 + SQLite 单测（含备份）、截图 13 场景、守卫全绿、真机走查。
+- IV 验证：纯函数 + SQLite 单测（含备份）、截图 14 场景、守卫全绿、真机走查。
 - V 本地优先：零新依赖、零联网。

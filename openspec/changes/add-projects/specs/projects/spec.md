@@ -84,12 +84,12 @@
 
 ### Requirement: 项目 IPC / preload / 类型
 
-系统 SHALL 通过 `registerProjectsIpc()`（`src/main/projects/ipc.ts`；`ipc.ts` 加 import + 调用各 1 行并等量置换保持非空 1601）注册通道：`projects:list`、`projects:get`、`projects:create`、`projects:createFromFolder`、`projects:update`、`projects:delete`、`projects:removePhoto`、`projects:photos`、`projects:setDelivered`；`preload/index.ts`（366 持平）暴露对应 9 个方法；`shared/types.ts`（1307 持平）声明 `ProjectLinkMethod`、`ProjectChip`、`ProjectStats`、`ProjectSummary`、`ProjectPhoto`、`ProjectCreateInput`、`ProjectFolderInput`、`ProjectUpdateInput`、`ProjectListResult`、`ProjectFolderCreateResult`。`App.tsx` SHALL NOT 改动。
+系统 SHALL 通过 `registerProjectsIpc()`（`src/main/projects/ipc.ts`；`ipc.ts` 加 import + 调用各 1 行并等量置换保持非空 1599）注册通道：`projects:list`、`projects:get`、`projects:create`、`projects:createFromFolder`、`projects:update`、`projects:delete`、`projects:removePhoto`、`projects:photos`、`projects:setDelivered`；`preload/index.ts`（366 持平）暴露对应 9 个方法；`shared/types.ts`（1307 持平）声明 `ProjectLinkMethod`、`ProjectChip`、`ProjectStats`、`ProjectSummary`、`ProjectPhoto`、`ProjectCreateInput`、`ProjectFolderInput`、`ProjectUpdateInput`、`ProjectListResult`、`ProjectFolderCreateResult`。`App.tsx` SHALL NOT 改动。
 
 #### Scenario: 快照文件不增
 
 - **WHEN** 执行 `npm run check:architecture`
-- **THEN** `db.ts` 777 / `ipc.ts` 1601 / `preload` 366 / `types.ts` 1307 / `App.tsx` 2434 非空行不增、全部规则通过；`App.tsx` 无 diff
+- **THEN** `db.ts` 777 / `ipc.ts` 1599 / `preload` 366 / `types.ts` 1307 / `App.tsx` 2431 非空行不增、全部规则通过；`App.tsx` 无 diff
 
 ### Requirement: 交付模式项目视图（`features/projects/`）
 

@@ -1,7 +1,7 @@
 # Delta 规格 · workspace-ux（add-retouched-backfill）
 
 > 变更类型：ADDED（交付模式项目页签内新增回填弹窗与人工配对页）。完整当前事实见 `openspec/specs/workspace-ux/spec.md`。
-> 状态：待施工（批次 4-B）。新增成片回填弹窗与人工配对页（全屏弹层）；截图 13 → 14 场景；不改交付模式子页签结构与 `App.tsx`。
+> 状态：待施工（批次 4-B）。新增成片回填弹窗与人工配对页（全屏弹层）；截图 14 → 15 场景；不改交付模式子页签结构与 `App.tsx`。
 
 ---
 
@@ -19,15 +19,15 @@
 - **WHEN** 在项目详情打开回填弹窗并进入配对页
 - **THEN** 两个弹层均为 `role="dialog"` + `aria-modal`，焦点被限制在弹层内、Esc 可关闭、全局快捷键（`mod+K` / `mod+1/2/3` 等）不让位以外的图库键不响应
 
-### Requirement: 视觉回归基线（截图场景 13 → 14）
+### Requirement: 视觉回归基线（截图场景 14 → 15）
 
-`scripts/check-screenshots.mjs` 的场景 SHALL 由 13 增至 **14**：
+`scripts/check-screenshots.mjs` 的场景 SHALL 由 14 增至 **15**：
 
-- **新增 `14-pairing`**：人工配对页（固定 1–2 张待配对成片 + 2–3 张候选原片，其中 1 张原片带「已有 N 张成片」角标）；fixture（项目 + 原片 + 待配对成片行）在脚本内确定性构造（直插 DB 或走 IPC）；
-- **更新 `13-project-detail`**：回填后的项目（进度「已修」> 0、成片 / 待修 chips 有数、成片来源徽标可见）；
-- 其余 12 场景 SHALL 保持 0 差异；`manifest.json` 更新为 14 场景；只有确认属本项目预期改动才可 `update:screenshots`。
+- **新增 `15-pairing`**：人工配对页（固定 1–2 张待配对成片 + 2–3 张候选原片，其中 1 张原片带「已有 N 张成片」角标）；fixture（项目 + 原片 + 待配对成片行）在脚本内确定性构造（直插 DB 或走 IPC）；
+- **更新 `14-project-detail`**：回填后的项目（进度「已修」> 0、成片 / 待修 chips 有数、成片来源徽标可见）；
+- 其余 13 场景 SHALL 保持 0 差异；`manifest.json` 更新为 15 场景；只有确认属本项目预期改动才可 `update:screenshots`。
 
-#### Scenario: 14 场景 0 差异
+#### Scenario: 15 场景 0 差异
 
 - **WHEN** 执行 `npm run build && npm run check:screenshots`（更新基线后复跑）
-- **THEN** 14 个场景全部 0 差异；变更仅限 `13-project-detail` 与新增 `14-pairing`，其余 12 张逐像素一致
+- **THEN** 15 个场景全部 0 差异；变更仅限 `14-project-detail` 与新增 `15-pairing`，其余 13 张逐像素一致

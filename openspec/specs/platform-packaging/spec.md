@@ -18,7 +18,8 @@
 | 计算进程池 | `src/main/workerpool/`（`protocol.ts` / `pool.ts` / `worker.ts` + `tasks/{embed,quality,similarity}.ts`）：Electron `utilityProcess` 池（默认 `max(2, min(4, cpus-1))`、FIFO、进度/取消、崩溃补 worker、`dispose`）；`compute-worker` 构建入口 → `out/main/compute-worker.js`（electron.vite main `input`）；`before-quit` 调 `disposePool()`；CLIP 索引推断经 `embed` 任务（`embeddings.ts` 531 → **332** 非空，向量存储抽至 `clip/vectorStore.ts`）；worker 只算不写库 |
 | 图标容器 | `win.icon = build/icon.ico`（7 帧 32bit RGBA PNG：16/24/32/48/64/128/256）、`mac.icon = build/icon.icns`（11 chunk Apple 标准 OSType）；由 `npm run gen:icons`（含 `scripts/pack-icons.mjs`）生成并提交，`npm run check:icon` 守卫；`build/icon.png` 路径保留 |
 | 工程守卫 | `scripts/stats.mjs`（`npm run stats`：162 非测试文件；总行 42,876 / 非空行 39,756；SCC 0；禁用词 0；双口径）；`scripts/check-architecture.mjs`（`npm run check:architecture`，`--self-test` / `--snapshot`）+ `scripts/architecture-baseline.json`（31 个 >350 非空行文件快照）；`build.yml` 在 `Icon check` 后执行 `Architecture guard` |
-| 视觉回归 | `scripts/check-screenshots.mjs`（`npm run check:screenshots` / `update:screenshots`）+ `tests/visual/baseline/` 6 张 1480×920 基线（classic+dark；场景 01-welcome / 02-empty-library / 03-gallery / 04-lightbox / 05-settings / 06-pick-delivery）+ `manifest.json`；`04-lightbox` 固定为「方案 B 锁定常显态」并断言 chrome 透明度后截图；本批**仅本地必跑**，未接 CI。2026-12-31 批次 2-B 尝试新增独立 `visual.yml`（`workflow_dispatch`）接入 CI——首跑 6 场景全部差异 0.13%–2.31%（CI runner 渲染环境差，同 commit 本地 0 差异，非代码回归），按 cut line 撤回该 workflow，结论仍**仅本地必跑**（失败 run 52930059788 留档；`workflow_dispatch` 需 workflow 位于默认分支 `main`） |
+| 视觉回归 | `scripts/check-screenshots.mjs`（`npm run check:screenshots` / `update:screenshots`）+ `tests/visual/baseline/` **13 场景** 1480×920 基线（classic+dark；01–13，含 4-C 新增 `13-pick-export-pdf`；场景清单见 `workspace-ux` 域）+ `manifest.json`；`04-lightbox` 固定为「方案 B 锁定常显态」并断言 chrome 透明度后截图；**仅本地必跑**，未接 CI。2026-12-31 批次 2-B 尝试新增独立 `visual.yml`（`workflow_dispatch`）接入 CI——首跑 6 场景全部差异 0.13%–2.31%（CI runner 渲染环境差，同 commit 本地 0 差异，非代码回归），按 cut line 撤回该 workflow，结论仍**仅本地必跑**（失败 run 52930059788 留档；`workflow_dispatch` 需 workflow 位于默认分支 `main`） |
+| PDF 选片册打印 | `src/main/pickbook/`（隐藏 `BrowserWindow` + 自包含 HTML + `printToPDF`，临时 HTML 在 `os.tmpdir()`）；**dev 与打包版（`release/win-unpacked/拾帧.exe`，`scripts/_pickbook-smoke.mjs`）冒烟均通过**（3 张样例 2 页、81996 B、会话/seq 断言，2026-12-31 批次 4-C）；macOS 未实机 |
 
 ---
 
@@ -35,6 +36,7 @@
 9. 性能基线只记录不设 CI 门槛：`npm run perf:check`（3 万条库）结果记录在 change 基线文档；统计/口径以 `npm run stats` 为唯一事实来源（双行数口径）；`scripts/perf-check.mjs` 在 spawn Electron 前按大小写不敏感删除 `ELECTRON_RUN_AS_NODE`（与 `check-screenshots.mjs` 同处理），自动化 shell 下可正常跑完。
 10. 视觉回归 CI 暂缓（2026-12-31 首次尝试失败撤回）：保持「本地必跑、受保护基线」口径；若未来重新接 CI，SHALL 先解决 CI runner 与本地渲染一致性（字体 / DPI / 软件渲染等）并取得连续 2 次稳定通过证据；SHALL NOT 改本地基线、阈值或收窄场景来迁就 CI 环境差异；CI 步骤不得进 `build.yml` 阻断发版。
 11. 主进程重活走 `workerpool` 池：worker 只算不写库、不碰 SQLite、不依赖 Electron 窗口；`compute-worker` 构建入口与 `out/main/compute-worker.js` 产物不得移除；对外 `clip:index` 进度/取消与 `searchByText` / `searchSimilar` 行为不变；池默认并发不得 >4；退出时 `disposePool()` 不得删除；新增任务通过 `TaskName` + `worker.ts` 处理器表注册。
+12. 打包后（asar / 生产）隐藏窗口 + `printToPDF` 可用性 SHALL 每次相关改动后经冒烟验证：`npm run dist` → 打包版 exe 用 `scripts/_pickbook-smoke.mjs`（ignored，不入库）`--exe` 重跑 dev/打包双冒烟 + `npm run verify:dist`；未验证的平台须在交付说明注明（mac 未实机）。
 
 ---
 
@@ -51,3 +53,4 @@
 - [x] `scripts/perf-check.mjs` 已剥离 `ELECTRON_RUN_AS_NODE`（大小写不敏感）；`ELECTRON_RUN_AS_NODE=1 npm run perf:check` 实测 exit 0（83.1s）（2026-12-31 批次 2-B）。
 - [x] 视觉回归 CI 首次尝试已记录并降级：`visual.yml` 首跑失败（6 场景 0.13%–2.31% 差异，run 52930059788）→ 已撤回、`build.yml` 未改、本地基线与阈值未动；结论「仅本地必跑」入规格（2026-12-31）。
 - [x] 2026-12-31 批次 3-B（`add-utility-process-pool`）：`workerpool` 池（`pool.test.ts` 10 + `quality.test.ts` 5 + `similarity.test.ts` 8 = 23 新用例）；`out/main/compute-worker.js` 产物存在；**真实 `utilityProcess` 冒烟通过**（similarity 簇 + quality `{score:72.62, method:'laplacian'}`）；`embeddings.ts` 531 → 332 非空并出快照；`before-quit` 调 `disposePool()`；`check:architecture` 230 文件·快照 29；截图 10 场景 0 差异；`npm test` 65 文件 / 390 用例。
+- [x] 2026-12-31 批次 4-C（`add-pdf-pickbook`）：**打包后冒烟通过**——`npm run dist` 后 `release/win-unpacked/拾帧.exe` 以 `scripts/_pickbook-smoke.mjs --exe` 生成 PDF（2 页、81996 B、`%PDF-`、会话 `photoCount:3`、seq 1..3），结果与 dev 完全一致（`.cache/pickbook-smoke/result-{dev,packaged}.json`）；`npm run verify:dist` 通过；mac 未实机注明；`check:architecture` 快照下调（ipc 1599 / App 2431 / PickExportDialog 394）；截图 13 场景 0 差异；`npm test` 72 文件 / 444 用例。

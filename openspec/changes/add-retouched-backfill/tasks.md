@@ -2,14 +2,14 @@
 
 > ⚠️ **待施工（Trae）**。开工前读 `AGENTS.md`、`openspec/project.md`、`openspec/specs/projects/spec.md`（4-A 归档后）、本 change `proposal.md`（§② 硬边界、§③ 口径）与 2 份 specs delta（`projects` / `workspace-ux`）。
 > 基线：HEAD = **4-A 归档后的 commit**（开工前确认 4-A 已归档、`openspec/specs/projects/spec.md` 存在、工作区干净）。
-> 原则：**宁缺毋滥**——多候选 / 无候选一律进人工配对页，不静默出错；快照（`ipc.ts` 1601 / `preload` 366 / `types.ts` 1307 / `App.tsx` 2434 / `db.ts` 777）非空行不增；新文件每个 ≤350 非空。
+> 原则：**宁缺毋滥**——多候选 / 无候选一律进人工配对页，不静默出错；快照（`ipc.ts` 1599 / `preload` 366 / `types.ts` 1307 / `App.tsx` 2431 / `db.ts` 777）非空行不增；新文件每个 ≤350 非空。
 > 不做：视觉指纹兜底（第二版）、PDF 选片册、回传解析、交付打包、新依赖、新 schema。
 
 ---
 
 ## ⓪ 开工确认
 
-- [ ] **T1 · 基线登记 + 现状核对**：确认 4-A 已归档；记录 `ipc.ts` 1601、`preload` 366、`types.ts` 1307、`App.tsx` 2434、`db.ts` 777 非空；复核 `src/main/projects/` 现有导出（`store.ts` / `ipc.ts` 的 `registerProjectsIpc` / `photos` / 统计口径）；核对 `importPaths` 签名、`SUPPORTED_EXT`（`shared/formats.ts`）、`items.exif` 字段（`ExifData`：`camera` / `focal` / `aperture` / `shutter` / `takenAt`）、`window.api.pickFolder` / `getPathForFile` / `onImportProgress`、App 的全局 `drop` 处理器（`App.tsx:613` 附近，确认拖入区域要 `stopPropagation` 阻止它同时触发）。不改代码；记录写入交付说明。
+- [ ] **T1 · 基线登记 + 现状核对**：确认 4-A 已归档；记录 `ipc.ts` 1599、`preload` 366、`types.ts` 1307、`App.tsx` 2431、`db.ts` 777 非空；复核 `src/main/projects/` 现有导出（`store.ts` / `ipc.ts` 的 `registerProjectsIpc` / `photos` / 统计口径）；核对 `importPaths` 签名、`SUPPORTED_EXT`（`shared/formats.ts`）、`items.exif` 字段（`ExifData`：`camera` / `focal` / `aperture` / `shutter` / `takenAt`）、`window.api.pickFolder` / `getPathForFile` / `onImportProgress`、App 的全局 `drop` 处理器（`App.tsx:613` 附近，确认拖入区域要 `stopPropagation` 阻止它同时触发）。不改代码；记录写入交付说明。
 
 ## ① 匹配纯函数与主进程
 
@@ -29,8 +29,8 @@
 ## ③ 测试、截图与回归
 
 - [ ] **T11 · SQLite 测试**：`backfill` / `pair` / `unpair` / `candidates`（≥6 + ≥4 用例）与统计联动（≥3 用例）——覆盖 proposal §④.3–§④.5 的场景（新文件入库匹配、混合命名、幂等重跑、已是原片跳过、空结果抛错、多成片同一原片、多候选）；`npm test` 全过、总数只增、不删不跳过。
-- [ ] **T12 · 截图（14 场景）**：`check-screenshots.mjs` 新增 `14-pairing`、更新 `13-project-detail`（回填后）；fixture 构造写进脚本（确定性）；逐张归因 → `update:screenshots` → 复跑 14 场景 0 差异。
-- [ ] **T13 · 全套回归 + 守卫**：`typecheck` / `test` / `check:contrast` / `check:ui-guards` / `check:icon` / `check:architecture` / `check:screenshots` / `build` 全过；快照核对（`ipc.ts` 1601 / `preload` 366 / `types.ts` 1307 / `App.tsx` 2434 / `db.ts` 777 列前后）；禁改文件无 diff；`package*.json` 无 diff；新 `.tsx` 无裸中文字面量（grep 结果贴交付说明）。
+- [ ] **T12 · 截图（15 场景）**：`check-screenshots.mjs` 新增 `15-pairing`、更新 `14-project-detail`（回填后）；fixture 构造写进脚本（确定性）；逐张归因 → `update:screenshots` → 复跑 15 场景 0 差异。
+- [ ] **T13 · 全套回归 + 守卫**：`typecheck` / `test` / `check:contrast` / `check:ui-guards` / `check:icon` / `check:architecture` / `check:screenshots` / `build` 全过；快照核对（`ipc.ts` 1599 / `preload` 366 / `types.ts` 1307 / `App.tsx` 2431 / `db.ts` 777 列前后）；禁改文件无 diff；`package*.json` 无 diff；新 `.tsx` 无裸中文字面量（grep 结果贴交付说明）。
 - [ ] **T14 · 真机走查 + 交付**：走查按 proposal §④.14（建项目 → 5 类命名 + 改名保留 EXIF + 无 EXIF 成片 → 回填（选文件夹 + 拖入各一次）→ 摘要 → 配对页（点选 / 跳过 / 改配 / 取消配对）→ 进度「已修」/ 成片 / 待修 chips / 来源徽标 / ×N → 重跑幂等 → 移出原片级联）；交付说明：commit hash、文件、行数前后、测试数、30 样本匹配率、截图归因、走查记录；一个 commit（「批次 4-B」）；不建 `v*` tag、不 push、不归档。
 
 ---
@@ -41,5 +41,5 @@
 - 不改 `importer.ts`（只调 `importPaths`）/ `repo.ts` / `pick*.ts` / `finals.ts` / `xmp.ts` / `settings.ts` / `sync.ts` / `ipc.ts` / `App.tsx` / `PickDelivery.tsx`；`DeliverMode.tsx` 仅允许弹层 `onModalChange` 接线级改动。
 - 不移动 / 复制 / 重命名 / 删除成片或原片文件；`unpair` / 移出只删行 / 改字段；成片入库走既有导入管线（不另建入库逻辑）。
 - 不隐藏图库里的成片；不新增设置项；不引新依赖；不动 `theme-token`；不引蓝色；动效仅 L1。
-- 快照文件非空行不增（`ipc.ts` 1601 / `preload` 366 / `types.ts` 1307 / `App.tsx` 2434 / `db.ts` 777）；新文件每个 ≤350 非空行；新文案全部 `features/projects/copy.ts`。
+- 快照文件非空行不增（`ipc.ts` 1599 / `preload` 366 / `types.ts` 1307 / `App.tsx` 2431 / `db.ts` 777）；新文件每个 ≤350 非空行；新文案全部 `features/projects/copy.ts`。
 - 不建 `v*` tag、不 push、不归档。

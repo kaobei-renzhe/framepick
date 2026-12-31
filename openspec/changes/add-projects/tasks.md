@@ -2,14 +2,14 @@
 
 > ⚠️ **待施工（Trae）**。开工前读 `AGENTS.md`、`openspec/project.md`、本 change `proposal.md`（§② 硬边界、§③ 口径）与 3 份 specs delta（`projects` 新域 / `data-schema` / `workspace-ux`）。
 > 基线：HEAD = **`5f9366d`**（spike 归档后；工作区干净）。
-> 原则：**只写 `original` 行，不写 `retouched` 行**（4-B 负责匹配与配对）；快照文件（`db.ts` 777 / `ipc.ts` 1601 / `preload` 366 / `types.ts` 1307 / `PickDelivery` ≤601 / `App.tsx` 2434 **0 diff**）非空行不增；新文件每个 ≤350 非空。
+> 原则：**只写 `original` 行，不写 `retouched` 行**（4-B 负责匹配与配对）；快照文件（`db.ts` 777 / `ipc.ts` 1599 / `preload` 366 / `types.ts` 1307 / `PickDelivery` ≤601 / `App.tsx` 2431 **0 diff**）非空行不增；新文件每个 ≤350 非空。
 > 不做：成片回填 / 匹配 / 配对页（4-B）；选片册；回传；设置项新增；新依赖。
 
 ---
 
 ## ⓪ 开工确认
 
-- [ ] **T1 · 基线登记 + 现状核对**：确认 HEAD=`5f9366d`、工作区干净；记录：`db.ts` 777、`ipc.ts` 1601、`preload/index.ts` 366、`types.ts` 1307、`App.tsx` 2434、`PickDelivery.tsx` 601 非空行；核对 `DeliverMode.tsx` 现有 props 与内部弹层状态（`modalOpen` 合并给 `onModalChange`）；核对 `components/ui` 现有 `Modal` / `Button` / `Field` / `IconButton` 接口与 `useModalFocus`；核对 `importPaths` 签名、`import:pickFolder` / `import:progress` 通道、`invalidateItemTotals`（repo）与 `startWatching`（watcher）导出；核对现有 `listItems` 分页参数。不改代码；记录写入交付说明。
+- [ ] **T1 · 基线登记 + 现状核对**：确认 HEAD = 4-C 归档后 commit（`b4dd8c3` 之上）、工作区干净（4-C 已落地：`ipc.ts` 1599 / `App.tsx` 2431 / 截图 13 场景含 `13-pick-export-pdf`）；记录：`db.ts` 777、`ipc.ts` 1599、`preload/index.ts` 366、`types.ts` 1307、`App.tsx` 2431、`PickDelivery.tsx` 601 非空行；核对 `DeliverMode.tsx` 现有 props 与内部弹层状态（`modalOpen` 合并给 `onModalChange`）；核对 `components/ui` 现有 `Modal` / `Button` / `Field` / `IconButton` 接口与 `useModalFocus`；核对 `importPaths` 签名、`import:pickFolder` / `import:progress` 通道、`invalidateItemTotals`（repo）与 `startWatching`（watcher）导出；核对现有 `listItems` 分页参数。不改代码；记录写入交付说明。
 
 ## ① Schema 11 与主进程
 
@@ -20,7 +20,7 @@
   - 校验：name trim 非空 ≤120；create 过滤不存在 / trashed id 后 0 张抛错；createFromFolder 目录不存在 / 无照片抛错不建项目；项目不存在抛错。
   - 全部写操作事务化；只写 `role='original'` 行（`derived_from` / `link_method` / `confidence` 写 NULL）。
 - [ ] **T4 · `src/main/projects/ipc.ts` + `ipc.ts` / `preload` / `types.ts`**：
-  - `registerProjectsIpc()` 注册 9 通道（proposal §3.3 表）；`ipc.ts` 加 import + 调用各 1 行（同文件等量删行保持 1601）。
+  - `registerProjectsIpc()` 注册 9 通道（proposal §3.3 表）；`ipc.ts` 加 import + 调用各 1 行（同文件等量删行保持 1599）。
   - `preload/index.ts` 加 9 个方法（保持 366）；`shared/types.ts` 加类型（保持 1307）。
   - 完成条件：前后非空行数写进交付说明。
 - [ ] **T5 · 备份兼容**：新增测试（或在既有备份测试里加断言）：schema 11 库 `backup` → `verify` → `restore` 后 `projects` / `project_items` 保留；schema 10 旧库备份恢复升 11 成功。完成条件：测试通过、既有用例不删不跳过。
@@ -42,8 +42,8 @@
 ## ③ 测试、截图与回归
 
 - [ ] **T10 · 单测**：schema 11（迁移幂等 / 旧库 / purge 触发器）；store（CRUD / 统计六字段含直插 retouched 行 / chips / removePhoto 级联 / trashed 排除 / 未分组 / setDelivered / createFromFolder 无照片报错）；备份兼容；`projectView` —— 合计 **≥15 新用例**；`npm test` 全过、总数只增、不删不跳过。
-- [ ] **T11 · 截图（13 场景）**：`check-screenshots.mjs` 更新 `06-pick-delivery`、`10-deliver-empty` 定义 + 新增 `13-project-detail`（项目详情：进度四步 + chips + 网格；fixture 构造确定性写入交付说明）；`npm run build` → `check:screenshots` → 逐张归因（只有 06 / 10 / 13 变）→ `update:screenshots` → 复跑 13 场景 0 差异。
-- [ ] **T12 · 全套回归 + 守卫**：`typecheck` / `test` / `check:contrast` / `check:ui-guards` / `check:icon` / `check:architecture` / `check:screenshots` / `build` 全过；核对快照（`db.ts` 777 / `ipc.ts` 1601 / `preload` 366 / `types.ts` 1307 / `App.tsx` 2434 / `PickDelivery` ≤601，列前后）；`--snapshot` 只降不升；禁改文件（见 §边界）无 diff；`package*.json` 无 diff；新 `.tsx` 无裸中文字面量（grep 结果贴交付说明）。
+- [ ] **T11 · 截图（14 场景）**：`check-screenshots.mjs` 更新 `06-pick-delivery`、`10-deliver-empty` 定义 + 新增 `14-project-detail`（项目详情：进度四步 + chips + 网格；fixture 构造确定性写入交付说明）；`npm run build` → `check:screenshots` → 逐张归因（只有 06 / 10 / 14 变）→ `update:screenshots` → 复跑 14 场景 0 差异。
+- [ ] **T12 · 全套回归 + 守卫**：`typecheck` / `test` / `check:contrast` / `check:ui-guards` / `check:icon` / `check:architecture` / `check:screenshots` / `build` 全过；核对快照（`db.ts` 777 / `ipc.ts` 1599 / `preload` 366 / `types.ts` 1307 / `App.tsx` 2431 / `PickDelivery` ≤601，列前后）；`--snapshot` 只降不升；禁改文件（见 §边界）无 diff；`package*.json` 无 diff；新 `.tsx` 无裸中文字面量（grep 结果贴交付说明）。
 - [ ] **T13 · 真机走查 + 交付**：走查：交付模式默认项目页签（空态）→ 新建项目（从图库选照片）→ 详情（进度：入围 N / 已修 0 / 已选 k / 已交付 0；chips 原片 N / 成片 0 / 待修 N / 已交付 0）→ 移出一张 → 标记已交付（进度已交付 = 已选；已交付 chip 列出已选原片）→ 取消已交付 → 编辑 → 删除项目（照片仍在图库）→ 再建项目（从文件夹导入）→ 看进度事件与结果 → 切「选片单」页签旧功能可用 → 未分组数字正确 → 老库（schema 10 备份/旧库文件）打开升级正常。交付说明：commit hash、文件、行数前后、IPC 列表、测试数、截图归因、走查记录；一个 change 一个 commit（「批次 4-A」）；不建 `v*` tag、不 push、不归档。
 
 ---
@@ -54,6 +54,6 @@
 - **不改 `App.tsx`**（0 diff）；不改 `repo.ts` / `pick.ts` / `pickHtml.ts` / `pickReply.ts` / `finals.ts` / `importer.ts` / `xmp.ts` / `settings.ts` / `sync.ts` / `embeddings.ts` / `cull/**` / `Sidebar.tsx` / `Toolbar.tsx` / `Gallery.tsx` / `features/palette/**`。
 - 不删除 / 移动 / 复制照片文件；删除项目、移出照片只删行；`deleteProject` 不删 `items`；`removePhoto` 不删照片。
 - 不新增设置项 / 设置键；不引新依赖（`package*.json` 无 diff）；不动 `theme-token`；不引蓝色；动效仅 L1。
-- 快照文件非空行不增（`db.ts` 777 / `ipc.ts` 1601 / `preload` 366 / `types.ts` 1307 / `App.tsx` 2434 / `PickDelivery` ≤601）；新文件每个 ≤350 非空行。
+- 快照文件非空行不增（`db.ts` 777 / `ipc.ts` 1599 / `preload` 366 / `types.ts` 1307 / `App.tsx` 2431 / `PickDelivery` ≤601）；新文件每个 ≤350 非空行。
 - 新 UI 文案全部走 `features/projects/copy.ts`；组件内无裸中文字面量。
 - 不建 `v*` tag、不 push、不归档。

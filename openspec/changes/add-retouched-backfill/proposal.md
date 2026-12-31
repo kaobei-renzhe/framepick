@@ -24,7 +24,7 @@
 | 扩展 `src/main/projects/ipc.ts` | 在 `registerProjectsIpc()` 内追加 4 通道：`projects:backfill`、`projects:candidates`、`projects:pair`、`projects:unpair`（`ipc.ts` **0 diff**——已注册过 `registerProjectsIpc`） |
 | `src/preload/index.ts`（快照 **366**）、`src/shared/types.ts`（快照 **1307**） | 4 个 preload 方法 + 类型（`BackfillReport`、`BackfillCounts`、`PairCandidate`、`BackfillInput`、`PairInput` 等）→ **非空行不增**（等量置换） |
 | **新增** `src/renderer/src/features/projects/` | `RetouchedBackfillDialog.tsx`（认领：选文件夹 / 拖入 → 进度 → 结果摘要）、`PairingPage.tsx`（人工配对页：成片大图 + 候选原片并排点选 / 跳过 / 已配对改配与取消）；扩展 `projectView.ts`（回填摘要文案、来源徽标、候选线索文案 + 测试）、`copy.ts`（新增文案 key）、`ProjectDetail.tsx`（「回填成片」按钮、成片来源徽标、原片「成片 ×N」角标、待配对提示与入口）、`ProjectPhotoGrid.tsx`（成片行徽标、原片角标） |
-| `scripts/check-screenshots.mjs` + `tests/visual/baseline/` | **新增 `14-pairing`**（人工配对页）；更新 `13-project-detail`（回填后：已修 > 0、成片 / 待修 chips 有数）→ 共 **14 场景**；其余 12 场景 0 差异 |
+| `scripts/check-screenshots.mjs` + `tests/visual/baseline/` | **新增 `15-pairing`**（人工配对页）；更新 `14-project-detail`（回填后：已修 > 0、成片 / 待修 chips 有数）→ 共 **15 场景**；其余 13 场景 0 差异 |
 | `tests/**` | `match.test.ts`（≥12 用例 + 30 样本匹配率测试）；`backfill` / `pair` / `candidates` SQLite 测试（≥8 用例）；`projectView` 扩展测试（≥4 用例）；合计 ≥25 新用例 |
 
 **明确不做（硬边界）**：
@@ -137,11 +137,11 @@
   - 进度「已修」、待修 / 成片 / 已交付 chips 数字随配对 / 取消配对刷新。
 - `DeliverMode`：子组件弹层（回填弹窗、配对页）打开状态并入 `onModalChange`（若 4-A 已提供通用回调则直接复用；否则仅做接线级改动）。
 
-### 3.7 截图（13 → 14 场景）
+### 3.7 截图（14 → 15 场景）
 
-- **新增 `14-pairing`**：人工配对页（固定：1–2 张待配对成片 + 2–3 张候选原片，其中 1 张原片带「已有 N 张成片」角标）。fixture（项目 + 原片 + 待配对成片行）由脚本直插 DB 或走 IPC 构造（确定性）。
-- **更新 `13-project-detail`**：项目带成片后（已修 > 0、成片 / 待修 chips 有数、成片来源徽标可见）。
-- 其余 12 场景 0 差异；`manifest.json` 更新为 14 场景。
+- **新增 `15-pairing`**：人工配对页（固定：1–2 张待配对成片 + 2–3 张候选原片，其中 1 张原片带「已有 N 张成片」角标）。fixture（项目 + 原片 + 待配对成片行）由脚本直插 DB 或走 IPC 构造（确定性）。
+- **更新 `14-project-detail`**：项目带成片后（已修 > 0、成片 / 待修 chips 有数、成片来源徽标可见）。
+- 其余 13 场景 0 差异；`manifest.json` 更新为 15 场景。
 
 ---
 
@@ -152,12 +152,12 @@
 3. **回填执行**：`projects:backfill` 展开路径（目录递归 + `SUPPORTED_EXT` + 文件直收 + 去重）、未入库走 `importPaths`（进度 / `invalidateItemTotals` + `startWatching`）、已入库复用、跳过 original / 已认领（幂等）、事务写行、`BackfillReport` 全字段正确 —— SQLite 测试 ≥6 用例（新文件入库匹配、混合命名、幂等重跑、已是原片跳过、空结果抛错、多成片同一原片 / 多候选）。
 4. **候选与配对**：`projects:candidates`（候选含 reason / alreadyRetouched；空候选返回 `[]`）、`projects:pair`（校验、写 manual / 1.0、改配覆盖）、`projects:unpair`（回待配对）——测试 ≥4 用例。
 5. **统计与 chips 生效**：回填后 `retouched` / `retouchedOriginals` / `pendingPairing` 与「成片 / 待修」chips 正确；`pair` / `unpair` 后同步变化（测试 ≥3 用例）。
-6. **IPC / preload / types**：4 新通道全通；`ipc.ts` 1601 **0 diff**；`preload` 366 / `types.ts` 1307 非空行不增（列前后）；`App.tsx` / `db.ts` / `PickDelivery.tsx` 0 diff。
+6. **IPC / preload / types**：4 新通道全通；`ipc.ts` 1599 **0 diff**；`preload` 366 / `types.ts` 1307 非空行不增（列前后）；`App.tsx` / `db.ts` / `PickDelivery.tsx` 0 diff。
 7. **回填弹窗**：选文件夹（`pickFolder`）与拖入（`getPathForFile` + 阻止全局拖入）两路都可认领 → 进度 → 摘要数字与 `BackfillReport` 一致；空结果 / 失败提示；重复回填显示跳过数；完成后项目详情刷新。
 8. **人工配对页**：布局（待配对列表 / 成片大图 / 候选原片并排 / 线索行）；候选为空 → 全部原片 + 搜索；点选 = 配对并自动下一张；跳过；「已配对」改配 / 取消配对；一对多角标「已有 N 张成片」；空态；`role="dialog"` + `aria-modal` + `useModalFocus` + Esc / 关闭；关闭后项目详情刷新。
 9. **项目详情联动**：「回填成片」按钮（无原片禁用 + 提示）；成片来源徽标（显式 / 基名 / EXIF / 人工 / 待配对）；原片「成片 ×N」角标；待配对提示条 + 进配对页入口。
 10. **i18n 预留**：新增文案全部 `copy.ts` key；`features/projects/*.tsx` 无裸中文字面量（grep 验证）。
-11. **截图**：14 场景（新增 `14-pairing` + 更新 `13-project-detail`）；逐张归因；`update:screenshots` 后复跑 0 差异。
+11. **截图**：15 场景（新增 `15-pairing` + 更新 `14-project-detail`）；逐张归因；`update:screenshots` 后复跑 0 差异。
 12. **边界与行数**：`importer.ts` / `repo.ts` / `pick*.ts` / `finals.ts` / `xmp.ts` / `settings.ts` / `sync.ts` / `App.tsx` / `db.ts` / `ipc.ts` 无 diff；`package*.json` 无 diff；新文件 ≤350 非空；快照持平（列前后）。
 13. **测试与守卫**：新增 ≥25 用例（match ≥12 + 30 样本 1 + backfill / pair / candidates ≥8 + `projectView` 扩展 ≥4）；`npm test` 全过、总数只增；`typecheck` / `check:contrast` / `check:ui-guards` / `check:icon` / `check:architecture` / `build` 全绿。
 14. **走查与交付**：真机走查——建项目（原片若干）→ 准备含 5 类命名 + 1 张改名保留 EXIF + 1 张无 EXIF 的成片文件夹 → 回填成片（选文件夹 + 拖入各试一次）→ 摘要数字 → 配对页处理待配对（点选 / 跳过 / 改配 / 取消配对）→ 进度「已修」、成片 / 待修 chips、来源徽标、×N 角标 → 重跑回填幂等 → 移出原片级联；一个 commit（「批次 4-B」）；不建 tag、不 push、不归档；交付说明列 commit hash、文件、行数前后、测试数、匹配率、截图归因、走查记录。
@@ -169,5 +169,5 @@
 - I 边界透明：只读成片文件、只记引用、不移动/不复制/不删；匹配规则公开（显式 → 基名 → EXIF）；低置信度 / 冲突不静默。
 - II 用户数据：未入库的成片走既有导入管线（同 thumb/hash/去重口径）；不删照片；`unpair` / 移出只删行。
 - III 迁移：无新迁移（schema 仍 11，`db.ts` 0 diff）。
-- IV 验证：纯函数单测 + 30 样本匹配率 + SQLite 测试 + 截图 14 场景 + 守卫 + 真机走查。
+- IV 验证：纯函数单测 + 30 样本匹配率 + SQLite 测试 + 截图 15 场景 + 守卫 + 真机走查。
 - V 本地优先：零新依赖、零联网。

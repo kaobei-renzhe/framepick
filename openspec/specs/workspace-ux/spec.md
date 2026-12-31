@@ -88,10 +88,18 @@
 - **截图**：12 场景——`09-cull-placeholder` 更新为挑片台画面；新增 `11-cull-report`、`12-cull-compare`；其余 10 张 0 差异；`manifest.json` 更新。
 - 算法 / 数据 / IPC/ 行数见 `cull` 与 `data-schema` 域。
 
+### 选片导出弹窗的 PDF 选片册选项、进度与取消（2026-12-31 批次 4-C）
+
+- `PickExportDialog`（**394** 非空，3 行下降）接入 `features/pickbook/` 新组件：`ExportFormatPicker`（格式两选一「浏览页 HTML（默认）/ 选片册 PDF」`aria-pressed`；PDF 语言「中文（默认）/ English」；PDF 说明「A4 竖版 · 每页 12 张 · 编号 #001 起，与选片单编号一致」；>300 张分册提示——只提示，不禁用提交）、`ExportRunPanel`（阶段文案：render「正在处理照片 done / total」/ compose「正在生成 PDF…」/ write「正在写入文件…」+ 进度条 + **PDF 导出中「取消」**→ `window.api.pickExportCancel()`，点击后「正在取消…」）、`ExportResultPanel`（PDF「已生成 N 张的选片册 · X MB · P 页」+ 路径 + 分册提示 `count > 300 || bytes > 20 MB` + 失败列表；HTML 同现状）。
+- 标题 / 主按钮随格式切换（「生成浏览页」/「生成选片册 PDF」）；`payload` 传 `format` / `lang`；取消按 `isExportCancelled`（message 含 `EXPORT_CANCELLED`）不显示红色错误，提示「已取消」回到可导出状态。
+- 成功 notice（`App.tsx` 2431 / `DeliverMode.tsx`）改 `pickExportNotice(result)`：HTML 原文案不变；PDF「已生成选片册 · N 张 · X MB · P 页」。
+- 文案 key 化：新增文案全部 `features/pickbook/copy.ts`（`PICKBOOK_UI_COPY`），新 tsx 无裸中文字面量；格式 / 语言仅每次导出选项，不持久化、不新增设置项；弹层既有约束不变（`role="dialog"` + `aria-modal` + `useModalFocus` + Esc，导出中不可关）。
+- 截图：新增 `13-pick-export-pdf`（库内选 2 张 → 导出弹窗 → 切「选片册 PDF」）；其余 12 场景 0 差异；详见 `pickbook` 域。
+
 ### 视觉回归基线（2026-12-31）
 
 - 脚本：`scripts/check-screenshots.mjs`（`npm run check:screenshots` 校验 / `npm run update:screenshots` 重写），Electron + CDP 截图，sharp 逐像素 diff（通道差 >16 计差异像素；任一场景差异占比 >0.05% 判失败并产出 `.cache/screenshot-diff/report.json` 与 `*.diff.png`）。
-- 基线：`tests/visual/baseline/` 6 张 1480×920、DPR 1、classic 皮肤 + 深色主题 PNG + `manifest.json`：`01-welcome`、`02-empty-library`、`03-gallery`（24 张确定性 fixture 瀑布流）、`04-lightbox`（**方案 B 锁定常显态**：反引号切出沉浸后断言工具条 1 / 顶部信息 0.72 / 右箭头 0.45 再截）、`05-settings`（默认外观 tab）、`06-pick-delivery`（固定空态）。
+- 基线：`tests/visual/baseline/` **13 场景** 1480×920、DPR 1、classic 皮肤 + 深色主题 PNG + `manifest.json`：`01-welcome`、`02-empty-library`、`03-gallery`（24 张确定性 fixture 瀑布流）、`04-lightbox`（**方案 B 锁定常显态**：反引号切出沉浸后断言工具条 1 / 顶部信息 0.72 / 右箭头 0.45 再截）、`05-settings`（默认外观 tab）、`06-pick-delivery`（固定空态）、`07-command-palette`、`08-onboarding-steps`、`09-cull-placeholder`（挑片台空态）、`10-deliver-empty`、`11-cull-report`、`12-cull-compare`、`13-pick-export-pdf`（4-C 新增：导出弹窗切「选片册 PDF」）。
 - 确定性措施：临时 userData/图库；sharp 生成固定 24 张 fixture；固定主题/皮肤；`prefers-reduced-motion`；`--disable-features=OverlayScrollbar` + 会话内固定滚动容器；子进程 env 删除 `ELECTRON_RUN_AS_NODE`；`Page.bringToFront` + `Emulation.setFocusEmulationEnabled`。
 - 本批为**本地必跑**，未接入 CI（待批次 2 在真实 CI 稳定 2 次后再评估）；脚本为 Windows 路径，mac 未实机验证。
 
@@ -115,6 +123,7 @@
 14. 三模式外壳保持：顶栏 `nav[aria-label="主导航"]` 三项（`data-mode` / `aria-current="page"`）；非图库模式不渲染侧栏 / 详情面板；交付模式复用 `PickDelivery` 并保留全部能力（草稿 / 回传 / 导出 / 删除 / 返回图库）；「项目」只能是标「即将上线」的占位，不得假装可用；侧栏「选片交付」入口指向交付模式；`TitleBar.tsx` 不改（叠层组件方式，后续若改 TitleBar 布局需保证模式段与 ⌘K 按钮不重叠）。
 15. 命令面板与首启三步保持：`mod+K` 在任何 tab（含输入框）可开、modal 打开时不响应；条目固定为 模式 3 + 动作 9 + 搜照片，不得引第三方命令面板库；面板 `role="dialog"` + `aria-modal` + `useModalFocus` + ↑↓/Enter/Esc；首启三步只由真实行为驱动、无自动消失计时、localStorage 键为 `lunaris:onboarding:v1`；新壳层代码进 `features/{shell,palette,onboarding}/`，`App.tsx` 非空行只降。
 16. 挑片台 / 报告卡保持：`mode === 'cull'` 由 `CullWorkspace` 接管（无侧栏 / 无 inspector）；键位由 `useCullKeys` 接管、`useShortcuts` 让位；报告卡只在库模式顶部且可关闭、本次会话不重复弹；实验开关 `localStorage['lunaris:cull:experimental']` 关闭后不显示疑似模糊项/角标；文案只用「建议保留」「疑似模糊」「相似组」「连拍组」，不得写「已删除」类结论；`features/cull/**` 每个文件 ≤350 非空行。
+17. 选片导出弹窗保持：HTML 为默认格式、行为与 4-A 之前一致（保存对话框 / 文件名 / 结果 / 会话）；PDF 选项含格式 / 语言 / 说明 / >300 张分册提示（不禁用）/ 阶段进度 / 取消 / 结果（页数）；导出中取消不报红；新增 UI 进 `features/pickbook/`（每文件 ≤350 非空），`PickExportDialog.tsx`（394）与 `App.tsx`（2431）非空行不增，新 tsx 无裸中文字面量；不改 `PickDelivery.tsx`。
 
 ---
 
@@ -139,3 +148,5 @@
 - [x] 批次 3-A 视觉回归：现有 5 张更新（01/02/03/05/06；`04-lightbox` 未变）+ 新增 `07-command-palette` / `08-onboarding-steps` / `09-cull-placeholder` / `10-deliver-empty`（共 10 场景）；复跑 10 场景 0 差异，`manifest.json` 更新（2026-12-31）。
 - [x] 批次 3-C（`add-cull-analysis-and-picker`）：`CullWorkspace` 接管 `mode==='cull'`（`CullModePlaceholder` 已删）、`useCullKeys` 键位与 `useShortcuts` 让位、`CullCompare` 2-up/4-up 采纳、`CullReportCard`（库模式顶部 + 自动分析 + 三态）、实验开关 `lunaris:cull:experimental`；`App.tsx` 2,434（不增）、新 `features/cull/**` 最大 336 非空（2026-12-31）。
 - [x] 批次 3-C 视觉回归：`09-cull-placeholder` 更新为挑片台画面 + 新增 `11-cull-report` / `12-cull-compare`；其余 10 张 0 差异；复跑 **12 场景 0 差异**，`manifest.json` 更新（2026-12-31）。
+- [x] 批次 4-C（`add-pdf-pickbook`）：导出弹窗新增格式切换（浏览页 HTML 默认 / 选片册 PDF）、PDF 语言（中文 / English）、PDF 说明、>300 张分册提示、阶段进度、PDF 取消（`pickExportCancel`，取消不报红提示「已取消」）、PDF 结果（页数 / 分册提示）；`pickExportNotice` 区分 HTML / PDF；新增 `features/pickbook/` 6 文件（最大 94 非空）；`PickExportDialog` 409 → 394、`App` 2434 → 2431；新 tsx 无裸中文字面量（2026-12-31）。
+- [x] 批次 4-C 视觉回归：新增 `13-pick-export-pdf`（图库选 2 张 → 导出弹窗切「选片册 PDF」）；其余 12 场景 0 差异；复跑 **13 场景 0 差异**，`manifest.json` 更新（2026-12-31）。
