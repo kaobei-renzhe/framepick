@@ -1,7 +1,7 @@
-# 规格 · external-agent-access（外部 Agent 接入）
+# 规格 · external-agent-access（AI 助手接入 / 外部 Agent 接入）
 
-> 当前事实规格（初稿，2026-12-16 归档时落定；2026-12-16 品牌更名后对外命名更新为 拾帧 / framepick）。拾帧以 MCP 网关向用户自己的 agent（WorkBuddy / Claude Code / Cursor / Trae 等）暴露 **M1 工具集（13 个）**。
-> 来源 change：`openspec/changes/external-agent-access/`（施工 commit `6f3c360`）。
+> 当前事实规格（初稿，2026-12-16 归档时落定；2026-12-16 品牌更名后对外命名更新为 拾帧 / framepick；2026-12-31 批次 1 起界面与文档统一称「AI 助手接入 / AI 助手」，内部标识仍沿用 agent 命名）。拾帧以 MCP 网关向用户自己的 AI 助手（WorkBuddy / Claude Code / Cursor / Trae 等 MCP 客户端）暴露 **M1 工具集（13 个）**。
+> 来源 change：`openspec/changes/external-agent-access/`（施工 commit `6f3c360`）；文案口径更新：`openspec/changes/refine-copy-and-naming/`（批次 1，`c52fb89`）。
 
 ---
 
@@ -10,8 +10,10 @@
 ### 设置与开关
 
 - `AgentAccessSettings { enabled: boolean; allowWrite: boolean }`，存 `settings.ts`（`getAgentAccess` / `saveAgentAccess`），**两开关默认 `false`**。
-- 设置页「设置 → 外部 Agent」：总开关、允许写入子开关（总开关关时禁用并淡化）、MCP 配置片段（可复制）、最近调用（≤ 20 条）。
+- 设置页「设置 → AI 助手接入」（设置六 tab 之一，label `AI 助手接入` / hint「外部助手连接拾帧图库」）：总开关「启用 AI 助手接入」、写入子开关「允许整理照片信息」（总开关关时禁用并淡化）、MCP 配置片段（可复制）、最近调用（≤ 20 条）。
 - 总开关关：网关不监听任何端口（`refreshAgentGateway` 停止网关并删 discovery 文件）。
+- **界面文案口径（2026-12-31 批次 1）**：该页标题、开关、说明、空态、toast、tooltip 与提示消息统一称「AI 助手 / AI 助手接入」，不出现「外部 Agent」（内部代码标识、日志与注释不在此限）。说明必须与 `catalog.ts` 一致：13 工具 = 7 读 + 6 写；写工具只改图库索引（星级 / 旗标 / 标签 / 文件夹 / 备注 / 智能文件夹），不动磁盘原图、不写 XMP、不进撤销栈、每次调用记审计；不提供导入 / 同步 / 删除 / 导出 / 文件读写 / 大模型调用。本页与大模型页是两条独立链路，不读取大模型页的 API Key / 模型配置 / 配额。最近调用空态：「还没有 AI 助手调用记录。开启接入并用 MCP 客户端连接后，这里会显示最近 20 条（时间、工具、成功或失败、耗时）。」
+- **片段口径**：MCP 客户端片段是 **stdio 启动配置**（`command` = 应用可执行文件，`args` = `mcp-bridge`，`env.ELECTRON_RUN_AS_NODE = 1`），不含 `127.0.0.1` / 端口 / token；token 不在界面显示（界面既有说明仅「网关端口与 token 每次启动都会重新生成，客户端配置不用改」）。
 
 ### 本机网关与鉴权（`src/main/agent/gateway.ts`）
 
@@ -29,7 +31,7 @@
 - `src/main/index.ts` 收到 `--mcp` 参数：只往 stderr 打指引并 `exit(1)`（不再走分流）。
 - 帧：按行 JSON-RPC 2.0；**stdout 只输出 JSON-RPC**，错误/日志走 stderr。
 - 方法：`initialize`（回 `protocolVersion`、`capabilities.tools`、`serverInfo{ name: 'framepick', version }`）；`notifications/initialized` 不回包；`ping` 回 `{}`；`tools/list`；`tools/call`。
-- 错误：未知方法 `-32601`；坏 JSON `-32700`；`tools/call` 的错误以 `{ isError: true, content: [{ type: 'text', text }] }` 返回；拾帧未开/网关不可达 → 可读中文提示（「请先打开拾帧，并在 设置 → 外部 Agent 接入 中开启总开关并打开图库」），不是裸 ECONNREFUSED。
+- 错误：未知方法 `-32601`；坏 JSON `-32700`；`tools/call` 的错误以 `{ isError: true, content: [{ type: 'text', text }] }` 返回；拾帧未开/网关不可达 → 可读中文提示（「请先打开拾帧，并在 设置 → AI 助手接入 中开启总开关并打开图库」），不是裸 ECONNREFUSED。
 - 配置片段键名 `framepick`（旧版键名 `cunzhao` 的配置需重新复制）；`resolveUserDataDir()` 指向 `<appData>/framepick`。
 
 ### M1 工具集（13 个 = 7 读 + 6 写，`src/main/agent/catalog.ts` + `tools.ts`）
@@ -75,7 +77,8 @@
 2. 外部进程**不直连 SQLite**，只走运行中的主进程（写后靠 `library:changed` 刷新 UI）。
 3. 新增工具或调整等级须同步 `catalog.ts` 与规格；写工具必须过 `authorize`。
 4. 不暴露 L2 / L3：导入、同步、重定位、导出、XMP、删除 / 回收站 / 清除丢失记录、设置修改、LLM 调用。
-5. 写工具只写图库索引（标签、星级、旗标、文件夹、备注、智能文件夹），永远不碰磁盘原图。
+5. 写工具只写图库索引（标签、星级、旗标、文件夹、备注、智能文件夹），永远不碰磁盘原图，也不写 XMP；外部写入不进 Ctrl+Z 撤销栈，每次调用记审计。
+6. 用户可见称呼统一「AI 助手 / AI 助手接入」；边界文案只承诺 7 读 + 6 写的索引操作，不得承诺导出 / 交付 / 删除 / 修改原图 / 写 XMP 等未开放能力（否定式边界说明除外）；不得透露或显示 token；不改 MCP 片段结构与权限闸。
 
 ---
 
@@ -90,3 +93,5 @@
 - [x] 写后 `library:changed`（全 0 不弹 toast）2 秒内刷新。
 - [x] 不改 `CURRENT_SCHEMA`；无新依赖；无联网路径。
 - [x] `npm run typecheck`、`npm test`（53 文件 / 313 测试）、`check:contrast`、`check:ui-guards`、`build` 全绿。
+- [x] 界面 / `stdio.ts` 提示消息 / 中英文 README 无「外部 Agent」旧称呼；`stdio.test.ts` 断言指向「设置 → AI 助手接入」并通过（2026-12-31 批次 1）。
+- [x] AI 助手接入页与 README 边界文案与 `catalog.ts` 一致（13 = 7 读 + 6 写、只改索引、不动原图、不写 XMP、不进撤销栈、有审计；不提供导入 / 同步 / 删除 / 导出 / 文件读写 / LLM）；未重排控件、未加连接状态行、未改片段格式（2026-12-31 批次 1）。

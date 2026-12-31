@@ -18,6 +18,8 @@
 
 **历史命名**：`砚白` / `片匣` / `月相` / `lunaris` / `月巢` / `moonnest` / `image-nest` / `存照` / `photocoffer`。这些是迁移链与兼容事实（见 `data-schema`、`LEGACY_APP_DIRS`、日志回退链），不作为可选品牌名；`存照` / `photocoffer` 只允许出现在更名说明与迁移链中，不得再出现在用户可见位置。README 首屏保留一行「存照更名为拾帧，数据与设置不变」。
 
+**可见旧名清零（2026-12-31 批次 1 · refine-copy-and-naming）**：`skins.ts` 皮肤提示语改为「跟随系统深浅」/「常驻深色」（无「匣色 / 匣壁」，`paper` / `contrast` 不动）；`AutoBackupDialog` 默认目录提示改中性表述「默认：图库旁边的备份文件夹（由应用自动管理）」，不再展示 `image-nest-backups`（底层目录不变）；`src/main/ipc.ts` 保存默认建议名 `framepick-backup-${stamp}.zip` / `framepick-list-${stamp}.csv`；`HelpDialog` 过时注释与 `Logo.tsx`「匣壁」注释更新。**兼容例外（保持不动）**：appId `com.silvermoon.cunzhao`、`lunaris:*` / `moonnest:*` 存储键、`LEGACY_APP_DIRS`、备份 `app: 'photocoffer'` 标记与旧恢复兼容、XMP `xmlns` `lunaris.app`、`SETTINGS_APP_TAG='lunaris'`、`scheduler.ts` 默认目录 `image-nest-backups` 与 `image-nest-auto-` 前缀、`clip/download.ts` UA、`cunzhao` 旧 MCP 键提示、README 更名说明与迁移段落、测试夹具、归档 openspec。
+
 ---
 
 ## ② 硬约束
@@ -28,6 +30,7 @@
 4. 用户可见文案统一用"拾帧"；不要出现"匣色/砚白/存照/photocoffer"等混用（技术标识、更名说明与迁移链除外）。
 5. 品牌色归 `theme-token` 域管理；本域不定义 accent 色值。
 6. 更名只换名字：`CURRENT_SCHEMA`、appId、备份 `app: 'photocoffer'` 标记与兼容列表、`SETTINGS_APP_TAG = 'lunaris'`、localStorage `lunaris:*` 内部键、Logo 资产均保持不变；旧设置 / 备份 / 日志 / XMP sidecar 仍可用。
+7. 可见文案不得回退到旧称（见 ④ 术语表）："装备与搭配 / 我的装备"→"设备与搭配 / 我的设备"；界面"外部 Agent"→"AI 助手 / AI 助手接入"；参数展示名"温度"→"回答灵活度"、"单次回复长度"→"单次回答长度上限"（内部字段仍 `temperature` / `maxOutputTokens`）。内部代码标识、日志与注释不在此限；① 所列兼容例外保持不变。
 
 ---
 
@@ -40,6 +43,8 @@
 - [x] 全部可见彩色图标（含 16–1024 各档）与旧版逐像素一致；`check:icon` 判定全档保留匣壁冷白与深灰井像素，防小档去框回归。
 - [x] `build/icon-mono.svg/png` 为三阶灰，无单一 `#9AA0AA` 替色残留；三原色不进入任何 `--accent*` token。
 - [x] `src/renderer/src/components/Logo.tsx` 与 `build/icon.svg` 几何色值同源（卡纸 `#F7FAFC`）。
+- [x] 旧名扫描（`src` 非测试源码 + 两版 README）除 ① 兼容例外清单外 0 命中；`skins.ts` 无「匣色 / 匣壁」；`AutoBackupDialog` 提示与 `ipc.ts` 默认文件名无 `image-nest`（2026-12-31 批次 1 验收）。
+- [x] 设备弹窗标题「设备与搭配」、分区「我的设备」「场景搭配」，无「装备与搭配 / 我的装备」残留（含 `GearSearch` 已添加项 `title` 热修 `591a1d6`）；设备数据、搭配方案与导出未变。
 
 ---
 
@@ -52,5 +57,10 @@
 | CLIP 语义能力（功能名 / 标题 / 失败提示） | **语义搜图** | 「识图」「语义索引」作为功能名时 |
 | 索引进度 / 动作描述 | 「索引」「已索引」「索引进度」可保留 | 「已识图」「识图模型」 |
 | AI 处理范围 | **AI 作用的照片** | 「AI 处理范围」「AI 范围」等 UI 文案 |
+| 器材 / 搭配入口与弹窗标题 | **设备与搭配** | 「装备与搭配」；泛指时用「设备」不用「装备」 |
+| 设置 → 设备弹窗内的设备清单分区 | **我的设备** | 「我的装备」 |
+| 外部助手连接能力（MCP 入口名与称呼） | **AI 助手接入** / 「AI 助手」 | 「外部 Agent」（界面文案、toast、tooltip、提示消息；内部代码标识、日志与注释不限） |
+| 大模型参数 `temperature` 的界面展示名 | **回答灵活度** | 「温度」 |
+| 大模型参数 `maxOutputTokens` 的界面展示名 | **单次回答长度上限** | 「单次回复长度」 |
 
 只约束用户可见文案与注释，不改代码标识符、IPC 名与主进程类型名。
