@@ -9,6 +9,8 @@ import { scoreColor, thumbUrl } from '../lib/format'
 /* 4px 网格：卡片间距 8、外沿 16，和标题栏/工具栏的 8/12/16 节奏对齐 */
 const GAP = 8
 const PAD = 16
+/* 图下文件名信息条高度：算盒高时计入，图片区用剩余高度 */
+const FOOTER_H = 24
 
 interface GalleryProps {
   items: Item[]
@@ -124,7 +126,7 @@ const Card = memo(function Card({
       aria-selected={selected}
       aria-label={label}
       tabIndex={0}
-      className={`card-thumb group ${selected ? 'selected' : ''}`}
+      className={`card-thumb group flex flex-col ${selected ? 'selected' : ''}`}
       style={{
         position: 'absolute',
         left: box.x,
@@ -151,6 +153,7 @@ const Card = memo(function Card({
         onContextMenu(item.id, e)
       }}
     >
+      <div className="card-image relative min-h-0 flex-1">
       {item.error ? (
         <div className="absolute inset-0 grid place-items-center bg-[var(--card)] px-2 text-center">
           <div>
@@ -169,13 +172,6 @@ const Card = memo(function Card({
           style={item.missing ? { opacity: 0.5, filter: 'grayscale(0.6)' } : undefined}
         />
       )}
-      <div
-        className="absolute inset-x-0 bottom-0 h-[42%] opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"
-        style={{ background: 'linear-gradient(to top, rgba(5,7,10,0.72), rgba(5,7,10,0))' }}
-      />
-      <div className="absolute bottom-1.5 left-2 right-2 fs-2 text-white/90 truncate opacity-0 group-hover:opacity-100 pointer-events-none">
-        {item.name}
-      </div>
       {item.quality && (
         <span
           className="absolute top-1.5 left-2 px-1 rounded-lg fs-1 font-normal tabular-nums"
@@ -210,7 +206,7 @@ const Card = memo(function Card({
           {'★'.repeat(item.rating)}
         </div>
       )}
-      <div className="absolute bottom-1.5 right-2 flex items-center gap-1 pointer-events-none">
+      <div className="card-actions absolute bottom-1.5 right-2 flex items-center gap-1 pointer-events-none">
         {item.missing === 1 && (
           <span className="px-1 py-[1px] rounded-lg bg-[#7a2b2f] fs-1 text-[#ffd7da]">
             丢失
@@ -239,6 +235,10 @@ const Card = memo(function Card({
             RAW
           </span>
         )}
+      </div>
+      </div>
+      <div className="flex h-6 shrink-0 items-center px-2">
+        <span className="truncate fs-1 text-[var(--muted)]">{item.name}</span>
       </div>
     </div>
   )
@@ -342,7 +342,7 @@ export default function Gallery({
       for (let i = 1; i < columns; i++) if (heights[i] < heights[target]) target = i
       const rawRatio = item.width > 0 && item.height > 0 ? item.height / item.width : 1
       const ratio = Math.min(2.4, Math.max(0.4, rawRatio))
-      const h = Math.round(colWidth * ratio)
+      const h = Math.round(colWidth * ratio) + FOOTER_H
       const box: Box = {
         x: PAD + target * (colWidth + GAP),
         y: heights[target],
@@ -460,7 +460,7 @@ export default function Gallery({
    */
   const qualityFor = (item: Item, box: Box): ThumbQuality => {
     if (quality !== 'auto') return quality
-    const ratio = item.width > 0 && item.height > 0 ? item.width / item.height : box.w / box.h
+    const ratio = item.width > 0 && item.height > 0 ? item.width / item.height : box.w / Math.max(1, box.h - FOOTER_H)
     const shownW = Math.min(box.w, box.h * ratio)
     const shownH = shownW / ratio
     return pickThumbQuality(Math.max(shownW, shownH) * dpr)

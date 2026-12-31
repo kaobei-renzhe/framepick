@@ -1,0 +1,38 @@
+name: visual
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Ensure Electron binary
+        shell: bash
+        run: |
+          # npm ci 在 CI 上可能没落地 Electron 二进制，缺了就先补，否则截图启动直接报路径不存在
+          if [ ! -d node_modules/electron/dist ]; then
+            echo "electron/dist 缺失，执行 install.js 补充 Electron 二进制"
+            node node_modules/electron/install.js
+          fi
+
+      - name: Build
+        run: npm run build
+
+      - name: Visual regression check
+        run: npm run check:screenshots

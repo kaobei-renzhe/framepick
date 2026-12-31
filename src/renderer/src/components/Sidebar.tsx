@@ -4,7 +4,6 @@ import {
   Archive,
   ArrowLeftRight,
   Camera,
-  ChevronDown,
   ChevronRight,
   Clock,
   Copy,
@@ -40,6 +39,7 @@ import type {
   Tag
 } from '@shared/types'
 import { folderName, samePath, thumbUrl } from '../lib/format'
+import SidebarChevron from './SidebarChevron'
 
 interface DirRowsProps {
   nodes: ImportDirNode[]
@@ -79,13 +79,13 @@ function DirRows({ nodes, depth, current, expanded, onToggle, onPick }: DirRowsP
                   type="button"
                   aria-expanded={open}
                   aria-label={open ? `折叠 ${node.name}` : `展开 ${node.name}`}
-                  className="shrink-0 text-[var(--faint)] hover:text-[var(--text)]"
+                  className="-mx-1.5 h-6 w-6 grid place-items-center shrink-0 text-[var(--faint)] hover:text-[var(--text)]"
                   onClick={(event) => {
                     event.stopPropagation()
                     onToggle(node.path)
                   }}
                 >
-                  {open ? <ChevronDown size={14} strokeWidth={1.75} /> : <ChevronRight size={14} strokeWidth={1.75} />}
+                  <SidebarChevron open={open} />
                 </button>
               ) : (
                 <span className="w-[12px] shrink-0" />
@@ -430,7 +430,7 @@ export default function Sidebar({
               type="button"
               aria-expanded={open}
               aria-label={open ? `折叠 ${folder.name}` : `展开 ${folder.name}`}
-              className="w-3 h-3 grid place-items-center text-[var(--faint)] shrink-0"
+              className="-mx-1.5 h-6 w-6 grid place-items-center text-[var(--faint)] shrink-0"
               onClick={(event) => {
                 event.stopPropagation()
                 setExpandedFolders((prev) =>
@@ -441,7 +441,7 @@ export default function Sidebar({
               }}
               title={open ? '折叠子文件夹' : '展开子文件夹'}
             >
-              {open ? <ChevronDown size={14} strokeWidth={1.75} /> : <ChevronRight size={14} strokeWidth={1.75} />}
+              <SidebarChevron open={open} />
             </button>
           ) : (
             <span className="w-3 shrink-0" />
@@ -690,7 +690,7 @@ export default function Sidebar({
               type="button"
               aria-expanded={!collapsed}
               aria-label={collapsed ? `展开标签 ${tag.name}` : `折叠标签 ${tag.name}`}
-              className="w-3 h-3 grid place-items-center text-[var(--faint)] shrink-0"
+              className="-mx-1.5 h-6 w-6 grid place-items-center text-[var(--faint)] shrink-0"
               onClick={(event) => {
                 event.stopPropagation()
                 setCollapsedTags((prev) =>
@@ -699,7 +699,7 @@ export default function Sidebar({
               }}
               title={collapsed ? '展开子标签' : '折叠子标签'}
             >
-              {collapsed ? <ChevronRight size={14} strokeWidth={1.75} /> : <ChevronDown size={14} strokeWidth={1.75} />}
+              <SidebarChevron open={!collapsed} />
             </button>
           ) : (
             <span className="w-3 shrink-0" />
@@ -760,14 +760,14 @@ export default function Sidebar({
             type="button"
             aria-expanded={open}
             aria-label={open ? `收起 ${facet.name}` : `展开 ${facet.name}`}
-            className="w-3 h-3 grid place-items-center text-[var(--faint)] shrink-0 opacity-100"
+            className="-mx-1.5 h-6 w-6 grid place-items-center text-[var(--faint)] shrink-0 opacity-100"
             onClick={(event) => {
               event.stopPropagation()
               toggleFacetOpen(facet.id)
             }}
             title={open ? '收起取值' : '展开取值'}
           >
-            {open ? <ChevronDown size={14} strokeWidth={1.75} /> : <ChevronRight size={14} strokeWidth={1.75} />}
+            <SidebarChevron open={open} />
           </button>
           <Layers size={14} strokeWidth={1.75} />
           <span className="truncate">{facet.name}</span>
@@ -803,7 +803,7 @@ export default function Sidebar({
                       type="button"
                       aria-expanded={!collapsed}
                       aria-label={collapsed ? `展开 ${value.name}` : `折叠 ${value.name}`}
-                      className="w-3 h-3 grid place-items-center text-[var(--faint)] shrink-0"
+                      className="-mx-1.5 h-6 w-6 grid place-items-center text-[var(--faint)] shrink-0"
                       onClick={(event) => {
                         event.stopPropagation()
                         setCollapsedTags((prev) =>
@@ -814,7 +814,7 @@ export default function Sidebar({
                       }}
                       title={collapsed ? '展开子标签' : '折叠子标签'}
                     >
-                      {collapsed ? <ChevronRight size={14} strokeWidth={1.75} /> : <ChevronDown size={14} strokeWidth={1.75} />}
+                      <SidebarChevron open={!collapsed} />
                     </button>
                   ) : (
                     <span className="w-3 shrink-0" />
@@ -989,7 +989,7 @@ export default function Sidebar({
               onClick={() => setMoreFeaturesOpen((open) => !open)}
               title={moreFeaturesOpen ? '收起更多功能' : '展开：选片交付等'}
             >
-              {moreFeaturesOpen ? <ChevronDown size={14} strokeWidth={1.75} /> : <ChevronRight size={14} strokeWidth={1.75} />}
+              <SidebarChevron open={moreFeaturesOpen} />
               <span className="ml-1">更多</span>
               <span className="ml-auto fs-1">{moreNav.length}</span>
             </button>
@@ -1020,7 +1020,7 @@ export default function Sidebar({
           onClick={() => setDirsOpen((open) => !open)}
           title={dirsOpen ? '折叠源目录' : '展开源目录'}
         >
-          {dirsOpen ? <ChevronDown size={14} strokeWidth={1.75} /> : <ChevronRight size={14} strokeWidth={1.75} />}
+          <SidebarChevron open={dirsOpen} />
           <span className="ml-1">源目录</span>
           <span className="ml-auto fs-1">{dirTree.length}</span>
         </button>
@@ -1061,7 +1061,7 @@ export default function Sidebar({
           onDragOver={dragOverFolderRoot}
           onDrop={dropFolderRoot}
         >
-          {openSections.folders ? <ChevronDown size={14} strokeWidth={1.75} /> : <ChevronRight size={14} strokeWidth={1.75} />}
+          <SidebarChevron open={openSections.folders} />
           <span className="ml-1">文件夹</span>
           <span className="ml-auto fs-1">{folders.length}</span>
           <button
@@ -1134,7 +1134,7 @@ export default function Sidebar({
           onDragLeave={dragLeave('tag-root')}
           onDrop={dropTagOn(null)}
         >
-          {openSections.tags ? <ChevronDown size={14} strokeWidth={1.75} /> : <ChevronRight size={14} strokeWidth={1.75} />}
+          <SidebarChevron open={openSections.tags} />
           <span className="ml-1">标签</span>
           <span className="ml-auto fs-1">
             {(showFacets ? facets.length : 0) + subTagsOf(0).length}
@@ -1172,7 +1172,7 @@ export default function Sidebar({
           onClick={() => toggleSection('smarts')}
           title={openSections.smarts ? '折叠智能文件夹' : '展开智能文件夹'}
         >
-          {openSections.smarts ? <ChevronDown size={14} strokeWidth={1.75} /> : <ChevronRight size={14} strokeWidth={1.75} />}
+          <SidebarChevron open={openSections.smarts} />
           <span className="ml-1">智能文件夹</span>
           <span className="ml-auto fs-1">{smarts.length}</span>
         </button>
@@ -1233,7 +1233,7 @@ export default function Sidebar({
           onClick={() => setToolsOpen((open) => !open)}
           title={toolsOpen ? '收起工具' : '展开工具：设备与搭配、备份、语义搜图等'}
         >
-          {toolsOpen ? <ChevronDown size={14} strokeWidth={1.75} /> : <ChevronRight size={14} strokeWidth={1.75} />}
+          <SidebarChevron open={toolsOpen} />
           <span className="ml-1">工具</span>
           <Wrench size={14} strokeWidth={1.75} className="ml-auto opacity-70" />
         </button>

@@ -192,6 +192,15 @@ let mainCdp = null
 try {
   const pagePort = await freePort()
   const inspectPort = await freePort()
+  const childEnv = {
+    ...process.env,
+    IMAGENEST_USER_DATA: userData,
+    IMAGENEST_DEBUG_PORT: String(pagePort)
+  }
+  // 自动化 shell 可能带 ELECTRON_RUN_AS_NODE=1：不删会让 Electron 退化成纯 Node，窗口与 CDP 都不出现
+  for (const key of Object.keys(childEnv)) {
+    if (key.toUpperCase() === 'ELECTRON_RUN_AS_NODE') delete childEnv[key]
+  }
   proc = spawn(
     electron,
     [
@@ -205,11 +214,7 @@ try {
     {
       cwd: root,
       stdio: 'ignore',
-      env: {
-        ...process.env,
-        IMAGENEST_USER_DATA: userData,
-        IMAGENEST_DEBUG_PORT: String(pagePort)
-      }
+      env: childEnv
     }
   )
   cdp = await connectWs(`http://127.0.0.1:${pagePort}/json`)

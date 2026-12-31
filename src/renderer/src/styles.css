@@ -633,7 +633,7 @@ select.input {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 38px;
+  height: 34px;
   padding: 0 12px;
   border-radius: var(--r-2);
   color: var(--muted);
@@ -647,11 +647,22 @@ select.input {
   background: var(--panel-2);
   color: var(--text);
 }
-/* 选中态：填充 + accent-text + 700 就够，不再叠 ✓ */
+/* 选中态（批次 2-B）：透明底 + 文字提亮 + 左侧 2px 细竖条，不再整块填充 */
 .side-item.active {
-  background: var(--accent-soft);
-  color: var(--accent-text);
+  background: transparent;
+  color: var(--text);
   font-weight: var(--fw-700);
+}
+.side-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 2px;
+  height: 18px;
+  transform: translateY(-50%);
+  border-radius: 1px;
+  background: var(--accent-emphasis);
 }
 .side-item .count {
   margin-left: auto;
@@ -659,16 +670,15 @@ select.input {
   color: var(--faint);
   font-variant-numeric: tabular-nums;
 }
-/* a11y R1：accent-soft 上禁止 faint；选中行次要信息用 muted 或 accent-text */
+/* 选中行次要信息保持可读：透明底上用 muted */
 .side-item.active .count {
-  color: var(--accent-text);
-  opacity: .76;
+  color: var(--muted);
 }
 
 .section-title {
   display: flex;
   align-items: center;
-  height: 28px;
+  height: 30px;
   padding: 0 8px;
   font-size: var(--fs-1);
   font-weight: var(--fw-400);
@@ -677,39 +687,62 @@ select.input {
   text-transform: none;
 }
 
+/* 主图库卡片（批次 2-B）：无投影，靠 1px 细描边与 2px 选中描边分层 */
 .card-thumb {
   border-radius: var(--r-3);
   overflow: hidden;
   background: var(--card);
   position: relative;
-  box-shadow: var(--shadow-1);
-  transition: box-shadow var(--motion), transform var(--motion);
+  display: flex;
+  flex-direction: column;
+  box-shadow: inset 0 0 0 1px var(--border);
+  transition: box-shadow var(--motion);
 }
 .card-thumb:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-2);
+  box-shadow: inset 0 0 0 1px var(--accent-border);
 }
-/* 选中：2.5px 暖黄内环，外套 1px 黑边；网格选中态保留外环 */
-.card-thumb.selected {
-  box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, .20),
-    inset 0 0 0 3.5px var(--accent),
-    var(--shadow-1);
-}
+/* 选中：2px 强调色内描边，无黑边无投影；悬停不叠加 1px 描边 */
+.card-thumb.selected,
 .card-thumb.selected:hover {
-  box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, .20),
-    inset 0 0 0 3.5px var(--accent),
-    var(--shadow-2);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+/* 图片区：从卡片盒高里扣除图下文件名信息条（FOOTER_H），放大裁切不越过信息条 */
+.card-thumb .card-image {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 /* 面积纪律：一屏最多 1 个实底主按钮 + 1 组实底 chip；accent 填充 >4% 视为 bug。
-   星标用 0.75px 描边（--star-edge：深色/高对比黑、浅色/paper 白）+ 投影（--star-shadow，浅色/paper 无）；缩略图选中环必须外套 1px 黑边。
+   星标用 0.75px 描边（--star-edge：深色/高对比黑、浅色/paper 白）+ 投影（--star-shadow，浅色/paper 无）。
    例外：人像瀑布流卡选中不加环、不加描边、不加位移、无 transition，唯一信号是 26px 勾徽标（S3）。 */
 .card-thumb img {
   width: 100%;
   height: 100%;
   object-fit: contain;
   display: block;
+  transition: transform var(--motion);
+}
+.card-thumb:hover img {
+  transform: scale(1.02);
+}
+/* 触屏无 hover：操作层 / 选中标记常驻，不依赖 :hover；悬停放大与 1px 描边不粘住 */
+@media (hover: none) {
+  .card-thumb .card-actions,
+  .card-thumb .card-select-mark {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .card-thumb:hover {
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  .card-thumb.selected,
+  .card-thumb.selected:hover {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  .card-thumb:hover img {
+    transform: none;
+  }
 }
 .stars {
   display: inline-flex;
