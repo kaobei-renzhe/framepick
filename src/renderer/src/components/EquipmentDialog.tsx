@@ -161,7 +161,7 @@ export default function EquipmentDialog({ onClose }: EquipmentDialogProps) {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
-      // 子选择器（GearSearch）开着时由它自己处理 Esc，别把整个装备面板一起关掉
+      // 子选择器（GearSearch）开着时由它自己处理 Esc，别把整个设备面板一起关掉
       if (event.key === 'Escape' && !picker && !saving) onClose()
     }
     window.addEventListener('keydown', onKey)
@@ -316,7 +316,7 @@ export default function EquipmentDialog({ onClose }: EquipmentDialogProps) {
       >
         <div className="h-[52px] shrink-0 px-4 flex items-center gap-3 border-b border-[var(--border)]">
           <Sparkles size={16} color="var(--accent-emphasis)" />
-          <span id="equipment-title" className="fs-4 font-bold">装备与搭配</span>
+          <span id="equipment-title" className="fs-4 font-bold">设备与搭配</span>
           <div className="ml-4 flex items-center rounded-2xl border border-[var(--border)] overflow-hidden">
             <button
               className={`h-7 px-3 fs-2 ${
@@ -324,7 +324,7 @@ export default function EquipmentDialog({ onClose }: EquipmentDialogProps) {
               }`}
               onClick={() => setTab('gear')}
             >
-              我的装备
+              我的设备
             </button>
             <button
               className={`h-7 px-3 fs-2 ${

@@ -157,9 +157,9 @@ Select photos → **Export finals** in the toolbar:
 4. For someone else's great shot, tick **Reference photo** in the Info panel and Study mode switches automatically.
 5. Click a box on the image to jump back to its note.
 
-### Gear & backup
+### Devices, pairings & backup
 
-- **Gear** in the left sidebar: add bodies, lenses and accessories, get must-have / optional checklists for 13 shooting scenarios, and see how many keepers each piece of gear actually produced.
+- **Devices & pairings** in the left sidebar: add bodies, lenses and accessories under **My devices**, and get must-have / optional checklists for 13 shooting scenarios under **Outfit pairings**; it also shows how many keepers each piece of gear actually produced.
 - **Maintenance → Back up library**: export a zip; on a new machine use **Restore from backup** into a folder and continue. You can also schedule daily auto-backups and keep the most recent copies.
 - **Export asset list** in the same place exports the current filtered view as CSV for hand-off or spreadsheets.
 
@@ -238,13 +238,13 @@ Three capabilities: photo quality scoring, per-photo editing advice, and one-sen
 - **Per-photo behavior**: photos outside the scope hide AI scoring, advice and study entry points in the info panel; raise the rating or relax the scope to bring them back. Existing scores and notes remain visible.
 - **Local models do not count against quota**: Ollama / local OpenAI-compatible endpoints need no API key and photos stay on your machine; external services warn and pause based on usage. See [Model capability boundaries](docs/architecture/模型能力边界与可替换关系.md).
 
-### External agent access (MCP, off by default)
+### AI assistant access (MCP, off by default)
 
-Let **your own agent** (WorkBuddy / Claude Code / Cursor / Trae and other MCP-capable clients) work directly with Framepick: search photos, read details, tag, set ratings, set flags, add to folders, write notes, create smart folders.
+Let **your own AI assistant** (WorkBuddy / Claude Code / Cursor / Trae and other MCP-capable clients) work directly with Framepick: search photos, read details, tag, set ratings, set flags, add to folders, write notes, create smart folders.
 
-- **Enable**: Settings → External Agent → enable external agent access (read-only by default); turn on **Allow writes** to let an agent modify the library.
+- **Enable**: Settings → AI assistant access → enable AI assistant access (read-only by default); turn on **Allow photo info edits** to let an AI assistant organize photo metadata (rating, flags, tags, folders, notes, smart folders).
 - **Connect**: copy the MCP config snippet from Settings into your client's MCP configuration (the client must support running `mcp-bridge.cjs` with `ELECTRON_RUN_AS_NODE=1`; the snippet already sets it up).
-- **Security boundary**: the gateway only listens on a random `127.0.0.1` port with a per-launch random token; write tools only touch the library index (tags / rating / flags / folders / notes / smart folders) and **never touch original files**. Import, sync, delete, export and LLM calls are never exposed.
+- **Security boundary**: the gateway only listens on a random `127.0.0.1` port with a per-launch random token; write tools only touch the library index (tags / rating / flags / folders / notes / smart folders) and **never touch original files or write XMP**. Import, sync, delete, export, file I/O and LLM calls are never exposed.
 - **Auditable**: every tool call is logged to a JSONL audit log; Settings shows the latest 20 calls. External writes are not part of the Ctrl+Z undo stack.
 - **13 tools**: 7 read-only — `search_photos` / `get_photo` / `list_tags` / `list_folders` / `list_smart_folders` / `stats_overview` / `find_duplicates`; 6 write — `tag_photos` / `set_rating` / `set_flag` / `add_to_folder` / `set_note` / `save_smart_folder`.
 - Old MCP configs (key `cunzhao`, pre-0.10.0) must copy the snippet again (the key is `framepick` since 0.10.0).

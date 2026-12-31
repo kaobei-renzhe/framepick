@@ -89,11 +89,11 @@ interface SettingsDialogProps {
 
 const TABS: Array<{ id: SettingsTab; label: string; hint: string; Icon: typeof Monitor }> = [
   { id: 'appearance', label: '外观', hint: '主题与界面风格', Icon: Palette },
-  { id: 'llm', label: '大模型', hint: '服务商与密钥', Icon: Sparkles },
-  { id: 'agent', label: '外部 Agent', hint: 'MCP 网关与工具', Icon: Plug },
-  { id: 'semantic', label: '语义搜图', hint: '语义搜图与自动归类', Icon: Cpu },
-  { id: 'storage', label: '存储位置', hint: '索引与缓存放在哪', Icon: HardDrive },
-  { id: 'about', label: '关于', hint: '版本与数据位置', Icon: Info }
+  { id: 'llm', label: '大模型', hint: '给拾帧内部 AI 接模型服务', Icon: Sparkles },
+  { id: 'agent', label: 'AI 助手接入', hint: '外部助手连接拾帧图库', Icon: Plug },
+  { id: 'semantic', label: '语义搜图', hint: '本地模型与自动归类', Icon: Cpu },
+  { id: 'storage', label: '存储位置', hint: '索引、缓存与备份', Icon: HardDrive },
+  { id: 'about', label: '关于', hint: '版本、目录与诊断', Icon: Info }
 ]
 
 const THEME_OPTIONS: Array<{
@@ -314,7 +314,7 @@ export default function SettingsDialog({
   const [portraitBusy, setPortraitBusy] = useState(false)
   const [portraitMsg, setPortraitMsg] = useState('')
   const [portraitError, setPortraitError] = useState(false)
-  /** 外部 Agent 接入（MCP 网关）：开关、配置片段与最近调用 */
+  /** AI 助手接入（MCP 网关）：开关、配置片段与最近调用 */
   const [agentAccess, setAgentAccess] = useState<AgentAccessSettings | null>(null)
   const [agentSnippet, setAgentSnippet] = useState('')
   const [agentAudit, setAgentAudit] = useState<AgentAuditEntry[] | null>(null)
@@ -398,7 +398,7 @@ export default function SettingsDialog({
       .catch(() => setAgentSnippet(''))
   }, [])
 
-  // 进入「外部 Agent」分类时刷新最近调用，外部写完后重新打开就能看到新记录
+  // 进入「AI 助手接入」分类时刷新最近调用，外部写完后重新打开就能看到新记录
   useEffect(() => {
     if (tab !== 'agent') return
     let alive = true
@@ -1057,7 +1057,7 @@ export default function SettingsDialog({
 
       <div className="grid grid-cols-2 gap-2">
         <label className="block">
-          <span className="fs-1 text-[var(--faint)]">温度（留空用推荐值）</span>
+          <span className="fs-1 text-[var(--faint)]" title="越低越稳定，越高越有变化；评分 / 建议类保持较低灵活度">回答灵活度（留空用推荐值）</span>
           <input
             type="number"
             min={0}
@@ -1070,7 +1070,7 @@ export default function SettingsDialog({
           />
         </label>
         <label className="block">
-          <span className="fs-1 text-[var(--faint)]">单次回复长度（留空用推荐值）</span>
+          <span className="fs-1 text-[var(--faint)]" title="限制模型一次最多生成多少内容，不是照片数量，也不是固定字数">单次回答长度上限（留空用推荐值）</span>
           <input
             type="number"
             min={16}
@@ -1243,10 +1243,10 @@ export default function SettingsDialog({
       setAgentAccess(next)
       setAgentMsg(
         !next.enabled
-          ? '已关闭外部 Agent 接入，本机网关已停止监听'
+          ? '已关闭 AI 助手接入，本机网关已停止监听'
           : next.allowWrite
-            ? '已开启外部 Agent 接入（允许写入）'
-            : '已开启外部 Agent 接入（只读）：写工具会被拒绝'
+            ? '已开启 AI 助手接入（允许整理照片信息）'
+            : '已开启 AI 助手接入（只读）：写工具会被拒绝'
       )
     } catch (error) {
       setAgentError(true)
@@ -2566,7 +2566,7 @@ export default function SettingsDialog({
             {tab === 'agent' && (
               <>
                 <div>
-                  <div className="fs-3 mb-2">外部 Agent 接入</div>
+                  <div className="fs-3 mb-2">AI 助手接入</div>
                   <div className="space-y-2 rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-2.5">
                     {!agentAccess ? (
                       <div className="fs-2 text-[var(--faint)]">正在读取…</div>
@@ -2574,10 +2574,10 @@ export default function SettingsDialog({
                       <>
                         <div className="flex items-start gap-2">
                           <div className="min-w-0">
-                            <div className="fs-2">启用外部 Agent 接入</div>
+                            <div className="fs-2">启用 AI 助手接入</div>
                             <div className="mt-0.5 fs-1 leading-4 text-[var(--faint)]">
-                              在本机 127.0.0.1 的随机端口开放 MCP 网关，让 WorkBuddy / Claude / Cursor 等 Agent
-                              调用拾帧的搜索、标签与整理能力。默认关闭；关闭时网关不监听任何端口，打开图库后生效。
+                              在本机 127.0.0.1 的随机端口开放 MCP 网关，让 WorkBuddy / Claude / Cursor 等 AI 助手
+                              调用拾帧的搜索、标签与整理能力（共 13 个工具：7 个只读 + 6 个整理）。默认关闭；关闭时网关不监听任何端口，打开图库后生效。
                             </div>
                           </div>
                           <button
@@ -2588,7 +2588,7 @@ export default function SettingsDialog({
                             onClick={() => void changeAgentAccess({ enabled: !agentAccess.enabled })}
                             aria-pressed={agentAccess.enabled}
                             disabled={agentBusy}
-                            title={agentAccess.enabled ? '关闭外部 Agent 接入' : '开启外部 Agent 接入'}
+                            title={agentAccess.enabled ? '关闭 AI 助手接入' : '开启 AI 助手接入'}
                           >
                             <span
                               className={`absolute top-[2px] h-[17px] w-[17px] rounded-full bg-white transition-all ${
@@ -2600,9 +2600,9 @@ export default function SettingsDialog({
 
                         <div className="flex items-start gap-2 border-t border-[var(--border)] pt-2">
                           <div className="min-w-0">
-                            <div className="fs-2">允许写入</div>
+                            <div className="fs-2">允许整理照片信息</div>
                             <div className="mt-0.5 fs-1 leading-4 text-[var(--faint)]">
-                              允许 Agent 设置星级、旗标、标签、文件夹、备注与智能文件夹。只写图库索引，不动磁盘原图，不进撤销栈；每次调用都会记入审计。
+                              允许 AI 助手设置星级、旗标、标签、文件夹、备注与智能文件夹。只写图库索引，不动磁盘原图、不写 XMP、不进撤销栈；每次调用都会记入审计。不提供导入、同步、删除、导出、文件读写与大模型调用。
                             </div>
                           </div>
                           <button
@@ -2613,7 +2613,7 @@ export default function SettingsDialog({
                             onClick={() => void changeAgentAccess({ allowWrite: !agentAccess.allowWrite })}
                             aria-pressed={agentAccess.allowWrite}
                             disabled={agentBusy || !agentAccess.enabled}
-                            title={agentAccess.allowWrite ? '改为只读' : '允许写入（会改图库索引）'}
+                            title={agentAccess.allowWrite ? '改为只读' : '允许整理照片信息（会改图库索引）'}
                           >
                             <span
                               className={`absolute top-[2px] h-[17px] w-[17px] rounded-full bg-white transition-all ${
@@ -2683,7 +2683,7 @@ export default function SettingsDialog({
                       <div className="px-3 py-2.5 fs-2 text-[var(--faint)]">正在读取…</div>
                     ) : agentAudit.length === 0 ? (
                       <div className="px-3 py-2.5 fs-2 leading-5 text-[var(--faint)]">
-                        还没有外部 Agent 调用记录。开启接入并用 MCP 客户端连接后，这里会显示最近 20
+                        还没有 AI 助手调用记录。开启接入并用 MCP 客户端连接后，这里会显示最近 20
                         条（时间、工具、成功或失败、耗时）。
                       </div>
                     ) : (

@@ -148,7 +148,7 @@ export default function AutoBackupDialog({ onClose, onSaved }: AutoBackupDialogP
             <div className="fs-2 text-[var(--faint)] mt-3 mb-1.5">保存位置</div>
             <div className="rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-2.5 py-2">
               <div className="fs-2 text-[var(--muted)] break-all leading-4">
-                {settings.directory ?? '默认：图库旁边的 image-nest-backups 文件夹'}
+                {settings.directory ?? '默认：图库旁边的备份文件夹（由应用自动管理）'}
               </div>
               <div className="flex gap-1.5 mt-1.5">
                 <button className="btn btn-sm px-2" onClick={() => void chooseDir()}>

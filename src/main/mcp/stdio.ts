@@ -36,7 +36,7 @@ interface JsonRpcResponse {
   error?: { code: number; message: string }
 }
 
-const GATEWAY_HINT = '请先打开拾帧，并在 设置 → 外部 Agent 接入 中开启总开关并打开图库'
+const GATEWAY_HINT = '请先打开拾帧，并在 设置 → AI 助手接入 中开启总开关并打开图库'
 
 function ok(id: string | number | null, result: unknown): JsonRpcResponse {
   return { jsonrpc: '2.0', id, result }

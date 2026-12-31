@@ -22,10 +22,10 @@ import { stopAgentGateway } from './agent/gateway'
 import { LEGACY_APP_DIRS, migrateLegacyUserDataInto } from './legacyUserData'
 
 // T1 结论：Windows 上 Electron 主进程 stdin 会立刻 EOF，--mcp 直接分流不可用；
-// MCP 入口统一由 ELECTRON_RUN_AS_NODE=1 运行 mcp-bridge.cjs（见 设置 → 外部 Agent 接入）。
+// MCP 入口统一由 ELECTRON_RUN_AS_NODE=1 运行 mcp-bridge.cjs（见 设置 → AI 助手接入）。
 if (process.argv.includes('--mcp')) {
   process.stderr.write(
-    '拾帧 MCP 入口请通过 ELECTRON_RUN_AS_NODE=1 运行 mcp-bridge.cjs（配置片段见 设置 → 外部 Agent 接入）\n'
+    '拾帧 MCP 入口请通过 ELECTRON_RUN_AS_NODE=1 运行 mcp-bridge.cjs（配置片段见 设置 → AI 助手接入）\n'
   )
   process.exit(1)
 }

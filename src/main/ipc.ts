@@ -1179,7 +1179,7 @@ export function registerIpc(): void {
     const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
     const result = await dialog.showSaveDialog({
       title: '保存图库备份',
-      defaultPath: join(app.getPath('documents'), `image-nest-backup-${stamp}.zip`),
+      defaultPath: join(app.getPath('documents'), `framepick-backup-${stamp}.zip`),
       filters: [{ name: 'Zip 压缩包', extensions: ['zip'] }]
     })
     if (result.canceled || !result.filePath) return null
@@ -1247,7 +1247,7 @@ export function registerIpc(): void {
     const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
     const result = await dialog.showSaveDialog({
       title: '导出素材清单',
-      defaultPath: join(app.getPath('documents'), `image-nest-list-${stamp}.csv`),
+      defaultPath: join(app.getPath('documents'), `framepick-list-${stamp}.csv`),
       filters: [{ name: 'CSV 表格', extensions: ['csv'] }]
     })
     if (result.canceled || !result.filePath) return null

@@ -871,7 +871,7 @@ export function recommendGear(scenario: ScenarioId): GearRecommendation {
   const bodies = items.filter((item) => item.category === 'body')
   const lenses = items.filter((item) => item.category === 'lens')
   const globalMissing: string[] = []
-  if (bodies.length === 0) globalMissing.push('先在「我的装备」里添加一台机身')
+  if (bodies.length === 0) globalMissing.push('先在「我的设备」里添加一台机身')
   if (lenses.length === 0) globalMissing.push('再添加至少一支镜头')
   if (bodies.length === 0 || lenses.length === 0) {
     return { scenario, plans: [], missing: globalMissing }

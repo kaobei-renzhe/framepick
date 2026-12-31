@@ -186,7 +186,7 @@ describe('MCP 帧协议', () => {
     const line = JSON.parse(text.trim()) as { result: { isError: boolean; content: Array<{ text: string }> } }
     expect(line.result.isError).toBe(true)
     expect(line.result.content[0].text).toContain('请先打开拾帧')
-    expect(line.result.content[0].text).toContain('外部 Agent 接入')
+    expect(line.result.content[0].text).toContain('AI 助手接入')
   })
 
   it('网关连接被拒时给出可读提示', async () => {

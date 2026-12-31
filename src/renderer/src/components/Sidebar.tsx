@@ -220,7 +220,7 @@ export default function Sidebar({
   const [dirsOpen, setDirsOpen] = useState(true)
   /** 三个筛选区各自折叠，避免侧栏被长列表占满 */
   const [openSections, setOpenSections] = useState({ folders: true, tags: true, smarts: true })
-  /** 工具区默认收起：装备、备份、语义搜图这些低频入口不再占视线 */
+  /** 工具区默认收起：设备与搭配、备份、语义搜图这些低频入口不再占视线 */
   const [toolsOpen, setToolsOpen] = useState(false)
   /** manage 模式下被收起的摄影功能 */
   const [moreFeaturesOpen, setMoreFeaturesOpen] = useState(false)
@@ -1231,7 +1231,7 @@ export default function Sidebar({
           aria-expanded={toolsOpen}
           className="section-title w-full border-0 bg-transparent text-left cursor-pointer select-none hover:text-[var(--muted)]"
           onClick={() => setToolsOpen((open) => !open)}
-          title={toolsOpen ? '收起工具' : '展开工具：装备、备份、语义搜图等'}
+          title={toolsOpen ? '收起工具' : '展开工具：设备与搭配、备份、语义搜图等'}
         >
           {toolsOpen ? <ChevronDown size={14} strokeWidth={1.75} /> : <ChevronRight size={14} strokeWidth={1.75} />}
           <span className="ml-1">工具</span>

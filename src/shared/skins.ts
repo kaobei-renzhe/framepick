@@ -16,7 +16,7 @@ export const SKINS: SkinDefinition[] = [
   {
     id: 'classic',
     name: '默认',
-    hint: '跟随系统深浅 · 匣色',
+    hint: '跟随系统深浅',
     mode: 'auto',
     base: '#171818',
     swatches: ['#171818', '#242424', '#FFFFFF']
@@ -24,7 +24,7 @@ export const SKINS: SkinDefinition[] = [
   {
     id: 'night',
     name: '深色',
-    hint: '常驻深色 · 底板与匣壁',
+    hint: '常驻深色',
     mode: 'dark',
     base: '#171818',
     swatches: ['#171818', '#242424', '#FFFFFF']
