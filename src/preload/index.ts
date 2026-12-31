@@ -129,6 +129,7 @@ const api: Api = {
 
   pickDefaults: () => ipcRenderer.invoke('pick:defaults'),
   pickExport: (input) => ipcRenderer.invoke('pick:export', input),
+  pickExportCancel: () => ipcRenderer.invoke('pick:exportCancel'),
   pickCreateDraft: (input) => ipcRenderer.invoke('pick:createDraft', input),
   pickExportSession: (sessionId, input) => ipcRenderer.invoke('pick:exportSession', sessionId, input),
   pickUpdateSession: (sessionId, patch) => ipcRenderer.invoke('pick:updateSession', sessionId, patch),
@@ -338,8 +339,7 @@ const api: Api = {
     return () => ipcRenderer.removeListener('clip:autotag-progress', handler)
   },
   onPickProgress: (cb) => {
-    const handler = (_e: unknown, payload: PickExportProgress): void => cb(payload)
-    ipcRenderer.on('pick:export-progress', handler)
+    const handler = (_e: unknown, payload: PickExportProgress): void => cb(payload); ipcRenderer.on('pick:export-progress', handler)
     return () => ipcRenderer.removeListener('pick:export-progress', handler)
   },
   onFinalsProgress: (cb) => {

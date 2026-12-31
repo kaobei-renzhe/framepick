@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Check, ChevronDown, ChevronUp, FolderOpen, ImagePlus, Loader2, Palette, X } from 'lucide-react'
-import type { PickExportProgress, PickExportResult, PickWatermarkStyle } from '@shared/types'
+import { ChevronDown, ChevronUp, FolderOpen, ImagePlus, Palette, X } from 'lucide-react'
+import type { PickExportFormat, PickExportProgress, PickExportResult, PickWatermarkStyle, PickbookLocale } from '@shared/types'
 import {
   PICK_WATERMARK_DEFAULT,
   PICK_WATERMARK_POSITIONS,
   normalizePickWatermark
 } from '@shared/pick'
-import { formatBytes } from '../lib/format'
 import { useModalFocus } from '../hooks/useModalFocus'
 import { explainError } from '../lib/errorHint'
-import Progress from './Progress'
+import ExportFormatPicker from '../features/pickbook/ExportFormatPicker'
+import ExportResultPanel from '../features/pickbook/ExportResultPanel'
+import ExportRunPanel from '../features/pickbook/ExportRunPanel'
+import { PICKBOOK_UI_COPY } from '../features/pickbook/copy'
+import { isExportCancelled } from '../features/pickbook/view'
 
 interface PickExportDialogProps {
   itemIds: number[]
@@ -48,6 +51,10 @@ export default function PickExportDialog({
   const [progress, setProgress] = useState<PickExportProgress | null>(null)
   const [result, setResult] = useState<PickExportResult | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [format, setFormat] = useState<PickExportFormat>('html')
+  const [lang, setLang] = useState<PickbookLocale>('zh')
+  const [cancelling, setCancelling] = useState(false)
+  const [cancelledNotice, setCancelledNotice] = useState(false)
 
   const date = useMemo(today, [])
   const autoWatermark = useMemo(
@@ -90,6 +97,7 @@ export default function PickExportDialog({
     setProgress(null)
     setError(null)
     setResult(null)
+    setCancelledNotice(false)
     try {
       const payload = {
         itemIds,
@@ -97,7 +105,9 @@ export default function PickExportDialog({
         client: client.trim(),
         watermark: watermarkValue.trim(),
         maxEdge,
-        watermarkStyle: style
+        watermarkStyle: style,
+        format,
+        lang
       }
       const exported = sessionId
         ? await window.api.pickExportSession(sessionId, payload)
@@ -107,11 +117,19 @@ export default function PickExportDialog({
         onExported(exported)
       }
     } catch (err) {
-      setError(explainError(err))
+      if (isExportCancelled(err)) setCancelledNotice(true)
+      else setError(explainError(err))
     } finally {
       setExporting(false)
       setProgress(null)
+      setCancelling(false)
     }
+  }
+
+  const cancelExport = (): void => {
+    if (cancelling) return
+    setCancelling(true)
+    void window.api.pickExportCancel()
   }
 
   return (
@@ -127,7 +145,9 @@ export default function PickExportDialog({
       >
         <div className="h-[46px] shrink-0 px-4 flex items-center gap-2 border-b border-[var(--border)]">
           <FolderOpen size={16} color="var(--accent-emphasis)" />
-          <span id="pick-export-title" className="fs-4 font-bold">生成浏览页</span>
+          <span id="pick-export-title" className="fs-4 font-bold">
+            {format === 'pdf' ? PICKBOOK_UI_COPY.dialogTitlePdf : PICKBOOK_UI_COPY.dialogTitleHtml}
+          </span>
           <span className="fs-2 text-[var(--faint)]">已选 {itemIds.length} 张</span>
           <button
             className="btn btn-sm btn-ghost px-1.5 ml-auto"
@@ -142,46 +162,17 @@ export default function PickExportDialog({
 
         <div className="flex-1 overflow-y-auto p-4">
           {result ? (
-            <div>
-              <div className="flex items-start gap-2 rounded-2xl border border-[var(--success)]/40 bg-[var(--panel-2)] px-3 py-3">
-                <Check size={16} className="mt-0.5 shrink-0 text-[var(--success)]" />
-                <div className="min-w-0">
-                  <div className="fs-3 text-[var(--text)]">
-                    已生成 {result.count} 张的浏览页 · {formatBytes(result.bytes)}
-                  </div>
-                  <div className="mt-1 break-all fs-1 leading-4 text-[var(--faint)] select-text" title={result.path}>
-                    {result.path}
-                  </div>
-                </div>
-              </div>
-
-              {result.bytes > 20 * 1024 * 1024 && (
-                <div className="mt-3 rounded-2xl border border-[var(--warn)]/40 bg-[var(--panel-2)] px-3 py-2.5 fs-2 leading-5 text-[var(--warn)]">
-                  文件超过 20 MB，微信传输可能失败。建议把照片长边改成 800，或分两批导出。
-                </div>
-              )}
-
-              {result.failed.length > 0 && (
-                <div className="mt-3 rounded-2xl border border-[var(--warn)]/40 bg-[var(--panel-2)] px-3 py-2.5">
-                  <div className="fs-2 text-[var(--warn)]">
-                    {result.failed.length} 张读不出来，已跳过
-                  </div>
-                  <div className="mt-1 space-y-0.5">
-                    {result.failed.slice(0, 5).map((item) => (
-                      <div key={item.id} className="truncate fs-1 text-[var(--faint)]">
-                        {item.name} · {item.message}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <p className="mt-3 fs-2 leading-5 text-[var(--muted)]">
-                把文件发给对方。对方点「要 / 要修 / 不要」后复制结果发回来，再到「选片交付」粘贴。
-              </p>
-            </div>
+            <ExportResultPanel result={result} />
           ) : (
             <>
+              <ExportFormatPicker
+                format={format}
+                lang={lang}
+                count={itemIds.length}
+                disabled={exporting}
+                onFormatChange={setFormat}
+                onLangChange={setLang}
+              />
               <label className="block fs-2 text-[var(--muted)] mb-1">标题（对方打开时看到）</label>
               <input
                 className="input w-full"
@@ -366,28 +357,17 @@ export default function PickExportDialog({
               </p>
 
               {exporting && (
-                <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-2.5">
-                  <div className="flex items-center justify-between fs-2 text-[var(--muted)]">
-                    <span className="flex items-center gap-1.5">
-                      <Loader2 size={14} className="animate-spin" />
-                      正在压缩并加水印
-                    </span>
-                    <span className="tabular-nums">
-                      {progress ? `${progress.done}/${progress.total}` : '正在准备…'}
-                    </span>
-                  </div>
-                  <Progress
-                    value={
-                      progress && progress.total
-                        ? Math.round((progress.done / progress.total) * 100)
-                        : 0
-                    }
-                    label="浏览页生成进度"
-                    className="mt-2"
-                  />
-                  <div className="mt-1.5 truncate fs-1 text-[var(--faint)]">
-                    {progress?.current ?? '正在准备…'}
-                  </div>
+                <ExportRunPanel
+                  format={format}
+                  progress={progress}
+                  cancelling={cancelling}
+                  onCancel={cancelExport}
+                />
+              )}
+
+              {cancelledNotice && (
+                <div className="mt-3 rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-2 fs-2 leading-5 text-[var(--muted)]">
+                  {PICKBOOK_UI_COPY.cancelled}
                 </div>
               )}
 
@@ -424,7 +404,11 @@ export default function PickExportDialog({
                   disabled={exporting || !title.trim() || itemIds.length === 0}
                   onClick={() => void run()}
                 >
-                  {exporting ? '导出中…' : '选择位置并导出'}
+                  {exporting
+                    ? PICKBOOK_UI_COPY.submitBusy
+                    : format === 'pdf'
+                      ? PICKBOOK_UI_COPY.submitPdf
+                      : PICKBOOK_UI_COPY.submitHtml}
                 </button>
               </>
             )}

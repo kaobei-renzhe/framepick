@@ -7,6 +7,9 @@ import { getItemFile, getItemsByIds } from './repo'
 import { log } from './logger'
 import { parsePickReply } from './pickReply'
 import { buildPickHtml, type PickHtmlShot } from './pickHtml'
+import { normalizePickbookLocale } from './pickbook/copy'
+import { pickbookPageCount } from './pickbook/html'
+import { beginPickbookExport, releasePickbookExport, writePickbookPdf } from './pickbook/pdf'
 import { normalizePickWatermark } from '../shared/pick'
 import { loadLogo, textWidth, watermarkBlockSvg, type LogoAsset } from './watermark'
 import type {
@@ -28,19 +31,9 @@ const MAX_PHOTOS = 999
 const JPEG_QUALITY = 72
 
 interface SessionRow {
-  id: number
-  token: string
-  title: string
-  client: string
-  photo_count: number
-  watermark: string
-  file_path: string | null
-  client_note: string
-  reply_count: number
-  created_at: number
-  updated_at: number
-  sent_at: number | null
-  received_at: number | null
+  id: number; token: string; title: string; client: string; photo_count: number
+  watermark: string; file_path: string | null; client_note: string; reply_count: number
+  created_at: number; updated_at: number; sent_at: number | null; received_at: number | null
 }
 
 function pad2(value: number): string {
@@ -174,40 +167,35 @@ interface RenderedShots {
 async function renderShots(
   ids: number[],
   input: PickExportInput,
-  onProgress?: (progress: PickExportProgress) => void
+  onProgress?: (progress: PickExportProgress) => void,
+  opts?: { isCancelled?: () => boolean }
 ): Promise<RenderedShots> {
   const items = getItemsByIds(ids)
   if (items.length !== ids.length) throw new Error('有照片已经不在图库里，请刷新后再试')
-
-  const label =
-    input.watermark.trim() || [input.client.trim(), today()].filter(Boolean).join(' · ')
+  const isPdf = input.format === 'pdf'
+  const emit = (done: number, current: string, total: number): void =>
+    onProgress?.(isPdf ? { phase: 'render', done, total, current } : { done, total, current })
+  const label = input.watermark.trim() || [input.client.trim(), today()].filter(Boolean).join(' · ')
   const style = normalizePickWatermark(input.watermarkStyle)
   const logo = await loadLogo(style.logo)
-
   const shots: Array<PickHtmlShot & { itemId: number }> = []
   const failed: PickExportFailure[] = []
   let done = 0
   for (const item of items) {
-    onProgress?.({ done, total: items.length, current: item.name })
+    if (opts?.isCancelled?.()) throw new Error('EXPORT_CANCELLED')
+    emit(done, item.name, items.length)
     try {
       const file = getItemFile(item.id)
       if (!file || !existsSync(file)) throw new Error('原文件不在了')
       const rendered = await renderForClient(file, input.maxEdge, label, style, logo)
-      shots.push({
-        seq: shots.length + 1,
-        itemId: item.id,
-        width: rendered.width,
-        height: rendered.height,
-        b64: rendered.b64
-      })
+      shots.push({ seq: shots.length + 1, itemId: item.id, width: rendered.width, height: rendered.height, b64: rendered.b64 })
     } catch (error) {
       failed.push({ id: item.id, name: item.name, message: (error as Error).message })
       void log.warn('pick', '选片页跳过一张照片', { id: item.id, error: (error as Error).message })
     }
     done++
-    onProgress?.({ done, total: items.length, current: item.name })
+    emit(done, item.name, items.length)
   }
-
   if (shots.length === 0) throw new Error('所有照片都没能读取，导出已取消')
   return { shots, failed, label }
 }
@@ -240,33 +228,38 @@ export async function exportPickSession(
 ): Promise<PickExportResult> {
   const ids = normalizeIds(input.itemIds)
   if (!input.title.trim()) throw new Error('请先填写标题')
-
-  const { shots, failed, label } = await renderShots(ids, input, onProgress)
+  const handle = input.format === 'pdf' ? beginPickbookExport() : null
+  const cancelCheck = handle ? { isCancelled: (): boolean => handle.cancelled } : undefined
+  let rendered: RenderedShots
+  try {
+    rendered = await renderShots(ids, input, onProgress, cancelCheck)
+  } catch (error) {
+    if (handle) releasePickbookExport(handle)
+    throw error
+  }
+  const { shots, failed, label } = rendered
   const token = newPickToken()
   const sessionId = createSession(token, input, label, shots, outPath)
-  const html = buildPickHtml({
-    token,
-    title: input.title.trim() || '未命名选片',
-    client: input.client.trim(),
-    shots
-  })
-
+  const title = input.title.trim() || '未命名选片'
+  const client = input.client.trim()
   try {
-    await writePickHtml(outPath, html)
+    if (handle) {
+      await writePickbookPdf(
+        outPath,
+        { token, title, client, date: today(), lang: normalizePickbookLocale(input.lang), shots },
+        { onProgress, isCancelled: () => handle.cancelled, handle }
+      )
+    } else {
+      await writePickHtml(outPath, buildPickHtml({ token, title, client, shots }))
+    }
   } catch (error) {
     deleteSession(sessionId)
     throw error
   }
-
   getDb().prepare('UPDATE pick_sessions SET sent_at = ? WHERE id = ?').run(Date.now(), sessionId)
-
   return {
-    sessionId,
-    token,
-    path: outPath,
-    bytes: statSync(outPath).size,
-    count: shots.length,
-    failed
+    sessionId, token, path: outPath, bytes: statSync(outPath).size, count: shots.length, failed,
+    ...(handle ? { format: 'pdf' as const, pages: pickbookPageCount(shots.length) } : {})
   }
 }
 
@@ -377,17 +370,28 @@ export async function exportPickSessionById(
 
   const ids = sessionItemIds(sessionId)
   if (ids.length === 0) throw new Error('这单还没有照片')
-  const { shots, failed, label } = await renderShots(ids, input, onProgress)
-  const html = buildPickHtml({
-    token: session.token,
-    title: input.title.trim() || session.title,
-    client: input.client.trim(),
-    shots
-  })
-
-  // 先写文件，成功后再动数据库；写失败时草稿原样保留
-  await writePickHtml(outPath, html)
-
+  const handle = input.format === 'pdf' ? beginPickbookExport() : null
+  const cancelCheck = handle ? { isCancelled: (): boolean => handle.cancelled } : undefined
+  let rendered: RenderedShots
+  try {
+    rendered = await renderShots(ids, input, onProgress, cancelCheck)
+  } catch (error) {
+    if (handle) releasePickbookExport(handle)
+    throw error
+  }
+  const { shots, failed, label } = rendered
+  const title = input.title.trim() || session.title
+  const client = input.client.trim()
+  // 先写文件，成功后再动数据库；写失败 / 取消时草稿原样保留
+  if (handle) {
+    await writePickbookPdf(
+      outPath,
+      { token: session.token, title, client, date: today(), lang: normalizePickbookLocale(input.lang), shots },
+      { onProgress, isCancelled: () => handle.cancelled, handle }
+    )
+  } else {
+    await writePickHtml(outPath, buildPickHtml({ token: session.token, title, client, shots }))
+  }
   const db = getDb()
   const tx = db.transaction(() => {
     // 草稿还没有客户动作，直接按实际成功的照片重建编号，保证回传编号能对上
@@ -401,26 +405,12 @@ export async function exportPickSessionById(
       `UPDATE pick_sessions
        SET title = ?, client = ?, photo_count = ?, watermark = ?, file_path = ?, sent_at = ?, updated_at = ?
        WHERE id = ?`
-    ).run(
-      input.title.trim() || session.title,
-      input.client.trim(),
-      shots.length,
-      label,
-      outPath,
-      now,
-      now,
-      sessionId
-    )
+    ).run(title, client, shots.length, label, outPath, now, now, sessionId)
   })
   tx()
-
   return {
-    sessionId,
-    token: session.token,
-    path: outPath,
-    bytes: statSync(outPath).size,
-    count: shots.length,
-    failed
+    sessionId, token: session.token, path: outPath, bytes: statSync(outPath).size, count: shots.length, failed,
+    ...(handle ? { format: 'pdf' as const, pages: pickbookPageCount(shots.length) } : {})
   }
 }
 

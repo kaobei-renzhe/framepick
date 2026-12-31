@@ -4,7 +4,8 @@ import PickDelivery from '../../components/PickDelivery'
 import PickImportDialog from '../../components/PickImportDialog'
 import PickExportDialog from '../../components/PickExportDialog'
 import FinalsExportDialog from '../../components/FinalsExportDialog'
-import { formatBytes, folderName } from '../../lib/format'
+import { folderName } from '../../lib/format'
+import { pickExportNotice } from '../pickbook/view'
 
 interface DeliverModeProps {
   hasLibrary: boolean
@@ -115,11 +116,7 @@ export default function DeliverMode({
           defaultClient={exportDraft.session.client}
           onClose={() => setExportDraft(null)}
           onExported={(result) => {
-            onNotify(
-              `已生成浏览页 · ${result.count} 张 · ${formatBytes(result.bytes)}${
-                result.failed.length ? `（${result.failed.length} 张读取失败已跳过）` : ''
-              }`
-            )
+            onNotify(pickExportNotice(result))
             setRefreshTick((value) => value + 1)
             onBump()
           }}

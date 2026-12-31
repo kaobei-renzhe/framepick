@@ -391,10 +391,7 @@ export interface PickSession {
   id: number
   /** 8 位短码，文件名里带上，方便认出是哪一单 */
   token: string
-  title: string
-  client: string
-  photoCount: number
-  watermark: string
+  title: string; client: string; photoCount: number; watermark: string
   createdAt: number
   /** 草稿最后编辑时间；已发出的单等于发出时间 */
   updatedAt: number
@@ -411,18 +408,15 @@ export interface PickSession {
 }
 
 export interface PickSessionSummary extends PickSession {
-  keep: number
-  fix: number
-  reject: number
-  pending: number
+  keep: number; fix: number; reject: number; pending: number
 }
 
 export interface PickSessionItem {
-  seq: number
-  itemId: number
-  name: string
-  action: PickAction | null
+  seq: number; itemId: number; name: string; action: PickAction | null
 }
+
+export type PickExportFormat = 'html' | 'pdf'
+export type PickbookLocale = 'zh' | 'en'
 
 export interface PickExportInput {
   itemIds: number[]
@@ -432,6 +426,10 @@ export interface PickExportInput {
   /** 长边像素，800 / 1200 / 1600 */
   maxEdge: number
   watermarkStyle: PickWatermarkStyle
+  format?: PickExportFormat
+  lang?: PickbookLocale
+  /** 可选：跳过保存对话框直接写该路径（测试 / 打包冒烟用；界面不传） */
+  savePath?: string
 }
 
 /** 存成「待交付」：只记照片和标题，还没生成选片页、也没发出去 */
@@ -448,9 +446,7 @@ export interface PickSessionPatch {
 }
 
 export interface PickExportFailure {
-  id: number
-  name: string
-  message: string
+  id: number; name: string; message: string
 }
 
 export interface PickExportResult {
@@ -461,12 +457,17 @@ export interface PickExportResult {
   count: number
   /** 读不出来的照片，已跳过 */
   failed: PickExportFailure[]
+  format?: PickExportFormat
+  /** 仅 PDF：总页数 = 1 + ceil(count / 12) */
+  pages?: number
 }
 
 export interface PickExportProgress {
   done: number
   total: number
   current: string
+  /** 仅 PDF 发出；HTML 路径不带（或为 undefined） */
+  phase?: 'render' | 'compose' | 'write'
 }
 
 export interface PickReplyPreview {
@@ -494,9 +495,7 @@ export interface PickApplyResult {
 }
 
 export interface PickDefaults {
-  lastDir: string | null
-  lastClient: string
-  watermarkStyle: PickWatermarkStyle
+  lastDir: string | null; lastClient: string; watermarkStyle: PickWatermarkStyle
 }
 
 /* ─────────────── 导出成品 ─────────────── */
@@ -943,6 +942,8 @@ export interface Api {
   pickCreateDraft: (input: PickDraftInput) => Promise<PickSessionSummary>
   /** 给已有的草稿单生成选片页；用户取消保存时返回 null */
   pickExportSession: (sessionId: number, input: PickExportInput) => Promise<PickExportResult | null>
+  /** 取消正在生成的 PDF 选片册；无活动导出返回 false */
+  pickExportCancel: () => Promise<boolean>
   /** 改草稿单的标题 / 客户；已发出的单会拒绝 */
   pickUpdateSession: (sessionId: number, patch: PickSessionPatch) => Promise<PickSessionSummary>
   /** 整体替换草稿单的照片集合；已发出的单会拒绝 */

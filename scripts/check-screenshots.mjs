@@ -108,6 +108,13 @@ const SCENES = [
     file: '12-cull-compare.png',
     description: '挑片台对比视图（相似组 4 张 → 4-up）',
     state: '4 张并排，含建议保留角标、选这张与采纳推荐按钮'
+  },
+  {
+    id: '13-pick-export-pdf',
+    file: '13-pick-export-pdf.png',
+    description: '选片导出弹窗切到「选片册 PDF」（批次 4-C 新增）',
+    state:
+      '图库 24 张 fixture 中选 2 张 → 选中操作条「生成浏览页」入口 → 切到「选片册 PDF」：格式选中 PDF、语言中文、PDF 说明、主按钮「生成选片册 PDF」'
   }
 ]
 const sceneIds = new Set(SCENES.map((scene) => scene.id))
@@ -622,7 +629,59 @@ try {
   )
   await settle(cdp, 300)
   if (!onlyScene || onlyScene === '03-gallery') captured.set('03-gallery', await screenshot(cdp, '03-gallery'))
-  step('场景 03-gallery 完成，打开灯箱')
+  step('场景 03-gallery 完成，截取 13-pick-export-pdf（选 2 张 → 导出弹窗切 PDF）')
+
+  // 13：选 2 张 → 导出弹窗 → 切到「选片册 PDF」→ 截图；随后关闭弹窗并清空选区，恢复干净状态给后续场景
+  await cdp.eval(`(() => {
+    const cards = [...document.querySelectorAll('[data-gallery-id]')]
+    if (cards.length < 2) return false
+    cards[0].dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    cards[1].dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }))
+    return true
+  })()`)
+  await waitFor(cdp, `document.body.innerText.includes('已选 2 张')`, '已选 2 张')
+  await cdp.eval(`(() => {
+    const btn = document.querySelector('button[title="把选中的照片生成一个能直接点开的浏览页"]')
+    if (!btn) return false
+    btn.click()
+    return true
+  })()`)
+  await waitFor(cdp, `!!document.querySelector('#pick-export-title')`, '导出弹窗打开')
+  await cdp.eval(`(() => {
+    const btn = document.querySelector('[data-pickbook-format="pdf"]')
+    if (!btn) return false
+    btn.click()
+    return true
+  })()`)
+  await waitFor(
+    cdp,
+    `(document.querySelector('#pick-export-title')?.textContent ?? '').includes('生成选片册 PDF')`,
+    '切到选片册 PDF'
+  )
+  await waitStableText(cdp, 300, 4000)
+  await cdp.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: VIEWPORT.width / 2,
+    y: 8
+  })
+  await settle(cdp, 300)
+  if (!onlyScene || onlyScene === '13-pick-export-pdf') {
+    captured.set('13-pick-export-pdf', await screenshot(cdp, '13-pick-export-pdf'))
+  }
+  await cdp.eval(`(() => {
+    const dialog = document.querySelector('#pick-export-title')?.closest('[role="dialog"]')
+    const cancel = dialog ? [...dialog.querySelectorAll('button')].find((b) => b.textContent.trim() === '取消') : null
+    if (cancel) cancel.click()
+    return true
+  })()`)
+  await waitFor(cdp, `!document.querySelector('#pick-export-title')`, '导出弹窗关闭')
+  await cdp.eval(`(() => {
+    const clear = document.querySelector('button[title="取消选择"]')
+    if (clear) clear.click()
+    return true
+  })()`)
+  await waitFor(cdp, `!document.querySelector('button[title="取消选择"]')`, '选区已清空（13 之后）')
+  step('场景 13-pick-export-pdf 完成，打开灯箱')
 
   // 打开第一张卡片的大图。沉浸态下 chromeVisible 取决于焦点/指针位置（不同环境会得到退隐或常显两种画面），
   // 这里按反引号切到「锁定常显」态（immersive=false → chromeLocked=true），透明度变成确定值，

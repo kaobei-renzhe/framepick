@@ -55,6 +55,7 @@ import AdviceDialog from './components/AdviceDialog'
 import HelpDialog from './components/HelpDialog'
 import SmartFilterDialog from './components/SmartFilterDialog'
 import PickExportDialog from './components/PickExportDialog'
+import { pickExportNotice } from './features/pickbook/view'
 import FinalsExportDialog from './components/FinalsExportDialog'
 import ContextMenu, { type ContextMenuEntry } from './components/ContextMenu'
 import FirstRunDialog from './components/FirstRunDialog'
@@ -2528,11 +2529,7 @@ export default function App() {
           defaultTitle={pickTitle}
           onClose={() => setPickExportOpen(false)}
           onExported={(result: PickExportResult) => {
-            notify(
-              `已生成浏览页 · ${result.count} 张 · ${formatBytes(result.bytes)}${
-                result.failed.length ? `（${result.failed.length} 张读取失败已跳过）` : ''
-              }`
-            )
+            notify(pickExportNotice(result))
           }}
         />
       )}

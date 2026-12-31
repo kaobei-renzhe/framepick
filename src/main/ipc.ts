@@ -130,20 +130,12 @@ import {
 } from './pathGuard'
 import { assertPublicHttpUrl, UnsafeUrlError } from './netGuard'
 import {
-  applyPickReply,
-  createPickDraft,
-  deletePickSession,
-  exportPickSession,
-  exportPickSessionById,
-  getPickSessionSummary,
-  updatePickDraft,
-  updatePickDraftItems,
-  listPickSessionItems,
-  listPickSessions,
-  newPickToken,
-  previewPickReply
+  applyPickReply, createPickDraft, deletePickSession, exportPickSession, exportPickSessionById,
+  getPickSessionSummary, updatePickDraft, updatePickDraftItems, listPickSessionItems,
+  listPickSessions, newPickToken, previewPickReply
 } from './pick'
 import { exportFinals } from './finals'
+import { cancelActivePickbook, pickbookSaveSpec } from './pickbook/ipc'
 import { normalizePickWatermark } from '../shared/pick'
 import {
   checkXmpConflicts,
@@ -283,12 +275,6 @@ function sanitizeIds(value: unknown, max = MAX_IDS_PER_CALL): number[] {
   return out
 }
 
-/** 文件名里去掉 Windows 不认的字符，标题再长也截断 */
-function safeFileName(name: string): string {
-  const cleaned = name.replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').trim()
-  return (cleaned || '选片').slice(0, 60)
-}
-
 /** 渲染层传来的选片参数统一收口，缺字段也能安全落到默认值 */
 function normalizePickExportInput(raw: PickExportInput | undefined): PickExportInput {
   const input = raw ?? ({} as PickExportInput)
@@ -298,7 +284,10 @@ function normalizePickExportInput(raw: PickExportInput | undefined): PickExportI
     client: String(input.client ?? '').trim(),
     watermark: String(input.watermark ?? '').trim(),
     maxEdge: Number(input.maxEdge) || 1200,
-    watermarkStyle: normalizePickWatermark(input.watermarkStyle)
+    watermarkStyle: normalizePickWatermark(input.watermarkStyle),
+    format: input.format === 'pdf' ? 'pdf' : 'html',
+    lang: input.lang === 'en' ? 'en' : 'zh',
+    savePath: typeof input.savePath === 'string' && input.savePath.trim() ? input.savePath.trim() : undefined
   }
 }
 
@@ -744,24 +733,24 @@ export function registerIpc(): void {
   ipcMain.handle('pick:export', async (_e, input: PickExportInput) => {
     const request = normalizePickExportInput(input)
     if (request.itemIds.length === 0) throw new Error('没有选中照片')
-
     const defaults = getPickDefaults()
     const startDir =
       defaults.lastDir && existsSync(defaults.lastDir) ? defaults.lastDir : app.getPath('documents')
     const token = newPickToken()
-    const picked = await dialog.showSaveDialog({
-      title: '保存浏览页',
-      defaultPath: join(startDir, `${safeFileName(request.title || '选片')}-${token}.html`),
-      filters: [{ name: '网页', extensions: ['html'] }]
-    })
-    if (picked.canceled || !picked.filePath) return null
-
+    let filePath = request.savePath ?? ''
+    if (!filePath) {
+      const picked = await dialog.showSaveDialog(
+        pickbookSaveSpec({ format: request.format ?? 'html', title: request.title, client: request.client, token, startDir })
+      )
+      if (picked.canceled || !picked.filePath) return null
+      filePath = picked.filePath
+    }
     const win = activeWindow()
-    const result = await exportPickSession(request, picked.filePath, (progress) => {
+    const result = await exportPickSession(request, filePath, (progress) => {
       win?.webContents.send('pick:export-progress', progress)
     })
     savePickDefaults({
-      lastDir: dirname(picked.filePath),
+      lastDir: dirname(filePath),
       lastClient: request.client,
       watermarkStyle: request.watermarkStyle
     })
@@ -787,33 +776,38 @@ export function registerIpc(): void {
       const session = getPickSessionSummary(Number(sessionId))
       if (!session) throw new Error('选片单不存在')
       if (session.sentAt) throw new Error('这单已经生成过选片页了')
-
       const request = normalizePickExportInput(input)
       const defaults = getPickDefaults()
       const startDir =
         defaults.lastDir && existsSync(defaults.lastDir) ? defaults.lastDir : app.getPath('documents')
-      const picked = await dialog.showSaveDialog({
-        title: '保存浏览页',
-        defaultPath: join(
-          startDir,
-          `${safeFileName(request.title || session.title || '选片')}-${session.token}.html`
-        ),
-        filters: [{ name: '网页', extensions: ['html'] }]
-      })
-      if (picked.canceled || !picked.filePath) return null
-
+      let filePath = request.savePath ?? ''
+      if (!filePath) {
+        const picked = await dialog.showSaveDialog(
+          pickbookSaveSpec({
+            format: request.format ?? 'html',
+            title: request.title || session.title || '选片',
+            client: request.client || session.client,
+            token: session.token,
+            startDir
+          })
+        )
+        if (picked.canceled || !picked.filePath) return null
+        filePath = picked.filePath
+      }
       const win = activeWindow()
-      const result = await exportPickSessionById(session.id, request, picked.filePath, (progress) => {
+      const result = await exportPickSessionById(session.id, request, filePath, (progress) => {
         win?.webContents.send('pick:export-progress', progress)
       })
       savePickDefaults({
-        lastDir: dirname(picked.filePath),
+        lastDir: dirname(filePath),
         lastClient: request.client,
         watermarkStyle: request.watermarkStyle
       })
       return result
     }
   )
+
+  ipcMain.handle('pick:exportCancel', () => cancelActivePickbook())
 
   ipcMain.handle('pick:sessions', () => listPickSessions())
 

@@ -79,6 +79,12 @@
       "file": "12-cull-compare.png",
       "description": "挑片台对比视图（相似组 4 张 → 4-up）",
       "state": "4 张并排，含建议保留角标、选这张与采纳推荐按钮"
+    },
+    {
+      "id": "13-pick-export-pdf",
+      "file": "13-pick-export-pdf.png",
+      "description": "选片导出弹窗切到「选片册 PDF」（批次 4-C 新增）",
+      "state": "图库 24 张 fixture 中选 2 张 → 选中操作条「生成浏览页」入口 → 切到「选片册 PDF」：格式选中 PDF、语言中文、PDF 说明、主按钮「生成选片册 PDF」"
     }
   ]
 }
