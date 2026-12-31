@@ -1,12 +1,11 @@
 {
   "version": 1,
   "metric": "nonblank-lines",
-  "generatedAtCommit": "938b83b",
+  "generatedAtCommit": "d1280f1",
   "defaultNewFileLimit": 350,
   "files": {
     "src/main/agent/tools.ts": 442,
     "src/main/db.ts": 777,
-    "src/main/embeddings.ts": 531,
     "src/main/gear.ts": 965,
     "src/main/importer.ts": 1014,
     "src/main/ipc.ts": 1601,

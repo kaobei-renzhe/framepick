@@ -46,7 +46,8 @@ export default defineConfig({
       rollupOptions: {
         input: {
           index: resolve('src/main/index.ts'),
-          'mcp-bridge': resolve('src/main/mcp/bridge.ts')
+          'mcp-bridge': resolve('src/main/mcp/bridge.ts'),
+          'compute-worker': resolve('src/main/workerpool/worker.ts')
         }
       }
     }

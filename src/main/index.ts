@@ -20,6 +20,7 @@ import type { EmbeddingModelId } from '../shared/types'
 import { SKINS } from '../shared/skins'
 import { stopAgentGateway } from './agent/gateway'
 import { LEGACY_APP_DIRS, migrateLegacyUserDataInto } from './legacyUserData'
+import { disposePool } from './workerpool/pool'
 
 // T1 结论：Windows 上 Electron 主进程 stdin 会立刻 EOF，--mcp 直接分流不可用；
 // MCP 入口统一由 ELECTRON_RUN_AS_NODE=1 运行 mcp-bridge.cjs（见 设置 → AI 助手接入）。
@@ -330,6 +331,8 @@ app.whenReady().then(() => {
 
 app.on('before-quit', () => {
   void log.info('app', '准备退出，收尾数据库')
+  // 先在退出前终止计算进程，避免留下孤儿 utilityProcess / 半写的任务
+  void disposePool()
   // 关闭外部 Agent 网关并删 discovery 文件，端口释放、旧 token 不残留
   void stopAgentGateway()
   // closeLibrary 内部会 checkpoint，异常退出后下次打开也会再收一次
