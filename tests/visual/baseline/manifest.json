@@ -41,8 +41,8 @@
     {
       "id": "06-pick-delivery",
       "file": "06-pick-delivery.png",
-      "description": "交付模式（侧栏「选片交付」入口切入）",
-      "state": "空态：0 条选片单（「先在项目里创建选片单」+ 项目占位标「即将上线」）"
+      "description": "交付模式（侧栏「选片交付」入口切入，默认「项目」子页签）",
+      "state": "空态：0 个项目（「还没有项目」+ 未分组 24 张 + 顶部「项目 | 选片单」子页签条）"
     },
     {
       "id": "07-command-palette",
@@ -65,8 +65,8 @@
     {
       "id": "10-deliver-empty",
       "file": "10-deliver-empty.png",
-      "description": "交付模式的无选片单空态（顶栏「交付」切入）",
-      "state": "空态：0 条选片单（「先在项目里创建选片单」+ 项目占位标「即将上线」）"
+      "description": "交付模式默认项目页签空态（顶栏「交付」切入）",
+      "state": "空态：0 个项目（「还没有项目」+ 未分组 24 张 + 顶部「项目 | 选片单」子页签条）"
     },
     {
       "id": "11-cull-report",
@@ -85,6 +85,12 @@
       "file": "13-pick-export-pdf.png",
       "description": "选片导出弹窗切到「选片册 PDF」（批次 4-C 新增）",
       "state": "图库 24 张 fixture 中选 2 张 → 选中操作条「生成浏览页」入口 → 切到「选片册 PDF」：格式选中 PDF、语言中文、PDF 说明、主按钮「生成选片册 PDF」"
+    },
+    {
+      "id": "14-project-detail",
+      "file": "14-project-detail.png",
+      "description": "项目详情（批次 4-A 新增：冬日街拍）",
+      "state": "确定性 fixture：项目「冬日街拍」/ 客户「林小满」/ 6 张原片其中 3 张 flag=1；进度四步 入围 6 · 已修 0 · 已选 3 · 已交付 0，四 chips（原片）与 6 张缩略图网格"
     }
   ]
 }

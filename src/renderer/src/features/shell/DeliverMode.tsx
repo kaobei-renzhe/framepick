@@ -6,6 +6,10 @@ import PickExportDialog from '../../components/PickExportDialog'
 import FinalsExportDialog from '../../components/FinalsExportDialog'
 import { folderName } from '../../lib/format'
 import { pickExportNotice } from '../pickbook/view'
+import ProjectList from '../projects/ProjectList'
+import ProjectDetail from '../projects/ProjectDetail'
+import { useProjects } from '../projects/useProjects'
+import { PROJECTS_COPY } from '../projects/copy'
 
 interface DeliverModeProps {
   hasLibrary: boolean
@@ -24,9 +28,11 @@ interface DeliverModeProps {
   onModalChange?: (open: boolean) => void
 }
 
+type DeliverTab = 'projects' | 'sessions'
+
 /**
- * 交付模式：复用既有 PickDelivery 的全部能力，并把只属于交付的
- * 回传粘贴 / 浏览页导出 / 成品导出弹层收在这里，避免 App 继续膨胀。
+ * 交付模式：默认「项目」子页签；「选片单」保留既有 PickDelivery 与三个弹层，
+ * 只在这里合并弹层开关与切换页签，避免 App 继续膨胀。
  */
 export default function DeliverMode({
   hasLibrary,
@@ -38,6 +44,9 @@ export default function DeliverMode({
   onBump,
   onModalChange
 }: DeliverModeProps) {
+  const [tab, setTab] = useState<DeliverTab>('projects')
+  const [activeProjectId, setActiveProjectId] = useState<number | null>(null)
+  const [projectDialogOpen, setProjectDialogOpen] = useState(false)
   const [refreshTick, setRefreshTick] = useState(0)
   const [importOpen, setImportOpen] = useState(false)
   const [importSessionId, setImportSessionId] = useState<number | null>(null)
@@ -46,8 +55,11 @@ export default function DeliverMode({
     itemIds: number[]
   } | null>(null)
   const [finalsIds, setFinalsIds] = useState<number[] | null>(null)
+  const projects = useProjects(onNotify)
+  const refreshProjects = projects.refresh
 
-  const modalOpen = importOpen || exportDraft !== null || finalsIds !== null
+  const modalOpen =
+    importOpen || exportDraft !== null || finalsIds !== null || projectDialogOpen
   useEffect(() => {
     onModalChange?.(modalOpen)
     return () => {
@@ -55,16 +67,20 @@ export default function DeliverMode({
     }
   }, [modalOpen, onModalChange])
 
+  useEffect(() => {
+    if (tab === 'projects' && activeProjectId === null) void refreshProjects()
+  }, [tab, activeProjectId, refreshProjects])
+
   if (!hasLibrary) {
     return (
       <div className="flex-1 min-h-0 border-t border-[var(--border)] bg-[var(--bg)] grid place-items-center">
         <div className="max-w-[420px] text-center">
-          <div className="fs-4 text-[var(--text)]">先在项目里创建选片单</div>
+          <div className="fs-4 text-[var(--text)]">{PROJECTS_COPY.noLibraryTitle}</div>
           <div className="mt-1.5 fs-2 leading-5 text-[var(--faint)]">
-            项目功能随批次 4 上线；先在图库里选好照片，再创建选片单。
+            {PROJECTS_COPY.noLibraryBody}
           </div>
           <button type="button" className="btn mt-4 px-3" onClick={onBack}>
-            回到图库
+            {PROJECTS_COPY.backToLibrary}
           </button>
         </div>
       </div>
@@ -73,22 +89,74 @@ export default function DeliverMode({
 
   return (
     <>
-      <PickDelivery
-        refreshTick={refreshTick}
-        onBack={onBack}
-        onPickNew={onPickNew}
-        onOpenImport={(sessionId) => {
-          setImportSessionId(sessionId)
-          setImportOpen(true)
-        }}
-        onViewSession={onViewSession}
-        onExportFinals={(itemIds) => setFinalsIds(itemIds)}
-        onExportDraft={(session, itemIds) => setExportDraft({ session, itemIds })}
-        onDeleted={(sessionId) => {
-          setRefreshTick((value) => value + 1)
-          onSessionDeleted(sessionId)
-        }}
-      />
+      <div className="fixed inset-x-0 bottom-0 top-9 z-30 flex flex-col bg-[var(--bg)]">
+        <div
+          className="flex h-[44px] shrink-0 items-center gap-1.5 border-b border-[var(--border)] bg-[var(--panel)] px-4"
+          role="group"
+          aria-label={PROJECTS_COPY.tabsLabel}
+        >
+          {(['projects', 'sessions'] as const).map((id) => {
+            const active = tab === id
+            return (
+              <button
+                key={id}
+                type="button"
+                data-deliver-tab={id}
+                aria-pressed={active}
+                onClick={() => setTab(id)}
+                className={`btn btn-sm px-3 ${
+                  active
+                    ? 'border-[var(--accent)] text-[var(--accent-text)] bg-[var(--accent-soft)]'
+                    : 'btn-ghost text-[var(--muted)]'
+                }`}
+              >
+                {id === 'projects' ? PROJECTS_COPY.tabProjects : PROJECTS_COPY.tabSessions}
+              </button>
+            )
+          })}
+        </div>
+        <div className="relative min-h-0 flex-1">
+          {tab === 'projects' ? (
+            activeProjectId === null ? (
+              <ProjectList
+                controller={projects}
+                onOpenProject={setActiveProjectId}
+                onGoLibrary={onBack}
+                onModalOpenChange={setProjectDialogOpen}
+                onNotify={onNotify}
+              />
+            ) : (
+              <ProjectDetail
+                projectId={activeProjectId}
+                controller={projects}
+                onBack={() => {
+                  setActiveProjectId(null)
+                  void refreshProjects()
+                }}
+                onNotify={onNotify}
+                onModalOpenChange={setProjectDialogOpen}
+              />
+            )
+          ) : (
+            <PickDelivery
+              refreshTick={refreshTick}
+              onBack={onBack}
+              onPickNew={onPickNew}
+              onOpenImport={(sessionId) => {
+                setImportSessionId(sessionId)
+                setImportOpen(true)
+              }}
+              onViewSession={onViewSession}
+              onExportFinals={(itemIds) => setFinalsIds(itemIds)}
+              onExportDraft={(session, itemIds) => setExportDraft({ session, itemIds })}
+              onDeleted={(sessionId) => {
+                setRefreshTick((value) => value + 1)
+                onSessionDeleted(sessionId)
+              }}
+            />
+          )}
+        </div>
+      </div>
 
       {importOpen && (
         <PickImportDialog

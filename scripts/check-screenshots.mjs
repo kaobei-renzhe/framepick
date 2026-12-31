@@ -70,8 +70,8 @@ const SCENES = [
   {
     id: '06-pick-delivery',
     file: '06-pick-delivery.png',
-    description: '交付模式（侧栏「选片交付」入口切入）',
-    state: '空态：0 条选片单（「先在项目里创建选片单」+ 项目占位标「即将上线」）'
+    description: '交付模式（侧栏「选片交付」入口切入，默认「项目」子页签）',
+    state: '空态：0 个项目（「还没有项目」+ 未分组 24 张 + 顶部「项目 | 选片单」子页签条）'
   },
   {
     id: '07-command-palette',
@@ -94,8 +94,8 @@ const SCENES = [
   {
     id: '10-deliver-empty',
     file: '10-deliver-empty.png',
-    description: '交付模式的无选片单空态（顶栏「交付」切入）',
-    state: '空态：0 条选片单（「先在项目里创建选片单」+ 项目占位标「即将上线」）'
+    description: '交付模式默认项目页签空态（顶栏「交付」切入）',
+    state: '空态：0 个项目（「还没有项目」+ 未分组 24 张 + 顶部「项目 | 选片单」子页签条）'
   },
   {
     id: '11-cull-report',
@@ -115,6 +115,13 @@ const SCENES = [
     description: '选片导出弹窗切到「选片册 PDF」（批次 4-C 新增）',
     state:
       '图库 24 张 fixture 中选 2 张 → 选中操作条「生成浏览页」入口 → 切到「选片册 PDF」：格式选中 PDF、语言中文、PDF 说明、主按钮「生成选片册 PDF」'
+  },
+  {
+    id: '14-project-detail',
+    file: '14-project-detail.png',
+    description: '项目详情（批次 4-A 新增：冬日街拍）',
+    state:
+      '确定性 fixture：项目「冬日街拍」/ 客户「林小满」/ 6 张原片其中 3 张 flag=1；进度四步 入围 6 · 已修 0 · 已选 3 · 已交付 0，四 chips（原片）与 6 张缩略图网格'
   }
 ]
 const sceneIds = new Set(SCENES.map((scene) => scene.id))
@@ -811,7 +818,9 @@ try {
     return true
   })()`)
   step('选片交付点击已返回')
-  await waitFor(cdp, `document.body.innerText.includes('先在项目里创建选片单')`, '交付模式空态')
+  await waitFor(cdp, `!!document.querySelector('[data-deliver-tab="projects"]')`, '交付模式项目页签')
+  await waitFor(cdp, `document.body.innerText.includes('还没有项目')`, '项目空态')
+  await waitFor(cdp, `document.body.innerText.includes('未分组 24 张')`, '未分组行')
   step('交付模式空态出现')
   await waitStableText(cdp, 300, 4000)
   step('交付模式文字稳定')
@@ -829,7 +838,7 @@ try {
     return true
   })()`)
   await waitFor(cdp, `!!document.querySelector('[data-gallery-id]')`, '回到图库模式')
-  await waitFor(cdp, `!document.body.innerText.includes('先在项目里创建选片单')`, '交付视图已卸载')
+  await waitFor(cdp, `!document.querySelector('[data-deliver-tab="projects"]')`, '交付视图已卸载')
   // 指针移到标题栏空白处：既不触发卡片/按钮 hover，也避免悬停改变命令面板高亮项
   await cdp.send('Input.dispatchMouseEvent', {
     type: 'mouseMoved',
@@ -877,7 +886,12 @@ try {
     tab.click()
     return true
   })()`)
-  await waitFor(cdp, `document.body.innerText.includes('先在项目里创建选片单')`, '交付空态')
+  await waitFor(cdp, `!!document.querySelector('[data-deliver-tab="projects"]')`, '交付模式项目页签')
+  await waitFor(
+    cdp,
+    `document.body.innerText.includes('还没有项目') && document.body.innerText.includes('未分组 24 张')`,
+    '交付空态'
+  )
   await waitStableText(cdp, 300, 4000)
   await settle(cdp, 300)
   if (!onlyScene || onlyScene === '10-deliver-empty') {
@@ -968,7 +982,67 @@ try {
   if (!onlyScene || onlyScene === '12-cull-compare') {
     captured.set('12-cull-compare', await screenshot(cdp, '12-cull-compare'))
   }
-  step('场景 12-cull-compare 完成，退出 Electron')
+  step('场景 12-cull-compare 完成，注入项目 fixture 并截取 14-project-detail')
+
+  // 14：确定性项目 fixture（直插 DB；6 张原片其中 3 张 flag=1）→ 交付 → 项目页签 → 详情
+  {
+    const db = new Database(join(library, 'library.db'))
+    const ids = (db.prepare('SELECT id FROM items ORDER BY id LIMIT 6').all()).map((row) => row.id)
+    const createdAt = 1760000000000
+    db.exec('DELETE FROM project_items; DELETE FROM projects;')
+    const projectId = Number(
+      db
+        .prepare(
+          "INSERT INTO projects(name, client, note, created_at, updated_at, delivered_at) VALUES('冬日街拍', '林小满', '', ?, ?, NULL)"
+        )
+        .run(createdAt, createdAt).lastInsertRowid
+    )
+    const setFlag = db.prepare('UPDATE items SET flag = 1 WHERE id = ?')
+    for (const id of ids.slice(0, 3)) setFlag.run(id)
+    const insertItem = db.prepare(
+      "INSERT INTO project_items(project_id, item_id, role, derived_from, link_method, confidence, added_at) VALUES(?, ?, 'original', NULL, NULL, NULL, ?)"
+    )
+    ids.forEach((id, index) => insertItem.run(projectId, id, createdAt + index))
+    db.close()
+  }
+  await cdp.eval(`(() => {
+    const tab = document.querySelector('nav[aria-label="主导航"] button[data-mode="deliver"]')
+    if (!tab) return false
+    tab.click()
+    return true
+  })()`)
+  await waitFor(cdp, `!!document.querySelector('[data-deliver-tab="projects"]')`, '切到交付模式（项目）')
+  await waitFor(cdp, `document.body.innerText.includes('冬日街拍')`, '项目列表出现冬日街拍')
+  await cdp.eval(`(() => {
+    const row = document.querySelector('[data-project-id]')
+    if (!row) return false
+    row.click()
+    return true
+  })()`)
+  await waitFor(
+    cdp,
+    `document.querySelectorAll('[data-project-chip]').length === 4 && document.body.innerText.includes('入围')`,
+    '项目详情与四 chips'
+  )
+  await waitFor(
+    cdp,
+    `(() => {
+      const imgs = [...document.querySelectorAll('img')].filter((img) => img.src.startsWith('thumb://'))
+      return imgs.length >= 6 && imgs.every((img) => img.complete && img.naturalWidth > 0)
+    })()`,
+    '项目详情缩略图加载完成'
+  )
+  await cdp.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: VIEWPORT.width / 2,
+    y: 8
+  })
+  await waitStableText(cdp, 300, 4000)
+  await settle(cdp, 300)
+  if (!onlyScene || onlyScene === '14-project-detail') {
+    captured.set('14-project-detail', await screenshot(cdp, '14-project-detail'))
+  }
+  step('场景 14-project-detail 完成，退出 Electron')
 
   await quit(proc, cdp)
   proc = null

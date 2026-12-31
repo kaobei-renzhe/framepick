@@ -74,6 +74,7 @@ import type { LlmQuotaSettings } from '../shared/quota'
 import { startAutoBackup } from './scheduler'
 import { assertIndexHealthy, registerSelfHealIpc } from './selfheal'
 import { registerCullIpc } from './cull/ipc'
+import { registerProjectsIpc } from './projects/ipc'
 import { checkForUpdates, onUpdateStatus, quitAndInstall, updateStatus, updatesEnabled } from './updater'
 import {
   clipStatus,
@@ -358,8 +359,7 @@ export function stopLibraryWatcher(): void {
 }
 
 export function registerIpc(): void {
-  registerSelfHealIpc()
-  registerCullIpc()
+  registerSelfHealIpc(); registerCullIpc(); registerProjectsIpc()
   ipcMain.handle('library:pick', async () => {
     const result = await dialog.showOpenDialog({
       title: '选择图库文件夹',

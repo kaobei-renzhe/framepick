@@ -252,13 +252,12 @@ export default function PickDelivery({
   }
 
   return (
-    <div className="fixed inset-x-0 bottom-0 top-9 z-30 flex flex-col bg-[var(--bg)]">
+    <div className="relative flex h-full min-h-0 flex-col bg-[var(--bg)]">
       <header className="flex h-[52px] shrink-0 items-center gap-3 border-b border-[var(--border)] bg-[var(--panel)] px-4">
         <button className="btn btn-ghost px-2" onClick={onBack} title="返回图库">
           <ArrowLeft size={14} /> 返回图库
         </button>
         <div className="fs-4 font-bold">选片交付</div>
-        <span className="rounded-lg border border-dashed border-[var(--border)] px-2 py-0.5 fs-1 text-[var(--faint)]" title="项目功能随批次 4 上线，当前不可用">项目 · 即将上线</span>
         <span className="fs-2 text-[var(--faint)]">
           {sessions === null ? '正在读取…' : `共 ${sessions.length} 单`}
         </span>
@@ -330,9 +329,9 @@ export default function PickDelivery({
             <div className="grid h-full place-items-center">
               <div className="max-w-[360px] text-center">
                 <Send size={28} className="mx-auto mb-3 text-[var(--faint)]" />
-                <div className="fs-4 text-[var(--text)]">先在项目里创建选片单</div>
+                <div className="fs-4 text-[var(--text)]">还没有选片单</div>
                 <div className="mt-1.5 fs-2 leading-5 text-[var(--faint)]">
-                  项目功能随批次 4 上线；当前可在图库中选好照片后创建选片单，这一单会出现在这里。
+                  在图库中选好照片后创建选片单，这一单会出现在这里。
                   回传结果后，也能在这条线上直接导出成品。
                 </div>
                 <button className="btn btn-primary mt-4 px-3" onClick={onPickNew}>

@@ -498,6 +498,30 @@ export interface PickDefaults {
   lastDir: string | null; lastClient: string; watermarkStyle: PickWatermarkStyle
 }
 
+/* ─────────────── 项目（拍摄场次） ─────────────── */
+export type ProjectLinkMethod = 'explicit' | 'basename' | 'exif' | 'manual'
+export type ProjectChip = 'original' | 'retouched' | 'pending' | 'delivered'
+export interface ProjectStats {
+  originals: number; retouched: number; retouchedOriginals: number
+  selected: number; delivered: number; pendingPairing: number
+}
+export interface ProjectSummary {
+  id: number; name: string; client: string; note: string
+  createdAt: number; updatedAt: number; deliveredAt: number | null; stats: ProjectStats
+}
+export interface ProjectPhoto {
+  id: number; name: string; role: 'original' | 'retouched'; derivedFrom: number | null
+  linkMethod: ProjectLinkMethod | null; confidence: number | null
+  flag: number; rating: number; missing: number
+}
+export interface ProjectCreateInput { name: string; client?: string; note?: string; itemIds: number[] }
+export interface ProjectFolderInput { name: string; client?: string; note?: string; dir: string }
+export interface ProjectUpdateInput { id: number; name?: string; client?: string; note?: string }
+export interface ProjectListResult { projects: ProjectSummary[]; ungrouped: number }
+export interface ProjectFolderCreateResult {
+  project: ProjectSummary; imported: { added: number; skipped: number; failed: number }
+}
+
 /* ─────────────── 导出成品 ─────────────── */
 
 /** jpeg/png/webp = 缩放转码（可烘水印）；copy = 原样复制原件 */
@@ -792,10 +816,8 @@ export interface XmpImportResult {
 }
 
 export interface Api {
-  pickLibraryDir: () => Promise<string | null>
-  createLibrary: (dir: string) => Promise<string>
-  openLibrary: (dir: string) => Promise<string>
-  lastLibrary: () => Promise<LastLibraryResult>
+  pickLibraryDir: () => Promise<string | null>; createLibrary: (dir: string) => Promise<string>
+  openLibrary: (dir: string) => Promise<string>; lastLibrary: () => Promise<LastLibraryResult>
   /** 索引（library.db / 缩略图 / 预览）当前放在哪 */
   getLibraryStorage: () => Promise<LibraryStorage | null>
   /** 把偏好设置导出成 JSON；返回 null 表示用户取消 */
@@ -803,16 +825,12 @@ export interface Api {
   /** 从 JSON 导入偏好设置；返回 null 表示用户取消 */
   importSettings: () => Promise<SettingsImportResult | null>
   /** 首启使用方式；null = 还没选过 */
-  getUseCase: () => Promise<AppUseCase | null>
-  saveUseCase: (value: AppUseCase) => Promise<AppUseCase>
+  getUseCase: () => Promise<AppUseCase | null>; saveUseCase: (value: AppUseCase) => Promise<AppUseCase>
   /** 用过即常驻的摄影功能 */
-  getGrownFeatures: () => Promise<GrownFeature[]>
-  saveGrownFeatures: (features: GrownFeature[]) => Promise<GrownFeature[]>
+  getGrownFeatures: () => Promise<GrownFeature[]>; saveGrownFeatures: (features: GrownFeature[]) => Promise<GrownFeature[]>
   /** 外部 Agent 接入（MCP 网关）：设置读写、审计与配置片段 */
-  agentAccessGet: () => Promise<AgentAccessSettings>
-  agentAccessSet: (settings: AgentAccessSettings) => Promise<AgentAccessSettings>
-  agentAuditRecent: () => Promise<AgentAuditEntry[]>
-  agentMcpSnippet: () => Promise<string>
+  agentAccessGet: () => Promise<AgentAccessSettings>; agentAccessSet: (settings: AgentAccessSettings) => Promise<AgentAccessSettings>
+  agentAuditRecent: () => Promise<AgentAuditEntry[]>; agentMcpSnippet: () => Promise<string>
   /** 关于页：版本与数据目录 */
   appInfo: () => Promise<AppInfo>
   /** 导出脱敏诊断包（日志 + 环境信息）；取消保存时返回 null */
@@ -838,40 +856,32 @@ export interface Api {
   /** 取图库代表缩略图（data URL）；null = 这个库没有可用缩略图 */
   libraryCover: (id: string) => Promise<string | null>
   /** 当前库零结果时，查其他库有没有可能命中的内容 */
-  searchOtherLibraries: (query: string) => Promise<CrossLibraryHint>
-  renameLibrary: (id: string, name: string) => Promise<void>
+  searchOtherLibraries: (query: string) => Promise<CrossLibraryHint>; renameLibrary: (id: string, name: string) => Promise<void>
   /** 从清单移除；alsoDeleteData=true 时连索引数据一起删（原图不动） */
   forgetLibrary: (id: string, alsoDeleteData: boolean) => Promise<void>
   /** 选目录重新定位一个库；目录里的 library_id 必须对得上 */
   relocateLibrary: (id: string) => Promise<LibraryRelocateResult>
   /** XMP 侧车：默认关闭，只写人的判断 */
-  getXmpSettings: () => Promise<XmpSettings>
-  saveXmpSettings: (patch: Partial<XmpSettings>) => Promise<XmpSettings>
+  getXmpSettings: () => Promise<XmpSettings>; saveXmpSettings: (patch: Partial<XmpSettings>) => Promise<XmpSettings>
   /** 手动全量写 XMP（迁移/备份用），会发进度事件 */
   xmpExportAll: () => Promise<XmpExportResult>
   /** 检查哪些侧车在外部被改过 */
   xmpCheckConflicts: () => Promise<XmpCheckResult>
   /** 把指定照片的外部修改导入回来 */
-  xmpImportConflicts: (itemIds: number[]) => Promise<XmpImportResult>
-  onXmpProgress: (cb: (progress: XmpProgress) => void) => () => void
+  xmpImportConflicts: (itemIds: number[]) => Promise<XmpImportResult>; onXmpProgress: (cb: (progress: XmpProgress) => void) => () => void
   /** 左栏 / 右栏宽度（记住用户拖过的值） */
-  getLayout: () => Promise<LayoutSizes>
-  saveLayout: (patch: Partial<LayoutSizes>) => Promise<LayoutSizes>
+  getLayout: () => Promise<LayoutSizes>; saveLayout: (patch: Partial<LayoutSizes>) => Promise<LayoutSizes>
   /** 瀑布流缩略图清晰度 */
-  getThumbQuality: () => Promise<ThumbQualityPref>
-  saveThumbQuality: (pref: ThumbQualityPref) => Promise<ThumbQualityPref>
+  getThumbQuality: () => Promise<ThumbQualityPref>; saveThumbQuality: (pref: ThumbQualityPref) => Promise<ThumbQualityPref>
   /** 人像工作台瀑布流卡片宽度 */
-  getPortraitThumbSize: () => Promise<number>
-  savePortraitThumbSize: (size: number) => Promise<number>
-  getPortraitColumns: () => Promise<number>
-  savePortraitColumns: (columns: number) => Promise<number>
+  getPortraitThumbSize: () => Promise<number>; savePortraitThumbSize: (size: number) => Promise<number>
+  getPortraitColumns: () => Promise<number>; savePortraitColumns: (columns: number) => Promise<number>
   /** 三档缩略图各占多少磁盘 */
   thumbCacheStats: () => Promise<ThumbCacheStats>
   /** 清理缩略图缓存（high = 只删高清档） */
   clearThumbCache: (target?: ThumbCacheTarget) => Promise<ThumbCacheClearResult>
   /** 高清缓存上限（MB），0 = 不限 */
-  getThumbCacheLimit: () => Promise<number>
-  saveThumbCacheLimit: (mb: number) => Promise<ThumbCacheLimitResult>
+  getThumbCacheLimit: () => Promise<number>; saveThumbCacheLimit: (mb: number) => Promise<ThumbCacheLimitResult>
   /** 选一个文件夹并把索引搬过去 */
   pickIndexDir: () => Promise<IndexMoveResult>
   /** target 为 null 表示搬回图库目录 */
@@ -893,46 +903,33 @@ export interface Api {
   ) => Promise<number>
   deleteItems: (ids: number[]) => Promise<void>
   /** 清理文件已丢失的记录（软删除，可撤销），返回处理的 id */
-  trashMissing: () => Promise<number[]>
-  restoreItems: (ids: number[]) => Promise<void>
+  trashMissing: () => Promise<number[]>; restoreItems: (ids: number[]) => Promise<void>
   /** 彻底删除记录与缩略图缓存；不动磁盘上的原图 */
   purgeItems: (ids: number[]) => Promise<void>
   /** 清空回收站，返回删除的条数 */
-  purgeAllTrashed: () => Promise<number>
-  copyImage: (id: number) => Promise<boolean>
-  stackItems: (ids: number[]) => Promise<number>
-  unstack: (stackId: number) => Promise<void>
-  rescan: () => Promise<{ missing: number; restored: number }>
-  stats: () => Promise<Stats>
+  purgeAllTrashed: () => Promise<number>; copyImage: (id: number) => Promise<boolean>
+  stackItems: (ids: number[]) => Promise<number>; unstack: (stackId: number) => Promise<void>
+  rescan: () => Promise<{ missing: number; restored: number }>; stats: () => Promise<Stats>
   listTags: () => Promise<Tag[]>
   /** 人像工作台：维度与取值 */
-  listFacets: () => Promise<Facet[]>
-  createFacet: (name: string) => Promise<Facet>
-  renameFacet: (id: string, name: string) => Promise<void>
-  deleteFacet: (id: string) => Promise<void>
-  createFacetValue: (facetId: string, name: string) => Promise<FacetValue>
-  setItemFacet: (itemId: number, facetId: string, tagIds: number[]) => Promise<void>
-  bulkSetFacetValue: (itemIds: number[], facetId: string, tagId: number, add: boolean) => Promise<void>
-  createTag: (name: string, color?: string, parentId?: number | null) => Promise<Tag>
+  listFacets: () => Promise<Facet[]>; createFacet: (name: string) => Promise<Facet>
+  renameFacet: (id: string, name: string) => Promise<void>; deleteFacet: (id: string) => Promise<void>
+  createFacetValue: (facetId: string, name: string) => Promise<FacetValue>; setItemFacet: (itemId: number, facetId: string, tagIds: number[]) => Promise<void>
+  bulkSetFacetValue: (itemIds: number[], facetId: string, tagId: number, add: boolean) => Promise<void>; createTag: (name: string, color?: string, parentId?: number | null) => Promise<Tag>
   deleteTag: (id: number) => Promise<void>
   /** 调整标签层级：parentId 为 null 时移回顶层 */
-  setTagParent: (id: number, parentId: number | null) => Promise<void>
-  setTag: (itemIds: number[], tagId: number, add: boolean) => Promise<void>
+  setTagParent: (id: number, parentId: number | null) => Promise<void>; setTag: (itemIds: number[], tagId: number, add: boolean) => Promise<void>
   /** 照片研读笔记 */
   notes: NotesApi
   listFolders: () => Promise<Folder[]>
   /** parentId 为空时建在顶层 */
-  createFolder: (name: string, parentId?: number | null) => Promise<Folder>
-  renameFolder: (id: number, name: string) => Promise<void>
+  createFolder: (name: string, parentId?: number | null) => Promise<Folder>; renameFolder: (id: number, name: string) => Promise<void>
   /** 移动到 parentId 下；index 是在目标同级里的位置 */
   moveFolder: (id: number, parentId: number | null, index: number) => Promise<void>
   /** itemId 为 null 时清掉自定义封面，回到第一张图兜底 */
-  setFolderCover: (id: number, itemId: number | null) => Promise<void>
-  deleteFolder: (id: number) => Promise<void>
-  addToFolder: (itemIds: number[], folderId: number) => Promise<void>
-  removeFromFolder: (itemIds: number[], folderId: number) => Promise<void>
-  listSmart: () => Promise<SmartFolder[]>
-  saveSmart: (name: string, filter: FilterState) => Promise<SmartFolder>
+  setFolderCover: (id: number, itemId: number | null) => Promise<void>; deleteFolder: (id: number) => Promise<void>
+  addToFolder: (itemIds: number[], folderId: number) => Promise<void>; removeFromFolder: (itemIds: number[], folderId: number) => Promise<void>
+  listSmart: () => Promise<SmartFolder[]>; saveSmart: (name: string, filter: FilterState) => Promise<SmartFolder>
   deleteSmart: (id: number) => Promise<void>
   /** 客户选片：上次的输出目录与客户名 */
   pickDefaults: () => Promise<PickDefaults>
@@ -947,8 +944,7 @@ export interface Api {
   /** 改草稿单的标题 / 客户；已发出的单会拒绝 */
   pickUpdateSession: (sessionId: number, patch: PickSessionPatch) => Promise<PickSessionSummary>
   /** 整体替换草稿单的照片集合；已发出的单会拒绝 */
-  pickUpdateDraftItems: (sessionId: number, itemIds: number[]) => Promise<PickSessionSummary>
-  listPickSessions: () => Promise<PickSessionSummary[]>
+  pickUpdateDraftItems: (sessionId: number, itemIds: number[]) => Promise<PickSessionSummary>; listPickSessions: () => Promise<PickSessionSummary[]>
   /** 删除一单选片记录（只删记录，不动照片） */
   deletePickSession: (sessionId: number) => Promise<void>
   /** 某一单的序号 ↔ 照片明细 */
@@ -956,9 +952,14 @@ export interface Api {
   /** 选一个 logo 文件，返回路径；取消返回 null */
   pickPickLogo: () => Promise<string | null>
   /** 解析客户回传的文本，先预览再落库 */
-  pickReplyPreview: (sessionId: number, text: string) => Promise<PickReplyPreview>
-  pickApplyReply: (sessionId: number, preview: PickReplyPreview) => Promise<PickApplyResult>
-  onPickProgress: (cb: (progress: PickExportProgress) => void) => () => void
+  pickReplyPreview: (sessionId: number, text: string) => Promise<PickReplyPreview>; pickApplyReply: (sessionId: number, preview: PickReplyPreview) => Promise<PickApplyResult>
+  onPickProgress: (cb: (progress: PickExportProgress) => void) => () => void; projectsList: () => Promise<ProjectListResult>
+  projectsGet: (projectId: number) => Promise<ProjectSummary>; projectsCreate: (input: ProjectCreateInput) => Promise<ProjectSummary>
+  projectsCreateFromFolder: (input: ProjectFolderInput) => Promise<ProjectFolderCreateResult>; projectsUpdate: (input: ProjectUpdateInput) => Promise<ProjectSummary>
+  projectsDelete: (projectId: number) => Promise<void>
+  projectsRemovePhoto: (input: { projectId: number; itemId: number }) => Promise<ProjectSummary>
+  projectsPhotos: (input: { projectId: number; chip: ProjectChip }) => Promise<ProjectPhoto[]>
+  projectsSetDelivered: (input: { projectId: number; delivered: boolean }) => Promise<ProjectSummary>
   /** 导出成品：上次的目录与参数 */
   finalsDefaults: () => Promise<FinalsDefaults>
   /** 导出成品到用户选的文件夹；取消时返回 null */
