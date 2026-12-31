@@ -60,6 +60,14 @@
 
 **行数与快照**：`Gallery.tsx` 非空 524、`Sidebar.tsx` 1449（与快照持平，未增）；`SidebarChevron.tsx` 13 非空（新文件 ≤350）。
 
+### 欢迎页索引自愈入口（2026-12-31 批次 2-C）
+
+- `Welcome.tsx` 在 `index-missing` 的 notice 卡片追加「从备份恢复…」「用 XMP 重建索引…」两按钮（`SelfHealEntry kind="notice"`）；打开图库失败且错误文本以 `INDEX_CORRUPT` 开头（`errorText(err).startsWith('INDEX_CORRUPT')`）→ 显示危险色「图库索引已损坏」卡片（说明「原图没有动。可以先从备份恢复索引，或用原图和 XMP 重建。」+「修复索引…」按钮，`SelfHealEntry kind="corrupt"`）而非原始 SQLite 错误。
+- `SelfHealDialog`：`role="dialog"` + `aria-modal="true"` + `useModalFocus` + Esc（`!modalBusy` 时关闭）；三种模式：从备份恢复（`healBackups` 列表 + 「选择其他备份文件…」）/ 用 XMP 重建（`RebuildSection`：选文件夹 → 进度 → 报告）/ 新建空库（二次确认）；完成后 `onRecovered(dir)` → Welcome 走既有 `onReady(dir)`；错误用 `explainError`。
+- `library:last` 的 `indexMissing` 现在在「索引就在库目录但缺失」时返回 `config.library`（relocated 时为 mapped 索引目录），供 notice 卡片与自愈入口取库路径（`libraryDir = libraries?.[0]?.path ?? notice`）。
+- 默认态（无 index-missing、无损坏）视觉不变：6 个截图场景 0 差异（`SelfHealEntry.tsx` 只在两类状态里渲染）；`Welcome.tsx` 非空行 439 → 435（快照下调）。
+- 自愈逻辑与规则见 `data-recovery` 域。
+
 ### 视觉回归基线（2026-12-31）
 
 - 脚本：`scripts/check-screenshots.mjs`（`npm run check:screenshots` 校验 / `npm run update:screenshots` 重写），Electron + CDP 截图，sharp 逐像素 diff（通道差 >16 计差异像素；任一场景差异占比 >0.05% 判失败并产出 `.cache/screenshot-diff/report.json` 与 `*.diff.png`）。
@@ -83,6 +91,7 @@
 10. 信息分层不得删除既有说明信息（加密提示、http 警告、五能力短说明与状态行、额度/缓存规则、两条链路独立、AI 助手 13=7+6 边界句、旧键与端口/token 与换机说明、人像只取 `person` 范围、自动索引细节、分类类目限制、XMP 只写人的判断、缩略图三档/上限/清理/重建影响、诊断包不含照片·路径·Key·DB、卸载提示等）；配置导出/导入仍可从「设置 → 存储位置」使用，「关于」页不得再出现该组。
 11. 主图库卡片（`Gallery.tsx` `.card-thumb`）保持：无投影、默认 1px `--border`、悬停 1px `--accent-border` + `img scale(1.02)`、选中 / 选中+悬停 2px `--accent` inset（不叠加）、全局 `focus-visible` 焦点环保留；文件名保持图下常驻信息条（`FOOTER_H=24` 计入 `box.h`），不得恢复 42% 整图渐变遮罩或 hover-only 文件名；`hover: none` 下 `.card-actions` 常驻；不得改选择 / 拖拽 / 键盘 / aria 逻辑；`PortraitWorkspace` 例外不动。
 12. 侧栏行样式保持：`.side-item` 34 / `.section-title` 30 / 选中透明底 + 文字提亮 + 2px 竖条（`--accent-emphasis`）/ `.active .count` muted / 折叠箭头 8×8 且热区 ≥24×24；不改侧栏条目、排序、分组、拖放、折叠语义与信息架构（顶层三区归批次 3）；`Gallery.tsx` / `Sidebar.tsx` 非空行只许降。
+13. 欢迎页自愈入口保持：`index-missing` 的 notice 卡片含「从备份恢复…」「用 XMP 重建索引…」；`INDEX_CORRUPT` 错误显示损坏卡片 + 「修复索引…」；`SelfHealDialog` 保持 `role="dialog"` + `aria-modal` + `useModalFocus` + Esc 与三模式（备份恢复 / XMP 重建 / 新建空库）；不承诺恢复 AI 评分 / 语义索引 / 缩略图；`App.tsx` 不改；默认欢迎态不得新增可见元素（6 场景 0 差异）。
 
 ---
 
@@ -101,3 +110,5 @@
 - [x] 批次 2-B（`refine-gallery-cards-and-sidebar`）：主图库卡片去投影 / 默认 1px / 悬停 1px + `scale(1.02)` / 选中 2px 不叠加；42% 渐变遮罩删除、图下 24px 文件名常驻（`FOOTER_H` 计入 `box.h`）；`@media (hover: none)` 常驻规则；`PortraitWorkspace` 无 diff（2026-12-31）。
 - [x] 批次 2-B 侧栏：`.side-item` 34、`.section-title` 30、选中透明底 + `var(--text)` + `::before` 2px×18px 竖条、`.active .count` muted、`SidebarChevron` 8×8 + 热区 24×24；`Gallery.tsx` 524 / `Sidebar.tsx` 1449 非空行不增；`check:architecture` 206 文件全绿（2026-12-31）。
 - [x] 批次 2-B 视觉基线：`02-empty-library`（62,634 → 64,043）、`03-gallery`（463,750 → 446,640）、`05-settings`（278,464 → 279,342）因侧栏 / 卡片预期更新，`01-welcome` / `04-lightbox` / `06-pick-delivery` 未变；复跑 6 场景 0 差异（2026-12-31）。
+- [x] 批次 2-C（`add-data-self-heal`）入口：`SelfHealEntry`（notice 两按钮 / corrupt 卡片 + 修复索引…）、`SelfHealDialog` 三模式（备份列表 / 选 zip / XMP 重建进度与报告 / 新建空库二次确认）、`role="dialog"` + `aria-modal` + `useModalFocus` + Esc、错误 `explainError`、完成后 `onReady(dir)`；`Welcome.tsx` 439 → 435 非空行（已快照下调）；`App.tsx` 无 diff（2026-12-31）。
+- [x] 批次 2-C 视觉回归：`npm run check:screenshots` 6 场景 0 差异（默认欢迎态未新增元素）；`npm run build` 通过（2026-12-31）。
