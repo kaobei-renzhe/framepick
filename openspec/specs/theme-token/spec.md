@@ -67,6 +67,24 @@
 
 `accent-soft` 与 `panel` 差值约 1.27:1 属纯灰阶必然结果：选中态靠文字变白（13.58:1）指示，不靠底色对比。
 
+### 焦点环与自绘下拉选中态（2026-12-31 批次 2-A）
+
+**焦点环弱化**：五套主题（`:root` / `[data-theme='light']` / `[data-skin='night']` / `[data-skin='paper']` / `[data-skin='contrast']`）的 `--focus-ring` 统一为 **`#8A8E96`**（原深色 `#FFFFFF` / 浅色 `#000000`）。对比：对浅底 `#FAF6EE` 约 3.04:1、对深底 `#171818` 约 5.4:1、对高对比 `#0A0A0A` 更高。
+
+- 全局 `:where(button, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px }` **保留**（a11y 硬约束）；
+- `.input:focus-visible`：`outline: none` 保留；改为 `box-shadow: 0 0 0 1px var(--focus-ring), 0 0 0 3px color-mix(in srgb, var(--focus-ring) 12%, transparent)`（1px 中性灰描边 + 12% 外发光，替换原 `--accent-strong` 22% 的 3px 高对比光晕）；
+- 鼠标点击不出现焦点环（`:focus-visible` 语义不变）。
+
+**自绘下拉中性灰 token**（新增，仅 `Select` / `Menu` 使用）：
+
+| token | 深色 / night / 高对比 | 浅色 / paper |
+| --- | --- | --- |
+| `--select-hover` | `#2E2E2E` | `#F1F2F4` |
+| `--select-selected` | `#3A3A3A` | `#E7E9EC` |
+| `--select-selected-text` | `#F0F0F0` | `#1C1C1E` |
+
+**对比度守卫扩展**：`scripts/check-contrast.mjs` 新增 `focus-ring/bg ≥ 3.0`、`focus-ring/panel ≥ 3.0`、`select-selected-text/select-selected ≥ 4.5`（逐主题检查）；`npm run check:contrast` 全绿。其余既有 token（accent 五变量、`--bg`、`--panel`、`--star`、`--success`、`--warn`、`--danger*`、`--shadow-*`）保持原值——`--shadow-1/2` 变量保留供其它组件使用（`.card-thumb` 不再使用，见 `workspace-ux` 2-B 范畴）。
+
 ---
 
 ## ② 代码基线（2026-11-29 更新：已落地）
@@ -90,3 +108,4 @@
 - [x] `--bg` / `--panel` / `--border` / `--text`、danger、14 分类色、照片主色标签 diff 为零。
 - [x] accent 变白后按钮文字色同步调整（深色白底深字、浅色黑底白字），描边保持 1px。
 - [x] `npm run typecheck` 通过、`npm test` 38 文件 / 240 测试全绿；深色/浅色/高对比截图见 `.cache/grayscale-{dark,light,contrast}.png`。
+- [x] 五套主题 `--focus-ring: #8A8E96`；全局 `:focus-visible` 2px + offset 2px 保留；`.input:focus-visible` 为 1px 描边 + 12% 外发光；新增三枚 `--select-*` token 逐主题一致；`check:contrast` 三条新断言全绿（2026-12-31 批次 2-A）。

@@ -41,6 +41,14 @@
 
 主标签不出现「token / 采样 / 随机性」等技术词（技术解释留在 title 提示或高级区）；字段名、取值边界、步进、校验、留空默认、旧版本写入的 0.3 / 1200 按留空处理、保存 / 重试 / 超时 / 配额 / 缓存逻辑均未因更名改变。
 
+### 设置页大模型页信息分层（2026-12-31 批次 2-A）
+
+- **主区（默认可见）**：总开关（说明「默认关闭。关闭后相册里不出现 AI 按钮，也不会联网；开启后只有你点 AI 按钮才会调用。」；「本机模型不联网、外部模型才会发送图片」进 `title` 提示；系统加密不可用红提示保留原文案）；模型列表卡片（`LlmModelsSection`：显示名、默认 / 视觉 / 本机外部标记、Key 状态徽章，测试 / 设为默认 / 编辑 / 删除；外部 `http://` 地址警告保留）；功能分配五能力行（`LlmCapabilitiesSection`：`photo.quality` 照片质量评分 / `photo.advice` 后期优化建议 / `photo.smartFilter` 智能筛选 / `photo.socratic` 读片对话 / `photo.autoTag` AI 分类（自定义模型），每行 = 标题 + 短说明（`copy.ts` 的 `LLM_CAPABILITY_SHORT`）+ 路由下拉（自绘 `Select`）+ 能力开关；状态行「一次最多 N 张」「看不了图」保留）；用量概览（`LlmUsageSummary`：今日已用 / 进度条 / 熔断提示 / 重置今日用量）；缓存概览（`LlmCacheSummary`：条数 / 命中 / 清除缓存）。
+- **高级设置（默认折叠，`LlmAdvancedSection`）**：用量三阈值（单次提醒 5–50 默认 10、今日提醒 20–200 默认 50、今日上限 50–500 默认 100）与各能力缓存明细。
+- **模型编辑表单（`LlmModelForm`）**：厂商预设、显示名、模型名、接口地址（占位 `https://api.example.com/v1`）、超时（秒，5–300）、回答灵活度（说明 + 占位「评分 0.2 / 研读 0.65」）、单次回答长度上限（说明 + 占位「评分 400 / 建议 800」）、能看图、支持 JSON 模式、API Key 粘贴 / 保存 / 清除。
+- **保留说明（`copy.ts`）**：能力与数据去向三条（`LLM_DATA_DESTINATIONS`）；额度说明（`LLM_QUOTA_NOTE`：只统计外部、本机不计、达上限等次日 0 点或重置）；缓存说明（`LLM_CACHE_NOTE`：复用不重复扣费、改照片/换模型失效、批量整批匹配）；底部链路说明（`LLM_CHAIN_NOTE` / `LLM_CHAIN_LOCAL_NOTE`）。
+- 字段名（`temperature` / `maxOutputTokens`）、范围、步进、留空默认、旧值 0.3 / 1200 按留空、保存 / 重试 / 超时 / 配额 / 缓存逻辑一律未动（主进程零改动；`config.test.ts` 等全过）；本页与 AI 助手接入页仍是两条独立链路。
+
 ---
 
 ## ② 硬约束
@@ -64,3 +72,4 @@
 - [ ] 读/写缓存报错时主流程仍成功（降级为 warn）。
 - [ ] `CURRENT_SCHEMA = 9` 且迁移幂等；`npm run typecheck` 与 `npm test` 全绿（基线 38 / 240）。
 - [x] 设置 → 大模型页展示「回答灵活度」「单次回答长度上限」（带 title 说明），保存仍写 `temperature` / `maxOutputTokens`；旧值 0.3 / 1200 仍按留空；`config.test.ts` 等现有测试全过（2026-12-31 批次 1）。
+- [x] 批次 2-A 信息分层：主区 = 总开关 + 模型卡（`LlmModelsSection`）+ 五能力行（`LlmCapabilitiesSection`，短说明来自 `LLM_CAPABILITY_SHORT`、状态行保留）+ 用量概览 + 缓存概览；高级折叠（`LlmAdvancedSection`）含三阈值；技术字段与 API Key 在 `LlmModelForm`；`config.test.ts` 等全过、主进程零改动（2026-12-31）。

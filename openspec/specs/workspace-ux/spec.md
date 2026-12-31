@@ -35,7 +35,21 @@
 | `storage` | 存储位置 | 索引、缓存与备份 |
 | `about` | 关于 | 版本、目录与诊断 |
 
-设置信息分层与折叠、配置备份从关于迁到存储位置、自绘中性灰下拉、焦点环弱化、`agent` 连接状态行、6 panel 物理拆分归批次 2，不在本批做。
+设置信息分层与折叠、配置备份从关于迁到存储位置、自绘中性灰下拉、焦点环弱化、`agent` 连接状态行、6 panel 物理拆分归批次 2（**2-A 已于 2026-12-31 落地，见下节**）。
+
+### 设置页六面板拆分与信息分层（2026-12-31 批次 2-A）
+
+**文件结构**：`SettingsDialog.tsx` 收敛为壳（dialog 容器 + 左侧 6 tab 导航 + tab 状态 + `initialTab` 跳转 + 公共 props 透传 + 数据 hooks 托管；非空行 **173**，原 2,768，降 93.7%）；六页内容在 `src/renderer/src/components/settings/`：`AppearancePanel.tsx` / `LlmPanel.tsx`（+ `LlmModelsSection` · `LlmModelForm` · `LlmCapabilitiesSection` · `LlmAdvancedSection` · `LlmUsageSummary` · `LlmCacheSummary`）/ `AgentPanel.tsx`（+ `AgentAuditSection` · `agentConnection.ts`）/ `SemanticPanel.tsx`（+ `SemanticCategoriesSection` · `SemanticScopeSection`）/ `StoragePanel.tsx`（+ `StorageDataSection`）/ `AboutPanel.tsx`，以及按域拆分的 hooks（`useLlmSettings` / `useAgentAccess` / `useSemanticModels` / `useStorageSettings` 等）、`shared.tsx`（`PanelIntro` / `Section` / `Card` / `Note` / `Collapsible`）与 `copy.ts`（集中文案，测试断言）。`SettingsDialogProps` / `SettingsTab` / 6 tab 顺序与图标 / `initialTab` 行为不变；`App.tsx` 调用处未改；全部新文件 ≤350 非空行。
+
+**六页三段式**：页首一句用途（`PanelIntro`）→ 主区（常用项）→ 高级设置折叠（`Collapsible`：`button[aria-expanded]` + `aria-controls`，默认收起）。间距：功能项 10–12px、标题与说明 4–6px、分组 16–20px；说明 12px / 行高 1.55；字号只用 `fs-1/2/3/4`。
+
+**迁移与分层事实**：
+
+- 「导出配置 / 导入配置 / 重新载入界面」整组从「关于」移到「存储位置 → 数据管理与备份恢复」（`StorageDataSection`）；同组含自动备份入口（打开既有 `AutoBackupDialog`）与边界说明（图库 zip 备份仍在侧栏维护菜单）；`AboutPanel` 不再含该组。
+- 大模型页：主区 = 总开关（+ 系统加密不可用红提示）+ 模型列表卡片（`LlmModelsSection`）+ 功能分配五能力行（`LlmCapabilitiesSection`：标题 + 短说明 + 路由下拉 + 能力开关 + 状态行）+ 用量概览（`LlmUsageSummary`）+ 缓存概览（`LlmCacheSummary`）；高级折叠（`LlmAdvancedSection`）= 用量三阈值（单次提醒 / 今日提醒 / 今日上限）等；模型技术字段（厂商、显示名、模型名、接口地址、超时、回答灵活度、单次回答长度上限、能看图、JSON 模式、API Key 管理）在 `LlmModelForm`；五能力短说明集中在 `copy.ts` 的 `LLM_CAPABILITY_SHORT`。
+- AI 助手接入页主区结构见 `external-agent-access` 域（标题 / 对照说明 / 连接状态行 / 两个开关 / 客户端入口；高级折叠 = 片段 + 复制 + 旧键提示 + 本机通信 + 端口/token + 换机说明；最近调用保留）；连接状态行为零 IPC 推导（`agentConnection.ts` 纯函数 + `agentConnection.test.ts`）。
+- 语义搜图 / 存储位置 / 关于页保留全部功能与既有说明（文案迁入 `copy.ts`）；关键口径不得因分层被删除（清单见 change `add-ui-kit-and-settings-panels/archive/proposal.md` §3.3–3.4）。
+- 新增测试：`settingsCopy.test.ts`（关键文案存在 + 防「外部 Agent」旧称 + 防原生 `<select>`）、`agentConnection.test.ts`；`ui/selectLogic.test.ts` 见 `ui-kit` 域。
 
 ### 视觉回归基线（2026-12-31）
 
@@ -56,6 +70,8 @@
 6. 禁止用 `aria-hidden` / `inert` 隐藏控件或装饰元素（含 `Logo`）；需要让装饰性 SVG 不进入无障碍树时，通过省略 `role` / `aria-label` 实现。
 7. 视觉回归基线（`tests/visual/baseline/*.png` + `manifest.json`）是受保护资产：改任何可见样式 / 文案前后必须运行 `npm run check:screenshots`；只有确认是预期改动才可 `npm run update:screenshots` 并人工复核新基线；不得通过提高 diff 阈值、删场景或改确定性参数来绕过拦截。
 8. 设置页六个标签的名称与副题以「设置页六个标签」表为准（不得再出现「外部 Agent」等旧称）；不得减少 / 新增标签或改变 id、顺序、图标与设置项数量。
+9. 设置页改动只进 `components/settings/` 面板 / hooks 或 `components/ui/` 原语（不得重建单文件巨石）；`SettingsDialog.tsx` 与 `components/settings/**` 每个非测试文件 ≤350 非空行（R3）；六页保持「用途 → 主区 → 高级折叠（`button[aria-expanded]`）」三段式，折叠不得用 `aria-hidden` / `inert` 隐藏交互控件。
+10. 信息分层不得删除既有说明信息（加密提示、http 警告、五能力短说明与状态行、额度/缓存规则、两条链路独立、AI 助手 13=7+6 边界句、旧键与端口/token 与换机说明、人像只取 `person` 范围、自动索引细节、分类类目限制、XMP 只写人的判断、缩略图三档/上限/清理/重建影响、诊断包不含照片·路径·Key·DB、卸载提示等）；配置导出/导入仍可从「设置 → 存储位置」使用，「关于」页不得再出现该组。
 
 ---
 
@@ -69,3 +85,5 @@
 - [ ] UI 类 change 交付前 `npm run check:screenshots` 连续两次通过（6 场景 0 差异）；如有预期视觉变化，已 `npm run update:screenshots` 更新基线并人工复核、在 change 中说明原因。
 - [x] 设置弹层 6 个标签的 label / hint 与表逐项一致，id / 顺序 / 图标 / 设置项数量不变，界面无「外部 Agent」旧称（2026-12-31 批次 1）。
 - [x] 批次 1（`refine-copy-and-naming`）仅 `05-settings` 场景因文案预期更新基线（3,523 px / 0.2587%，全部来自 tab 副题与皮肤提示语），其余 5 场景 0 差异；更新后复跑 6 场景 0 差异（2026-12-31）。
+- [x] 批次 2-A（`add-ui-kit-and-settings-panels`）落地：`SettingsDialog.tsx` 2,768 → 173 非空行；`components/settings/**` 26 文件与 `components/ui/**` 全部 ≤350 非空行；6 个 panel 均含 `PanelIntro` + `Collapsible`；配置导出/导入已在 `StorageDataSection` 且 `AboutPanel` 无该组；`check:architecture` 全绿、快照 30 条无上调；`npm test` 58 文件 / 339 用例全过（2026-12-31）。
+- [x] 批次 2-A 视觉回归：仅 `05-settings.png` 预期更新（282,496 → 278,464 B），`manifest.json` 未变；复跑 6 场景 0 差异（2026-12-31）。
