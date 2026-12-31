@@ -1,7 +1,7 @@
 {
   "version": 1,
   "metric": "nonblank-lines",
-  "generatedAtCommit": "2ad2744",
+  "generatedAtCommit": "4b1be43",
   "defaultNewFileLimit": 350,
   "files": {
     "src/main/agent/tools.ts": 442,
@@ -29,7 +29,6 @@
     "src/renderer/src/components/Lightbox.tsx": 1061,
     "src/renderer/src/components/PickDelivery.tsx": 607,
     "src/renderer/src/components/PickExportDialog.tsx": 409,
-    "src/renderer/src/components/SettingsDialog.tsx": 2768,
     "src/renderer/src/components/Sidebar.tsx": 1449,
     "src/renderer/src/components/Toolbar.tsx": 922,
     "src/renderer/src/components/Welcome.tsx": 439,

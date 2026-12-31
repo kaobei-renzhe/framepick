@@ -46,7 +46,10 @@ for (const [name, v] of Object.entries(blocks)) {
     ['accent-emphasis/bg', v['accent-emphasis'], v.bg, 4.5],
     ['warn/panel', v.warn, v.panel, 4.5],
     ['warn/bg', v.warn, v.bg, 4.5],
-    ['warn/warn-soft', v.warn, v['warn-soft'], 4.5]
+    ['warn/warn-soft', v.warn, v['warn-soft'], 4.5],
+    ['focus-ring/bg', v['focus-ring'], v.bg, 3.0],
+    ['focus-ring/panel', v['focus-ring'], v.panel, 3.0],
+    ['select-selected-text/select-selected', v['select-selected-text'], v['select-selected'], 4.5]
   ]
   for (const [label, a, b, need] of checks) {
     if (!a || !b) continue

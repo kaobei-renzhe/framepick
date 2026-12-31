@@ -1,0 +1,66 @@
+import type { AgentAuditEntry } from '@shared/types'
+import { explainAgentError } from './agentConnection'
+import { AGENT_EMPTY_AUDIT } from './copy'
+import { Note, Section } from './shared'
+
+function formatAuditTime(ts: number): string {
+  const date = new Date(ts)
+  const pad = (value: number): string => String(value).padStart(2, '0')
+  return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+}
+
+interface AgentAuditSectionProps {
+  entries: AgentAuditEntry[] | null
+}
+
+/** 最近调用：字段与原实现一致；错误码翻成 human 文案，原始错误放 tooltip */
+export function AgentAuditSection({ entries }: AgentAuditSectionProps) {
+  return (
+    <Section title="最近调用">
+      <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--panel-2)]">
+        {entries === null ? (
+          <div className="px-3 py-2.5">
+            <Note>正在读取…</Note>
+          </div>
+        ) : entries.length === 0 ? (
+          <div className="px-3 py-2.5">
+            <Note>{AGENT_EMPTY_AUDIT}</Note>
+          </div>
+        ) : (
+          <ul className="divide-y divide-[var(--border)]">
+            {entries.map((entry, index) => {
+              const human = entry.error ? explainAgentError(entry.error) : null
+              const tip = entry.error
+                ? `${entry.args} · ${human ?? '调用失败'}（${entry.error}）`
+                : entry.args
+              return (
+                <li
+                  key={`${entry.ts}-${index}`}
+                  className="flex items-center gap-2 px-3 py-2"
+                  title={tip}
+                >
+                  <span className="w-[104px] shrink-0 tabular-nums fs-1 text-[var(--faint)]">
+                    {formatAuditTime(entry.ts)}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate fs-2 text-[var(--text)]">
+                    {entry.tool}
+                  </span>
+                  <span
+                    className={`shrink-0 fs-1 ${
+                      entry.ok ? 'text-[var(--accent-text)]' : 'text-[var(--danger-text)]'
+                    }`}
+                  >
+                    {entry.ok ? '成功' : '失败'}
+                  </span>
+                  <span className="w-[64px] shrink-0 text-right tabular-nums fs-1 text-[var(--faint)]">
+                    {entry.durationMs} ms
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </div>
+    </Section>
+  )
+}

@@ -1,0 +1,172 @@
+import { Button } from '../ui'
+import type { useLlmSettings } from './useLlmSettings'
+import { LlmModelForm } from './LlmModelForm'
+import { Card, Note } from './shared'
+
+interface LlmModelsSectionProps {
+  state: ReturnType<typeof useLlmSettings>
+}
+
+/** 模型卡片列表：主区只留显示名、徽章与操作按钮，技术明细收进编辑表单 */
+export function LlmModelsSection({ state }: LlmModelsSectionProps) {
+  const {
+    llm,
+    llmEditing,
+    llmForm,
+    llmMsg,
+    keyDrafts,
+    keyBusyId,
+    testingId,
+    llmTests,
+    startAddModel,
+    startEditModel,
+    patchForm,
+    patchKeyDraft,
+    commitModel,
+    removeModel,
+    setDefaultModel,
+    saveModelKey,
+    clearModelKey,
+    testModel
+  } = state
+
+  if (!llm) return null
+
+  return (
+    <div className="space-y-2">
+      {llm.settings.models.length === 0 && (
+        <Note>还没有模型，点下面的「添加模型」加一个。</Note>
+      )}
+      {llm.settings.models.map((model) => {
+        const hint = llm.keyHints[model.id]
+        const test = llmTests[model.id]
+        const isDefault = llm.settings.defaultModelId === model.id
+        return (
+          <Card key={model.id} className="space-y-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="fs-3 text-[var(--text)]">{model.name}</span>
+              {isDefault && (
+                <span className="rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] px-1.5 py-[1px] fs-1 text-[var(--accent-text)]">
+                  默认
+                </span>
+              )}
+              <span
+                className={`rounded-lg border px-1.5 py-[1px] fs-1 ${
+                  model.vision
+                    ? 'border-[var(--success)]/40 text-[var(--success)]'
+                    : 'border-[var(--warn)]/40 text-[var(--warn)]'
+                }`}
+              >
+                {model.vision ? '视觉 ✓' : '视觉不可用'}
+              </span>
+              <span
+                className={`rounded-lg border px-1.5 py-[1px] fs-1 ${
+                  model.locality === 'local'
+                    ? 'border-[var(--success)]/40 text-[var(--success)]'
+                    : 'border-[var(--border)] text-[var(--faint)]'
+                }`}
+              >
+                {model.locality === 'local' ? '本机 · 不计额度' : '外部 · 计入额度'}
+              </span>
+              <span className="rounded-lg border border-[var(--border)] px-1.5 py-[1px] fs-1 text-[var(--faint)]">
+                {model.locality === 'local' ? '无需 Key' : hint ? '已存 Key' : '未存 Key'}
+              </span>
+              <div className="ml-auto flex items-center gap-1">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="px-2"
+                  disabled={testingId !== null || (model.locality === 'external' && !hint)}
+                  onClick={() => void testModel(model.id)}
+                  title="先测文本，再发一张 32×32 照片确认能不能看图"
+                >
+                  {testingId === model.id ? '测试中…' : '测试'}
+                </Button>
+                {!isDefault && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="px-2"
+                    onClick={() => void setDefaultModel(model.id)}
+                  >
+                    设为默认
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="px-2"
+                  onClick={() => startEditModel(model)}
+                >
+                  编辑
+                </Button>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  className="px-2"
+                  onClick={() => void removeModel(model)}
+                >
+                  删除
+                </Button>
+              </div>
+            </div>
+
+            <div className="break-all fs-2 leading-[1.55] text-[var(--faint)]">
+              {model.model || '未填模型名'}
+            </div>
+            {model.locality === 'external' && model.baseUrl.startsWith('http://') && (
+              <Note tone="warn">外部模型必须使用 https；http 只允许本机回环地址。</Note>
+            )}
+            {test && (
+              <Note tone={test.ok ? 'success' : 'danger'}>
+                {test.ok ? '✓ ' : ''}
+                {test.message}（{test.latencyMs} ms）
+              </Note>
+            )}
+            {llmEditing === model.id && (
+              <div className="border-t border-[var(--border)] pt-2">
+                <LlmModelForm
+                  llm={llm}
+                  editing={model.id}
+                  form={llmForm}
+                  keyDrafts={keyDrafts}
+                  keyBusyId={keyBusyId}
+                  onPatch={patchForm}
+                  onKeyDraft={patchKeyDraft}
+                  onCancel={() => state.setLlmEditing(null)}
+                  onSave={() => void commitModel()}
+                  onSaveKey={(id) => void saveModelKey(id)}
+                  onClearKey={(id) => void clearModelKey(id)}
+                />
+              </div>
+            )}
+          </Card>
+        )
+      })}
+
+      {llmEditing === 'new' ? (
+        <Card className="border-[var(--accent-border)]">
+          <LlmModelForm
+            llm={llm}
+            editing="new"
+            form={llmForm}
+            keyDrafts={keyDrafts}
+            keyBusyId={keyBusyId}
+            onPatch={patchForm}
+            onKeyDraft={patchKeyDraft}
+            onCancel={() => state.setLlmEditing(null)}
+            onSave={() => void commitModel()}
+            onSaveKey={(id) => void saveModelKey(id)}
+            onClearKey={(id) => void clearModelKey(id)}
+          />
+        </Card>
+      ) : (
+        <Button size="sm" className="px-2" onClick={startAddModel}>
+          + 添加模型
+        </Button>
+      )}
+
+      {llmMsg && <Note tone="accent">{llmMsg}</Note>}
+    </div>
+  )
+}

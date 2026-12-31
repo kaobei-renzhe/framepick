@@ -1,0 +1,65 @@
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+import { AGENT_ERROR_CODES, AGENT_ERROR_LABELS } from './copy'
+import * as copy from './copy'
+
+const SETTINGS_DIR = fileURLToPath(new URL('.', import.meta.url))
+const COMPONENTS_DIR = fileURLToPath(new URL('..', import.meta.url))
+
+function settingsSources(): Array<{ file: string; text: string }> {
+  const files = readdirSync(SETTINGS_DIR)
+    .filter((name) => /\.(tsx?|ts)$/.test(name) && !/\.test\.ts$/.test(name))
+    .map((name) => join(SETTINGS_DIR, name))
+  files.push(join(COMPONENTS_DIR, 'SettingsDialog.tsx'))
+  return files.map((file) => ({ file, text: readFileSync(file, 'utf8') }))
+}
+
+describe('设置页关键文案与边界', () => {
+  it('大模型参数展示名使用人话术语，说明与占位保留', () => {
+    expect(copy.LLM_TEMPERATURE_LABEL).toContain('回答灵活度')
+    expect(copy.LLM_TEMPERATURE_DESC).toContain('越低越稳定，越高越有变化')
+    expect(copy.LLM_TEMPERATURE_PLACEHOLDER).toBe('评分 0.2 / 研读 0.65')
+    expect(copy.LLM_MAX_TOKENS_LABEL).toContain('单次回答长度上限')
+    expect(copy.LLM_MAX_TOKENS_DESC).toContain('不是照片数量，也不是固定生成字数')
+    expect(copy.LLM_MAX_TOKENS_PLACEHOLDER).toBe('评分 400 / 建议 800')
+    expect(Object.values(copy.LLM_CAPABILITY_SHORT)).toHaveLength(5)
+  })
+
+  it('AI 助手接入页主区、空态与边界口径统一', () => {
+    expect(copy.AGENT_PAGE_TITLE).toBe('让 AI 助手管理图库')
+    expect(copy.AGENT_INTRO).toContain('这和「大模型」设置页是两回事')
+    expect(copy.AGENT_ENABLE_LABEL).toBe('允许外部助手连接拾帧')
+    expect(copy.AGENT_WRITE_LABEL).toBe('允许整理照片信息')
+    expect(copy.AGENT_WRITE_OFF_NOTICE).toBe('当前仅可查看和搜索；整理类操作会被拒绝。')
+    expect(copy.AGENT_EMPTY_AUDIT).toBe(
+      '还没有 AI 助手调用记录。连接成功后，这里会显示最近 20 条调用。'
+    )
+    expect(copy.AGENT_BOUNDARY).toContain('13 个工具：7 个只读 + 6 个整理')
+    expect(copy.AGENT_BOUNDARY).toContain('不动磁盘原图、不写 XMP、不进撤销栈')
+    expect(copy.AGENT_OLD_KEY_NOTE).toContain('cunzhao')
+    expect(copy.AGENT_OLD_KEY_NOTE).toContain('framepick')
+    expect(copy.AGENT_CLIENTS.map((item) => item.name)).toEqual([
+      'Trae',
+      'WorkBuddy',
+      'Codex',
+      '其他支持 MCP 的客户端'
+    ])
+    expect(AGENT_ERROR_CODES).toHaveLength(7)
+    for (const code of AGENT_ERROR_CODES) expect(AGENT_ERROR_LABELS[code]).toBeTruthy()
+  })
+
+  it('设置页范围内无原生 select，无旧称呼，人像文案不承诺通用物体检测', () => {
+    for (const { file, text } of settingsSources()) {
+      expect(text, `${file} 不应含原生 <select`).not.toMatch(/<select[\s>]/)
+      expect(text, `${file} 不应出现「外部 Agent」`).not.toContain('外部 Agent')
+    }
+    const portraitCopy = `${copy.SEMANTIC_PORTRAIT_DESC}${copy.SEMANTIC_PORTRAIT_SCOPE}`
+    expect(portraitCopy).toContain('person')
+    expect(portraitCopy).not.toMatch(/车辆|动物|家具|通用物体/)
+    expect(copy.SEMANTIC_CATEGORY_DETAIL).toContain('上限 30 个')
+    expect(copy.SEMANTIC_CATEGORY_DETAIL).toContain('12 字')
+    expect(copy.ABOUT_UNINSTALL_NOTE).toContain('卸载拾帧不会删除以上任何文件')
+  })
+})

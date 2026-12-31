@@ -37,7 +37,11 @@
   --accent-text: #FFFFFF;
   --on-accent: #141414;
   --accent-strong: #FFFFFF;
-  --focus-ring: #FFFFFF;
+  --focus-ring: #8A8E96;
+  /* 自绘下拉的中性灰选中/悬停底：不跟随 accent，避免浅深主题出现系统蓝或高对比反底 */
+  --select-hover: #2E2E2E;
+  --select-selected: #3A3A3A;
+  --select-selected-text: #F0F0F0;
   /* star/success 从 accent 解绑：accent 变白后星级与正文、留用与选中会失去区分 */
   --star: #D8D8D8;
   --star-edge: rgba(0,0,0,.45);
@@ -130,7 +134,11 @@
   --accent-text: #1F1F1F;
   --on-accent: #FFFFFF;
   --accent-strong: #000000;
-  --focus-ring: #000000;
+  --focus-ring: #8A8E96;
+  /* 自绘下拉的中性灰选中/悬停底：不跟随 accent，避免浅深主题出现系统蓝或高对比反底 */
+  --select-hover: #F1F2F4;
+  --select-selected: #E7E9EC;
+  --select-selected-text: #1C1C1E;
   /* star/success 从 accent 解绑：留用绿与选中黑必须能区分 */
   --star: #2A2A2A;
   --star-edge: rgba(255,255,255,.55);
@@ -197,7 +205,11 @@
   --accent-text: #FFFFFF;
   --on-accent: #141414;
   --accent-strong: #FFFFFF;
-  --focus-ring: #FFFFFF;
+  --focus-ring: #8A8E96;
+  /* 自绘下拉的中性灰选中/悬停底：不跟随 accent，避免浅深主题出现系统蓝或高对比反底 */
+  --select-hover: #2E2E2E;
+  --select-selected: #3A3A3A;
+  --select-selected-text: #F0F0F0;
   /* star/success 从 accent 解绑：accent 变白后星级与正文、留用与选中会失去区分 */
   --star: #D8D8D8;
   --star-edge: rgba(0,0,0,.45);
@@ -260,7 +272,11 @@
   --accent-text: #1F1F1F;
   --on-accent: #FFFFFF;
   --accent-strong: #000000;
-  --focus-ring: #000000;
+  --focus-ring: #8A8E96;
+  /* 自绘下拉的中性灰选中/悬停底：不跟随 accent，避免浅深主题出现系统蓝或高对比反底 */
+  --select-hover: #F1F2F4;
+  --select-selected: #E7E9EC;
+  --select-selected-text: #1C1C1E;
   /* star/success 从 accent 解绑：留用绿与选中黑必须能区分 */
   --star: #2A2A2A;
   --star-edge: rgba(255,255,255,.55);
@@ -322,7 +338,11 @@
   --accent-text: #FFFFFF;
   --on-accent: #0A0A0A;
   --accent-strong: #FFFFFF;
-  --focus-ring: #FFFFFF;
+  --focus-ring: #8A8E96;
+  /* 自绘下拉的中性灰选中/悬停底：不跟随 accent，避免浅深主题出现系统蓝或高对比反底 */
+  --select-hover: #2E2E2E;
+  --select-selected: #3A3A3A;
+  --select-selected-text: #F0F0F0;
   /* 高对比下 star 与 accent 同值但语义独立：保持解绑，勿改回 var(--accent) */
   --star: #FFFFFF;
   --star-edge: rgba(0,0,0,.6);
@@ -455,14 +475,17 @@ body,
   background-clip: padding-box;
 }
 
-/* 键盘 focus 统一用强调色细环，鼠标点击不出现；outline-offset 是 a11y 硬约束，不可删 */
+/* 键盘 focus 统一用中性灰细环，鼠标点击不出现；outline-offset 是 a11y 硬约束，不可删 */
 :where(button, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
+/* 输入框聚焦：1px 中性灰描边 + 12% 低对比外发光，替掉原来 accent 22% 的 3px 高对比光晕 */
 .input:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-strong) 22%, transparent);
+  box-shadow:
+    0 0 0 1px var(--focus-ring),
+    0 0 0 3px color-mix(in srgb, var(--focus-ring) 12%, transparent);
 }
 
 input,

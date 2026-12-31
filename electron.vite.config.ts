@@ -57,6 +57,15 @@ export default defineConfig({
   },
   renderer: {
     resolve: { alias: { ...shared, '@': resolve('src/renderer/src') } },
-    plugins: [react(), tailwindcss(), cspPlugin()]
+    plugins: [react(), tailwindcss(), cspPlugin()],
+    // 图鉴页是独立开发入口：多页构建不改 App.tsx，也不加应用内导航
+    build: {
+      rollupOptions: {
+        input: {
+          index: resolve('src/renderer/index.html'),
+          kit: resolve('src/renderer/kit.html')
+        }
+      }
+    }
   }
 })
