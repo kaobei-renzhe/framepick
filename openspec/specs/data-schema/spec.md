@@ -6,7 +6,7 @@
 
 ## ① 当前事实
 
-- `CURRENT_SCHEMA = 9`（`src/main/db.ts`），存于 SQLite `PRAGMA user_version`。
+- `CURRENT_SCHEMA = 10`（`src/main/db.ts`；2026-12-31 批次 3-C 由 9 升 10），存于 SQLite `PRAGMA user_version`。
 - 版本链：
   - 1 基础表与索引（含 FTS5 trigram 虚表与触发器）
   - 2 数据安全、配对/连拍/堆叠、语义索引、自动分类与 AI 评分
@@ -17,6 +17,7 @@
   - 7 分类类目 `tag_categories` 跟图库走，种入默认 14 类
   - 8 `auto_tags(category)` 索引，服务人像降级查询
   - 9 `llm_cache` 结果缓存表 + `idx_llm_cache_capability` / `idx_llm_cache_last_hit`
+  - 10 挑片分析结果表（`src/main/cull/schema.ts` 的 `migrationV10`，全部 `IF NOT EXISTS`）：`cull_groups(id, kind 'similar'|'burst', keep_item_id, created_at)`、`cull_group_items(group_id, item_id, score, suggested, PK(group_id,item_id))` + `idx_cull_group_items_item`、`cull_item_flags(item_id, kind, score, created_at, PK(item_id,kind))`、`cull_dismissals(item_id, kind, created_at, PK(item_id,kind))`、`cull_meta(key PK, value)`
 - 迁移入口：`MIGRATION_STEPS`，逐步执行；建表/建索引用 `IF NOT EXISTS`，加列经 `ensureColumn`。
 - 历史目录迁移链：`LEGACY_APP_DIRS = ['砚白', '片匣', '月相', 'lunaris', '月巢', 'moonnest', 'image-nest']`（`src/main/index.ts`）。**历史项不可增删改**。
 - 人像模型查找另有目录别名：`['lunaris', 'image-nest', 'moonnest', '月巢']`（`src/main/clip/models.ts`），属同一历史链，同样不可改。
@@ -41,3 +42,4 @@
 - [ ] 不存在裸 `ALTER TABLE ADD COLUMN` 或裸 `CREATE TABLE` / `CREATE INDEX`。
 - [ ] 人工结论写入后跑迁移与模型重检，三列值保持不变。
 - [ ] `npm run typecheck` 与 `npm test` 全绿（基线 38 文件 / 240 测试）。
+- [x] 2026-12-31 批次 3-C：`CURRENT_SCHEMA = 10`（`MIGRATION_STEPS` 连续加 v10，`migrationV10` 在 `src/main/cull/schema.ts`）；新库 / 旧库 9→10 / 重复迁移幂等（`src/main/cull/report.test.ts` 覆盖）；`db.ts` 非空行 777 持平（迁移 DDL 外置 + 注释等量置换）；既有数据（`items` / rating / flag）不变。

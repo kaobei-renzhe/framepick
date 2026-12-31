@@ -12,6 +12,7 @@
   - **查看器 16 条**（在查看器上下文生效）
   - **主窗口全局键**（`useGlobalKeys.ts`，2026-12-31 批次 3-A 起）：`Ctrl/Cmd+1` 图库、`Ctrl/Cmd+2` 挑片台、`Ctrl/Cmd+3` 交付、`Ctrl/Cmd+K` 命令面板（输入框内也响应；modal 打开时不响应）、`Ctrl/Cmd+F` 搜索、`Ctrl/Cmd+,` 设置、`F11` 全屏、`F5` 重载；**人像工作台不占全局键**（从图库侧栏「人像」进入）
   - 网格方向 / 星级 / 旗标由 `useShortcuts` 处理（`modalOpen`，以及 `portraitOpen` / `pickDeliveryOpen`（3-A 起 App 传 `mode !== 'library'`）/ `helpOpen` 时让位）
+- **挑片台键位层**（2026-12-31 批次 3-C，`mode === 'cull'` 时由 `features/cull/useCullKeys.ts` 接管；App 传 `modalOpen: modalOpen || mode === 'cull'` 让 `useShortcuts` 让位）：`0–5` 星级 / `P` 保留 / `X` 淘汰 / `U` 清除旗标 / `J` 下一张 / `K` 上一张 / `Space` 单张 ⇄ 对比（当前照片属于 ≥2 成员分组时）/ `Esc`（对比中退对比；否则退出挑片台回图库）。对比视图内 `←/→` 选高亮、`Enter` 采纳推荐（keep 保留 + 同组其余淘汰）。`mod+1/2/3`、`mod+K` 在挑片台仍可用（`mod+1` 退出到图库）。`HelpDialog` 增补 `挑片台 0–5 / P·X·U / J·K / Space·Esc` 说明。
 - 键盘事件监听在 `useShortcuts` / `useGlobalKeys` 等 hooks 中注册并在卸载时移除。
 
 ---
@@ -35,6 +36,7 @@
 - [ ] 事件监听在组件卸载后正确移除（无残留监听）。
 - [ ] `npm run typecheck` 与 `npm test` 全绿；附交互断言或录屏/截图。
 - [x] 2026-12-31 批次 3-A：`mod+1/2/3` = 图库 / 挑片台 / 交付（`GlobalView` 类型移除；`mod+2` 不再开人像工作台）；`mod+K` = 命令面板（INPUT/TEXTAREA 排除**之前**判断，modal 时不响应）；`mod+F` / `mod+,` / F11 / F5 不变；`HelpDialog` 同步且 `check:ui-guards`「帮助快捷键文案与实现一致」通过。
+- [x] 2026-12-31 批次 3-C：挑片台键位层（`0–5 / P / X / U / J / K / Space / Esc` + 对比内 `←/→` 高亮、`Enter` 采纳）由 `useCullKeys` 接管；挑片台模式 `useShortcuts` 让位（`modalOpen || mode === 'cull'`）；`mod+1/2/3` 与 `mod+K` 在挑片台仍可用；`HelpDialog` 增补挑片台键位、`check:ui-guards` 通过。
 
 > 2026-12-14 裁定：原「禁止自动隐藏」条款作废，改为按需浮出。
 >

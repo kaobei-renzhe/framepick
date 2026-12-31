@@ -78,6 +78,16 @@
 
 **行数**：新 `features/**` 14 文件 + 3 测试，最大 173 非空（`CommandPalette.tsx`，全部 ≤350）；`App.tsx` 2,492 → **2,434**；`PickDelivery.tsx` 607 → **601**。
 
+### 挑片台模式、报告卡与对比（2026-12-31 批次 3-C）
+
+- **挑片台接管 `mode === 'cull'`**：3-A 的 `CullModePlaceholder.tsx` 已删除；App（无图库/有图库两分支）渲染 `<CullWorkspace cull={cull} onExit={…} />`（`features/cull/CullWorkspace.tsx` 336 非空 + `CullFilmstrip` 42 + `CullCompare` 140 + `useCullKeys` 88 + `useCull` 237 + `cullView` 66 + `cullPrefs` 16）。布局：无侧栏/无 inspector；中心大图 + 顶部精简动作条（保留 / 淘汰 / 清除标记 / 星级 0–5 / 对比 / 退出）+ 底部胶片条（当前高亮、点击跳转）+ AI 建议角标（`建议保留` / `相似组 · 共 N 张` / `连拍组 · 共 N 张` / `疑似模糊`）；工具条按需浮出；`prefers-reduced-motion` 无过渡；纯灰阶。进入三态：空态 +「开始分析」/ 分析中进度 / 有结果定位第一张有建议的照片。
+- **键位与让位**：`useCullKeys` 接管 `0–5 / P / X / U / J / K / Space / Esc`（详见 `viewer-shortcuts` 域）；App 传 `modalOpen: modalOpen || mode === 'cull'` 让 `useShortcuts` 让位；`mod+1/2/3`、`mod+K` 仍可用。用户动作走既有 `flag`/`rating` 路径（乐观更新）。
+- **对比视图**（`CullCompare`）：同组 ≤4 并排（2 → 2-up；3–4 → 4-up）；`←/→` 选高亮、`Enter`/「采纳推荐」= `keepItemId` 保留 + 同组其余淘汰；`Space`/`Esc` 回单张。
+- **报告卡**（`CullReportCard`，库模式顶部、onboarding 条之前）：导入完成（新增 >0）自动 `cull:analyze` → 分析中「正在分析… done/total」+ 取消；完成后「这 N 张里：相似 A 组 / 建议保留 B 张 / 疑似模糊 C 张 / 连拍 D 组」（实验开关关闭隐藏疑似模糊项）+「进入挑片台」+「重新分析」+ 关闭（本次会话不再自动弹）。
+- **实验开关**：`localStorage['lunaris:cull:experimental']`（默认开，`'0'` 关）；无新设置项。
+- **截图**：12 场景——`09-cull-placeholder` 更新为挑片台画面；新增 `11-cull-report`、`12-cull-compare`；其余 10 张 0 差异；`manifest.json` 更新。
+- 算法 / 数据 / IPC/ 行数见 `cull` 与 `data-schema` 域。
+
 ### 视觉回归基线（2026-12-31）
 
 - 脚本：`scripts/check-screenshots.mjs`（`npm run check:screenshots` 校验 / `npm run update:screenshots` 重写），Electron + CDP 截图，sharp 逐像素 diff（通道差 >16 计差异像素；任一场景差异占比 >0.05% 判失败并产出 `.cache/screenshot-diff/report.json` 与 `*.diff.png`）。
@@ -104,6 +114,7 @@
 13. 欢迎页自愈入口保持：`index-missing` 的 notice 卡片含「从备份恢复…」「用 XMP 重建索引…」；`INDEX_CORRUPT` 错误显示损坏卡片 + 「修复索引…」；`SelfHealDialog` 保持 `role="dialog"` + `aria-modal` + `useModalFocus` + Esc 与三模式（备份恢复 / XMP 重建 / 新建空库）；不承诺恢复 AI 评分 / 语义索引 / 缩略图；`App.tsx` 不改；默认欢迎态不得新增可见元素（6 场景 0 差异）。
 14. 三模式外壳保持：顶栏 `nav[aria-label="主导航"]` 三项（`data-mode` / `aria-current="page"`）；非图库模式不渲染侧栏 / 详情面板；交付模式复用 `PickDelivery` 并保留全部能力（草稿 / 回传 / 导出 / 删除 / 返回图库）；「项目」只能是标「即将上线」的占位，不得假装可用；侧栏「选片交付」入口指向交付模式；`TitleBar.tsx` 不改（叠层组件方式，后续若改 TitleBar 布局需保证模式段与 ⌘K 按钮不重叠）。
 15. 命令面板与首启三步保持：`mod+K` 在任何 tab（含输入框）可开、modal 打开时不响应；条目固定为 模式 3 + 动作 9 + 搜照片，不得引第三方命令面板库；面板 `role="dialog"` + `aria-modal` + `useModalFocus` + ↑↓/Enter/Esc；首启三步只由真实行为驱动、无自动消失计时、localStorage 键为 `lunaris:onboarding:v1`；新壳层代码进 `features/{shell,palette,onboarding}/`，`App.tsx` 非空行只降。
+16. 挑片台 / 报告卡保持：`mode === 'cull'` 由 `CullWorkspace` 接管（无侧栏 / 无 inspector）；键位由 `useCullKeys` 接管、`useShortcuts` 让位；报告卡只在库模式顶部且可关闭、本次会话不重复弹；实验开关 `localStorage['lunaris:cull:experimental']` 关闭后不显示疑似模糊项/角标；文案只用「建议保留」「疑似模糊」「相似组」「连拍组」，不得写「已删除」类结论；`features/cull/**` 每个文件 ≤350 非空行。
 
 ---
 
@@ -126,3 +137,5 @@
 - [x] 批次 2-C 视觉回归：`npm run check:screenshots` 6 场景 0 差异（默认欢迎态未新增元素）；`npm run build` 通过（2026-12-31）。
 - [x] 批次 3-A（`add-mode-shell-and-command-palette`）：三模式顶栏（`ModeTabs` `data-mode`/`aria-current`、`lunaris:shell-mode` 持久化）、`cull` 占位与 `deliver`（PickDelivery + 「先在项目里创建选片单」+ 项目「即将上线」占位）、侧栏只在图库模式、侧栏「选片交付」→交付模式；命令面板（`mod+K` 输入框可触发、3 模式 + 9 动作 + 搜照片、role=dialog + combobox/listbox + 键盘）；首启三步（`lunaris:onboarding:v1`、真实行为驱动、无定时器、`FirstImportHint` 已删）；`App.tsx` 2,434（−58）、`PickDelivery` 601（−6）、新 features 最大 173 非空（2026-12-31）。
 - [x] 批次 3-A 视觉回归：现有 5 张更新（01/02/03/05/06；`04-lightbox` 未变）+ 新增 `07-command-palette` / `08-onboarding-steps` / `09-cull-placeholder` / `10-deliver-empty`（共 10 场景）；复跑 10 场景 0 差异，`manifest.json` 更新（2026-12-31）。
+- [x] 批次 3-C（`add-cull-analysis-and-picker`）：`CullWorkspace` 接管 `mode==='cull'`（`CullModePlaceholder` 已删）、`useCullKeys` 键位与 `useShortcuts` 让位、`CullCompare` 2-up/4-up 采纳、`CullReportCard`（库模式顶部 + 自动分析 + 三态）、实验开关 `lunaris:cull:experimental`；`App.tsx` 2,434（不增）、新 `features/cull/**` 最大 336 非空（2026-12-31）。
+- [x] 批次 3-C 视觉回归：`09-cull-placeholder` 更新为挑片台画面 + 新增 `11-cull-report` / `12-cull-compare`；其余 10 张 0 差异；复跑 **12 场景 0 差异**，`manifest.json` 更新（2026-12-31）。
