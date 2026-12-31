@@ -73,6 +73,7 @@ import { quotaSnapshot, resetQuota, saveQuotaSettings } from './llm/quota'
 import type { LlmQuotaSettings } from '../shared/quota'
 import { startAutoBackup } from './scheduler'
 import { assertIndexHealthy, registerSelfHealIpc } from './selfheal'
+import { registerCullIpc } from './cull/ipc'
 import { checkForUpdates, onUpdateStatus, quitAndInstall, updateStatus, updatesEnabled } from './updater'
 import {
   clipStatus,
@@ -369,6 +370,7 @@ export function stopLibraryWatcher(): void {
 
 export function registerIpc(): void {
   registerSelfHealIpc()
+  registerCullIpc()
   ipcMain.handle('library:pick', async () => {
     const result = await dialog.showOpenDialog({
       title: '选择图库文件夹',
@@ -1290,9 +1292,7 @@ export function registerIpc(): void {
   })
   ipcMain.handle('window:isFullScreen', () => activeWindow()?.isFullScreen() ?? false)
 
-  // 灯箱沉浸：看片时让原生窗口三键消失，退出时恢复主题色
-  // Windows 的 overlay 在网页层之上，网页挡不住它；把按钮颜色设成和舞台同色即可「看不见」
-  // macOS 直接隐藏红绿灯，比染色更干净
+  // 灯箱沉浸：Windows 用同色 overlay 配色「藏」三键，macOS 直接隐藏红绿灯
   ipcMain.handle('window:setOverlayImmersive', (_e, immersive: boolean) => {
     if (isWindows) {
       for (const win of BrowserWindow.getAllWindows()) {

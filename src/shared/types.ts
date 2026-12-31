@@ -1007,19 +1007,9 @@ export interface Api {
   onClipAutoStatus: (cb: (status: ClipStatus) => void) => () => void
   clipIndex: () => Promise<{ indexed: number; failed: number; cancelled: boolean }>
   clipCancel: () => Promise<void>
-  clipSearchText: (
-    query: string,
-    filter: FilterState,
-    limit?: number,
-    offset?: number,
-    /** 结果上限：精确 50 / 标准 200 / 全部 0（不限），默认 200 */
-    cap?: number
-  ) => Promise<{ items: Item[]; scores: number[]; total: number; matched: number }>
-  clipSimilar: (
-    itemId: number,
-    limit?: number,
-    offset?: number
-  ) => Promise<{ items: Item[]; scores: number[]; total: number; matched: number }>
+  /** 结果上限 cap：精确 50 / 标准 200 / 全部 0（不限），默认 200 */
+  clipSearchText: (query: string, filter: FilterState, limit?: number, offset?: number, cap?: number) => Promise<{ items: Item[]; scores: number[]; total: number; matched: number }>
+  clipSimilar: (itemId: number, limit?: number, offset?: number) => Promise<{ items: Item[]; scores: number[]; total: number; matched: number }>
   clipDownloadModel: (id?: EmbeddingModelId) => Promise<string>
   onClipIndex: (cb: (progress: ClipProgress) => void) => () => void
   /** 语义索引结束（完成 / 取消 / 出错都会发），用来收起进度卡片 */
@@ -1027,6 +1017,12 @@ export interface Api {
   onClipDownload: (cb: (progress: ClipDownloadProgress) => void) => () => void
   /** 模型下载结束（成功或失败）——设置页也会发起下载，全局进度卡片统一在这里收起 */
   onClipDownloadEnd: (cb: () => void) => () => void
+  cullAnalyze: (input?: { force?: boolean }) => Promise<{ started: boolean }>
+  cullCancel: () => Promise<void>
+  cullReport: () => Promise<CullReport>
+  cullWorkspace: () => Promise<CullWorkspace>
+  cullDismiss: (input: { itemId: number; kind: CullDismissKind }) => Promise<void>
+  onCullProgress: (cb: (progress: CullProgress) => void) => () => void
   /** 人像检测：模型状态、三级降级查询与扫描 */
   portraitStatus: () => Promise<PortraitStatus>
   /** 人工 override > 模型 has_person > 自动分类「人像」类目 */
@@ -1111,13 +1107,7 @@ export interface Api {
   llmCacheStats: () => Promise<CacheStats>
   /** 清除结果缓存；返回实际删除条数 */
   llmCacheClear: (capabilityId?: string) => Promise<number>
-  llmAutoTag: (itemIds: number[]) => Promise<
-    LlmRunOutcome<{
-      results: Array<{ itemId: number; category: string; confidence: number; reason: string }>
-      failed: Array<{ itemId: number; message: string }>
-      persisted: number
-    }>
-  >
+  llmAutoTag: (itemIds: number[]) => Promise<LlmRunOutcome<{ results: Array<{ itemId: number; category: string; confidence: number; reason: string }>; failed: Array<{ itemId: number; message: string }>; persisted: number }>>
   /** AI 评分的最低星级：0 = 全部照片 */
   getAiScoreMinRating: () => Promise<number>
   saveAiScoreMinRating: (value: number) => Promise<number>
@@ -1256,6 +1246,16 @@ export interface ClipProgress {
   total: number
   current: string
 }
+
+export type CullProgressPhase = 'quality' | 'similar' | 'burst' | 'done'
+export interface CullProgress { phase: CullProgressPhase; done: number; total: number }
+export type CullDismissKind = 'blur' | 'similar' | 'burst'
+export interface CullReport { analyzedAt: number | null; total: number; similar: { groups: number; items: number }; burst: { groups: number }; blur: { count: number }; suggestedKeeps: number }
+export type CullSuggestionKind = 'similar' | 'burst' | 'blur'
+export interface CullSuggestion { kind: CullSuggestionKind; groupId?: number; suggested?: boolean }
+export interface CullWorkspaceItem { id: number; name: string; rating: number; flag: number; suggestions: CullSuggestion[] }
+export interface CullWorkspaceGroup { id: number; kind: 'similar' | 'burst'; keepItemId: number | null; memberIds: number[] }
+export interface CullWorkspace { items: CullWorkspaceItem[]; groups: CullWorkspaceGroup[] }
 
 export interface ClipDownloadProgress {
   received: number

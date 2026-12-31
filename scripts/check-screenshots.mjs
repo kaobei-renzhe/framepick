@@ -1,5 +1,5 @@
 // 用法：
-//   npm run update:screenshots   重写 tests/visual/baseline 下的 10 张基线图与 manifest.json（需人工复核）
+//   npm run update:screenshots   重写 tests/visual/baseline 下的 12 张基线图与 manifest.json（需人工复核）
 //   npm run check:screenshots    截图并与基线做像素 diff（默认模式），有场景变化则非零退出
 // 可选参数：--theme dark|light（默认 dark）、--scene <id>（只处理单个场景）、--keep-temp（保留临时目录）
 // 环境：Electron + CDP，临时 userData / 图库 / fixture 全部落在 .smoke/visual-<ts>/，不碰真实用户配置。
@@ -10,6 +10,7 @@ import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
+import Database from 'better-sqlite3'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const ELECTRON = join(ROOT, 'node_modules', 'electron', 'dist', 'electron.exe')
@@ -87,14 +88,26 @@ const SCENES = [
   {
     id: '09-cull-placeholder',
     file: '09-cull-placeholder.png',
-    description: '挑片台模式的 3-A 占位空态',
-    state: '空态：无假分析数据与假按钮，仅文案与「回到图库」'
+    description: '挑片台模式（3-C 工作台空态：尚无分析结果）',
+    state: '空态：导入照片并开始分析后，这里会出现挑片建议（开始分析 / 回到图库）'
   },
   {
     id: '10-deliver-empty',
     file: '10-deliver-empty.png',
     description: '交付模式的无选片单空态（顶栏「交付」切入）',
     state: '空态：0 条选片单（「先在项目里创建选片单」+ 项目占位标「即将上线」）'
+  },
+  {
+    id: '11-cull-report',
+    file: '11-cull-report.png',
+    description: '图库模式顶部的挑片报告卡（确定性注入 cull 结果）',
+    state: '24 张：相似 1 组（4 张）/ 建议保留 2 张 / 疑似模糊 1 张 / 连拍 1 组'
+  },
+  {
+    id: '12-cull-compare',
+    file: '12-cull-compare.png',
+    description: '挑片台对比视图（相似组 4 张 → 4-up）',
+    state: '4 张并排，含建议保留角标、选这张与采纳推荐按钮'
   }
 ]
 const sceneIds = new Set(SCENES.map((scene) => scene.id))
@@ -777,7 +790,7 @@ try {
   }
   step('场景 07-command-palette 完成，Esc 关闭并切到挑片台')
 
-  // 09：Esc 关面板 → 顶栏「挑片台」占位空态
+  // 09：Esc 关面板 → 顶栏「挑片台」工作台空态（尚无分析结果）
   await pressEscape(cdp)
   await waitFor(cdp, `!document.querySelector('[data-command-palette]')`, '命令面板关闭')
   await cdp.eval(`(() => {
@@ -786,10 +799,11 @@ try {
     tab.click()
     return true
   })()`)
+  await waitFor(cdp, `!!document.querySelector('[data-cull-workspace]')`, '挑片台工作台')
   await waitFor(
     cdp,
-    `document.body.innerText.includes('把上千张原片挑成值得交付的几百张')`,
-    '挑片台占位'
+    `document.body.innerText.includes('导入照片并开始分析后，这里会出现挑片建议')`,
+    '挑片台空态'
   )
   await settle(cdp, 300)
   if (!onlyScene || onlyScene === '09-cull-placeholder') {
@@ -810,7 +824,92 @@ try {
   if (!onlyScene || onlyScene === '10-deliver-empty') {
     captured.set('10-deliver-empty', await screenshot(cdp, '10-deliver-empty'))
   }
-  step('场景 10-deliver-empty 完成，退出 Electron')
+  step('场景 10-deliver-empty 完成，回图库注入确定性 cull 结果并截取 11/12')
+
+  // 11/12：切回图库，往测试库写入确定性 cull 结果（similar 1 组 4 张 / burst 1 组 2 张 / blur 1 张）
+  await cdp.eval(`(() => {
+    const tab = document.querySelector('nav[aria-label="主导航"] button[data-mode="library"]')
+    if (!tab) return false
+    tab.click()
+    return true
+  })()`)
+  await waitFor(cdp, `!!document.querySelector('[data-gallery-id]')`, '回到图库准备注入 cull 数据')
+  {
+    const db = new Database(join(library, 'library.db'))
+    const ids = (db.prepare('SELECT id FROM items ORDER BY id LIMIT 6').all()).map((row) => row.id)
+    const analyzedAt = 1760000000000
+    db.exec('DELETE FROM cull_group_items; DELETE FROM cull_groups; DELETE FROM cull_item_flags; DELETE FROM cull_meta;')
+    const insertGroup = db.prepare(
+      'INSERT INTO cull_groups(kind, keep_item_id, created_at) VALUES(?, ?, ?)'
+    )
+    const insertItem = db.prepare(
+      'INSERT INTO cull_group_items(group_id, item_id, score, suggested) VALUES(?, ?, NULL, ?)'
+    )
+    const similarGroup = Number(insertGroup.run('similar', ids[0], analyzedAt).lastInsertRowid)
+    for (const id of ids.slice(0, 4)) insertItem.run(similarGroup, id, id === ids[0] ? 1 : 0)
+    const burstGroup = Number(insertGroup.run('burst', ids[4], analyzedAt).lastInsertRowid)
+    for (const id of ids.slice(4, 6)) insertItem.run(burstGroup, id, id === ids[4] ? 1 : 0)
+    db.prepare(
+      "INSERT INTO cull_item_flags(item_id, kind, score, created_at) VALUES(?, 'blur', 4.2, ?)"
+    ).run(ids[5], analyzedAt)
+    const setMeta = db.prepare(
+      'INSERT INTO cull_meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
+    )
+    setMeta.run('lastAnalyzedAt', String(analyzedAt))
+    setMeta.run('total', String(FIXTURE_COUNT))
+    db.close()
+  }
+  await cdp.send('Page.reload')
+  await applyEmulation(cdp)
+  await waitFor(cdp, `!!document.querySelector('input[placeholder*="搜索文件名"]')`, '注入后图库打开')
+  await waitFor(cdp, `!!document.querySelector('[data-cull-report]')`, '报告卡出现')
+  await waitFor(cdp, `document.body.innerText.includes('这 24 张里：')`, '报告卡汇总文案')
+  await waitStableText(cdp, 300, 4000)
+  await settle(cdp, 300)
+  if (!onlyScene || onlyScene === '11-cull-report') {
+    captured.set('11-cull-report', await screenshot(cdp, '11-cull-report'))
+  }
+  step('场景 11-cull-report 完成，进入挑片台并打开对比视图')
+
+  await cdp.eval(`(() => {
+    const btn = [...document.querySelectorAll('[data-cull-report] button')].find((b) => b.textContent.includes('进入挑片台'))
+    btn?.click()
+    return true
+  })()`)
+  await waitFor(cdp, `!!document.querySelector('[data-cull-workspace] img')`, '挑片台大图就绪')
+  await waitFor(
+    cdp,
+    `(() => {
+      const img = document.querySelector('[data-cull-workspace] img')
+      return !!img && img.complete && img.naturalWidth > 0
+    })()`,
+    '挑片台大图加载完成'
+  )
+  await cdp.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: VIEWPORT.width / 2,
+    y: 8
+  })
+  await pressKey(cdp, ' ', 'Space', 32, ' ')
+  await waitFor(cdp, `!!document.querySelector('[data-cull-compare]')`, '对比视图打开')
+  await waitFor(
+    cdp,
+    `(() => {
+      const imgs = [...document.querySelectorAll('[data-cull-compare] img')]
+      return imgs.length === 4 && imgs.every((img) => img.complete && img.naturalWidth > 0)
+    })()`,
+    '对比图片加载完成'
+  )
+  await cdp.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: VIEWPORT.width / 2,
+    y: 8
+  })
+  await settle(cdp, 300)
+  if (!onlyScene || onlyScene === '12-cull-compare') {
+    captured.set('12-cull-compare', await screenshot(cdp, '12-cull-compare'))
+  }
+  step('场景 12-cull-compare 完成，退出 Electron')
 
   await quit(proc, cdp)
   proc = null

@@ -80,7 +80,9 @@ import { useImport } from './hooks/useImport'
 import { useGlobalKeys } from './hooks/useGlobalKeys'
 import { useShellMode } from './features/shell/useShellMode'
 import TitleBarWithModes from './features/shell/TitleBarWithModes'
-import CullModePlaceholder from './features/shell/CullModePlaceholder'
+import CullWorkspace from './features/cull/CullWorkspace'
+import CullReportCard from './features/cull/CullReportCard'
+import { useCull } from './features/cull/useCull'
 import DeliverMode from './features/shell/DeliverMode'
 import { useCommandPalette } from './features/shell/useCommandPalette'
 import CommandPalette from './features/palette/CommandPalette'
@@ -292,14 +294,11 @@ export default function App() {
     syncLibrary
   } = useImport({ library, notify, bump, setFilter })
 
-  const {
-    state: onboardingState,
-    markRated: markOnboardingRated,
-    dismiss: dismissOnboardingHint
-  } = useOnboarding({
+  const { state: onboardingState, markRated: markOnboardingRated, dismiss: dismissOnboardingHint } = useOnboarding({
     libraryReady: library !== null,
     importAdded: (importResult?.added ?? 0) > 0
   })
+  const cull = useCull({ library, importResult, notify, onChanged: bump })
 
   const pushUndo = useCallback(
     (label: string, run: () => Promise<void>, showToast = true) => {
@@ -1531,7 +1530,7 @@ export default function App() {
     portraitOpen: mode === 'library' && portraitOpen,
     pickDeliveryOpen: mode !== 'library',
     helpOpen,
-    modalOpen,
+    modalOpen: modalOpen || mode === 'cull',
     library,
     useCaseLoaded,
     useCase,
@@ -2061,7 +2060,7 @@ export default function App() {
         <div className="flex-1 grid place-items-center border-t border-[var(--border)] text-[var(--faint)] fs-3">正在打开图库…</div>
       ) : !library ? (
         mode === 'cull' ? (
-          <CullModePlaceholder onBack={() => setMode('library')} />
+          <CullWorkspace cull={cull} onExit={() => { bump(); setMode('library') }} />
         ) : mode === 'deliver' ? (
           deliverView
         ) : (
@@ -2084,7 +2083,7 @@ export default function App() {
           </div>
         )
       ) : mode === 'cull' ? (
-        <CullModePlaceholder onBack={() => setMode('library')} />
+        <CullWorkspace cull={cull} onExit={() => { bump(); setMode('library') }} />
       ) : mode === 'deliver' ? (
         deliverView
       ) : portraitOpen ? (
@@ -2130,6 +2129,7 @@ export default function App() {
         />
 
         <div className="flex-1 flex flex-col min-w-0">
+          <CullReportCard cull={cull} onEnterCull={() => setMode('cull')} />
           {onboardingBar}
           {volume && (volume.libraryOffline || volume.offlineSources.length > 0) && (
             <div className="shrink-0 flex items-center gap-2 bg-[var(--warn-soft)] px-4 py-2 fs-2 text-[var(--text)]">

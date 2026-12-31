@@ -15,7 +15,8 @@ import type {
   PickExportProgress,
   UpdateStatus, HealBackupInfo, HealRestoreReport, HealRebuildReport, HealProgress,
   VolumeStatus,
-  XmpProgress
+  XmpProgress,
+  CullProgress
 } from '../shared/types'
 
 const api: Api = {
@@ -44,15 +45,13 @@ const api: Api = {
   updateInstall: () => ipcRenderer.invoke('update:install'),
   onUpdateStatus: (cb) => {
     const handler = (_e: unknown, payload: UpdateStatus): void => cb(payload)
-    ipcRenderer.on('update:status', handler)
-    return () => ipcRenderer.removeListener('update:status', handler)
+    ipcRenderer.on('update:status', handler); return () => ipcRenderer.removeListener('update:status', handler)
   },
   listLibraries: () => ipcRenderer.invoke('libraries:list'),
   libraryCover: (id: string) => ipcRenderer.invoke('libraries:cover', id),
   searchOtherLibraries: (query: string) => ipcRenderer.invoke('libraries:search', query),
   renameLibrary: (id: string, name: string) => ipcRenderer.invoke('libraries:rename', id, name),
-  forgetLibrary: (id: string, alsoDeleteData: boolean) =>
-    ipcRenderer.invoke('libraries:forget', id, alsoDeleteData),
+  forgetLibrary: (id: string, alsoDeleteData: boolean) => ipcRenderer.invoke('libraries:forget', id, alsoDeleteData),
   relocateLibrary: (id: string) => ipcRenderer.invoke('libraries:relocate', id),
   getXmpSettings: () => ipcRenderer.invoke('xmp:settings:get'),
   saveXmpSettings: (patch) => ipcRenderer.invoke('xmp:settings:save', patch),
@@ -88,14 +87,12 @@ const api: Api = {
   createFacet: (name: string) => ipcRenderer.invoke('facets:create', name),
   renameFacet: (id: string, name: string) => ipcRenderer.invoke('facets:rename', id, name),
   deleteFacet: (id: string) => ipcRenderer.invoke('facets:delete', id),
-  createFacetValue: (facetId: string, name: string) =>
-    ipcRenderer.invoke('facets:createValue', facetId, name),
+  createFacetValue: (facetId: string, name: string) => ipcRenderer.invoke('facets:createValue', facetId, name),
   setItemFacet: (itemId: number, facetId: string, tagIds: number[]) =>
     ipcRenderer.invoke('facets:setItem', itemId, facetId, tagIds),
   bulkSetFacetValue: (itemIds: number[], facetId: string, tagId: number, add: boolean) =>
     ipcRenderer.invoke('facets:bulkSet', itemIds, facetId, tagId, add),
-  createTag: (name: string, color?: string, parentId?: number | null) =>
-    ipcRenderer.invoke('tags:create', name, color, parentId ?? null),
+  createTag: (name: string, color?: string, parentId?: number | null) => ipcRenderer.invoke('tags:create', name, color, parentId ?? null),
   deleteTag: (id: number) => ipcRenderer.invoke('tags:delete', id),
   setTagParent: (id: number, parentId: number | null) =>
     ipcRenderer.invoke('tags:setParent', id, parentId),
@@ -134,10 +131,8 @@ const api: Api = {
   pickExport: (input) => ipcRenderer.invoke('pick:export', input),
   pickCreateDraft: (input) => ipcRenderer.invoke('pick:createDraft', input),
   pickExportSession: (sessionId, input) => ipcRenderer.invoke('pick:exportSession', sessionId, input),
-  pickUpdateSession: (sessionId, patch) =>
-    ipcRenderer.invoke('pick:updateSession', sessionId, patch),
-  pickUpdateDraftItems: (sessionId, itemIds) =>
-    ipcRenderer.invoke('pick:updateDraftItems', sessionId, itemIds),
+  pickUpdateSession: (sessionId, patch) => ipcRenderer.invoke('pick:updateSession', sessionId, patch),
+  pickUpdateDraftItems: (sessionId, itemIds) => ipcRenderer.invoke('pick:updateDraftItems', sessionId, itemIds),
   listPickSessions: () => ipcRenderer.invoke('pick:sessions'),
   deletePickSession: (sessionId) => ipcRenderer.invoke('pick:deleteSession', sessionId),
   listPickSessionItems: (sessionId) => ipcRenderer.invoke('pick:sessionItems', sessionId),
@@ -160,8 +155,7 @@ const api: Api = {
   cancelImport: () => ipcRenderer.invoke('import:cancel'),
   importStatus: () => ipcRenderer.invoke('import:status'),
   getImportOptions: () => ipcRenderer.invoke('import:options:get'),
-  saveImportOptions: (options: Partial<ImportOptions>) =>
-    ipcRenderer.invoke('import:options:save', options),
+  saveImportOptions: (options: Partial<ImportOptions>) => ipcRenderer.invoke('import:options:save', options),
   listDirTree: () => ipcRenderer.invoke('dirs:tree'),
   syncLibrary: () => ipcRenderer.invoke('library:sync'),
   pendingImport: () => ipcRenderer.invoke('import:pending'),
@@ -190,13 +184,16 @@ const api: Api = {
     ipcRenderer.invoke('clip:searchText', query, filter, limit, offset, cap),
   clipSimilar: (itemId: number, limit?: number, offset?: number) => ipcRenderer.invoke('clip:similar', itemId, limit, offset),
   clipDownloadModel: (id) => ipcRenderer.invoke('clip:download', id),
+  cullAnalyze: (input) => ipcRenderer.invoke('cull:analyze', input),
+  cullCancel: () => ipcRenderer.invoke('cull:cancel'),
+  cullReport: () => ipcRenderer.invoke('cull:report'),
+  cullWorkspace: () => ipcRenderer.invoke('cull:workspace'),
+  cullDismiss: (input) => ipcRenderer.invoke('cull:dismiss', input),
   autoTagCategories: () => ipcRenderer.invoke('clip:autoTagCategories'),
   addTagCategory: (name: string) => ipcRenderer.invoke('clip:tagCategory:add', name),
-  renameTagCategory: (from: string, to: string) =>
-    ipcRenderer.invoke('clip:tagCategory:rename', from, to),
+  renameTagCategory: (from: string, to: string) => ipcRenderer.invoke('clip:tagCategory:rename', from, to),
   removeTagCategory: (name: string) => ipcRenderer.invoke('clip:tagCategory:remove', name),
-  reorderTagCategories: (names: string[]) =>
-    ipcRenderer.invoke('clip:tagCategory:reorder', names),
+  reorderTagCategories: (names: string[]) => ipcRenderer.invoke('clip:tagCategory:reorder', names),
   countTagCategory: (name: string) => ipcRenderer.invoke('clip:tagCategory:count', name),
   getAutoTagSettings: () => ipcRenderer.invoke('clip:autoTagSettings:get'),
   saveAutoTagSettings: (patch) => ipcRenderer.invoke('clip:autoTagSettings:save', patch),
@@ -248,12 +245,10 @@ const api: Api = {
   llmSaveKey: (modelId, key) => ipcRenderer.invoke('llm:key:save', modelId, key),
   llmClearKey: (modelId) => ipcRenderer.invoke('llm:key:clear', modelId),
   llmTest: (modelId?: string) => ipcRenderer.invoke('llm:test', modelId),
-  llmRun: (capabilityId, input, force?: boolean) =>
-    ipcRenderer.invoke('llm:run', capabilityId, input, force),
+  llmRun: (capabilityId, input, force?: boolean) => ipcRenderer.invoke('llm:run', capabilityId, input, force),
   llmScore: (itemIds, force?: boolean) => ipcRenderer.invoke('llm:quality', itemIds, force),
   llmCacheStats: () => ipcRenderer.invoke('llm:cache:stats'),
-  llmCacheClear: (capabilityId?: string) =>
-    ipcRenderer.invoke('llm:cache:clear', capabilityId),
+  llmCacheClear: (capabilityId?: string) => ipcRenderer.invoke('llm:cache:clear', capabilityId),
   llmAutoTag: (itemIds: number[]) => ipcRenderer.invoke('llm:autoTag', itemIds),
   getAiScoreMinRating: () => ipcRenderer.invoke('llm:scoreMinRating:get'),
   saveAiScoreMinRating: (value: number) => ipcRenderer.invoke('llm:scoreMinRating:save', value),
@@ -320,6 +315,11 @@ const api: Api = {
     const handler = (): void => cb()
     ipcRenderer.on('clip:download-end', handler)
     return () => ipcRenderer.removeListener('clip:download-end', handler)
+  },
+  onCullProgress: (cb: (progress: CullProgress) => void) => {
+    const handler = (_e: unknown, payload: CullProgress): void => cb(payload)
+    ipcRenderer.on('cull:progress', handler)
+    return () => ipcRenderer.removeListener('cull:progress', handler)
   },
   portraitStatus: () => ipcRenderer.invoke('portrait:status'),
   portraitFlags: (ids: number[]) => ipcRenderer.invoke('portrait:flags', ids),

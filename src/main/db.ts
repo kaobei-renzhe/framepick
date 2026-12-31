@@ -4,6 +4,7 @@ import Database from 'better-sqlite3'
 import { log } from './logger'
 import { getIndexDirFor } from './settings'
 import { DEFAULT_CATEGORIES } from './tagCategoryDefaults'
+import { migrationV10 } from './cull/schema'
 
 let db: Database.Database | null = null
 let libraryPath = ''
@@ -11,13 +12,10 @@ let indexPath = ''
 
 /**
  * 结构化 schema 版本，存在 SQLite 的 `PRAGMA user_version` 里。
- * 1 = 基础表；2 = 数据安全与配对/堆叠基础；3 = 文件夹层级与后续批次；4 = 人像检测缓存；
- * 5 = 人像人工纠错（override 三列）；6 = AI 评分物化到 items.ai_score；
- * 7 = 按图库隔离的分类类目表；8 = auto_tags(category) 索引，服务人像降级查询；
- * 9 = LLM 结果缓存表（能力级结果缓存）。
- * 以后每次加表 / 加列都必须 +1 并在 MIGRATION_STEPS 里补一步。
+ * 1=基础表；2=数据安全与配对/堆叠；3=文件夹层级；4=人像检测缓存；5=人像人工纠错；
+ * 6=AI 评分物化；7=分类类目；8=auto_tags 索引；9=LLM 缓存；10=挑片分析结果表（cull_*）；每次加表都必须 +1 并在 MIGRATION_STEPS 里补一步。
  */
-export const CURRENT_SCHEMA = 9
+export const CURRENT_SCHEMA = 10
 
 /** 迁移步骤必须幂等：老库可能从任意版本开始，补齐缺失的表与列即可收敛 */
 const SCHEMA = /* sql */ `
@@ -480,7 +478,9 @@ const MIGRATION_STEPS: MigrationStep[] = [
   { version: 6, up: migrationV6 },
   { version: 7, up: migrationV7 },
   { version: 8, up: migrationV8 },
-  { version: 9, up: migrationV9 }
+  { version: 9, up: migrationV9 },
+  // v10 的建表 DDL 在 cull/schema.ts，避免枢纽文件继续膨胀
+  { version: 10, up: migrationV10 }
 ]
 
 /** 按 user_version 逐级升级；每一步独立事务，版本号跟着步骤走 */

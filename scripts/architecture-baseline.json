@@ -1,7 +1,7 @@
 {
   "version": 1,
   "metric": "nonblank-lines",
-  "generatedAtCommit": "d1280f1",
+  "generatedAtCommit": "11ccb69",
   "defaultNewFileLimit": 350,
   "files": {
     "src/main/agent/tools.ts": 442,
@@ -32,6 +32,6 @@
     "src/renderer/src/components/Toolbar.tsx": 922,
     "src/renderer/src/components/Welcome.tsx": 435,
     "src/renderer/src/PortraitWorkspace.tsx": 1024,
-    "src/shared/types.ts": 1308
+    "src/shared/types.ts": 1307
   }
 }
