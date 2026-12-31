@@ -10,7 +10,8 @@
 - **沉浸切换 + 视觉降级**：按反引号 `` ` `` 切换沉浸态（**Tab 留给焦点导航**，灯箱内用 useModalFocus 做焦点环：Tab 在灯箱控件间环形循环，不会漏到背后的主界面）；沉浸时背景内容用 `opacity` + `pointer-events-none` 做视觉降级，**保持 DOM 与 a11y 树完整**；退出后恢复，焦点归位。
 - 快捷键分两层：
   - **查看器 16 条**（在查看器上下文生效）
-  - **主窗口 14 条**（`useShortcuts.ts` / `useGlobalKeys.ts`：只放菜单里没有的全局动作；网格方向/星级/旗标仍由 `useShortcuts` 处理）
+  - **主窗口全局键**（`useGlobalKeys.ts`，2026-12-31 批次 3-A 起）：`Ctrl/Cmd+1` 图库、`Ctrl/Cmd+2` 挑片台、`Ctrl/Cmd+3` 交付、`Ctrl/Cmd+K` 命令面板（输入框内也响应；modal 打开时不响应）、`Ctrl/Cmd+F` 搜索、`Ctrl/Cmd+,` 设置、`F11` 全屏、`F5` 重载；**人像工作台不占全局键**（从图库侧栏「人像」进入）
+  - 网格方向 / 星级 / 旗标由 `useShortcuts` 处理（`modalOpen`，以及 `portraitOpen` / `pickDeliveryOpen`（3-A 起 App 传 `mode !== 'library'`）/ `helpOpen` 时让位）
 - 键盘事件监听在 `useShortcuts` / `useGlobalKeys` 等 hooks 中注册并在卸载时移除。
 
 ---
@@ -33,6 +34,7 @@
 - [ ] 查看器 16 条、主窗口 14 条快捷键逐条可用，无冲突、无双重触发；帮助文案与实现一致。
 - [ ] 事件监听在组件卸载后正确移除（无残留监听）。
 - [ ] `npm run typecheck` 与 `npm test` 全绿；附交互断言或录屏/截图。
+- [x] 2026-12-31 批次 3-A：`mod+1/2/3` = 图库 / 挑片台 / 交付（`GlobalView` 类型移除；`mod+2` 不再开人像工作台）；`mod+K` = 命令面板（INPUT/TEXTAREA 排除**之前**判断，modal 时不响应）；`mod+F` / `mod+,` / F11 / F5 不变；`HelpDialog` 同步且 `check:ui-guards`「帮助快捷键文案与实现一致」通过。
 
 > 2026-12-14 裁定：原「禁止自动隐藏」条款作废，改为按需浮出。
 >

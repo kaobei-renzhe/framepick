@@ -68,6 +68,16 @@
 - 默认态（无 index-missing、无损坏）视觉不变：6 个截图场景 0 差异（`SelfHealEntry.tsx` 只在两类状态里渲染）；`Welcome.tsx` 非空行 439 → 435（快照下调）。
 - 自愈逻辑与规则见 `data-recovery` 域。
 
+### 三模式外壳、命令面板与首启三步（2026-12-31 批次 3-A）
+
+**三模式外壳**：顶栏 `<nav aria-label="主导航">` 三段按钮（`features/shell/ModeTabs.tsx`）：**图库 / 挑片台 / 交付**（`data-mode="library|cull|deliver"`、`aria-current="page"`）；右侧 `CommandPaletteButton`（按平台显示 `⌘K` / `Ctrl K`、`aria-label="打开命令面板"`）。`features/shell/TitleBarWithModes.tsx` 以叠层（`pointer-events-none` 外框 + `no-drag`）叠在既有 `TitleBar` 上——**`TitleBar.tsx` 未改**；偏移为硬编码（Win 左 220px / 右 156px；mac 左 420px / right-3）。`features/shell/useShellMode.ts`：`ShellMode`、`parseShellMode`、`localStorage['lunaris:shell-mode']`（缺失/非法 → library）。**渲染**：`library` = 现状（Sidebar + Toolbar + Gallery + inspector）；`cull` = 3-A 占位 `CullModePlaceholder`（「挑片台」/「把上千张原片挑成值得交付的几百张」/「导入照片后，这里会出现挑片建议」/「回到图库」；3-C 由 `CullWorkspace` 接管）；`deliver` = `DeliverMode`（`PickDelivery` 全套 props + 空态「先在项目里创建选片单」+ 标题旁「项目 · 即将上线」徽标）。侧栏与详情面板只在图库模式渲染；侧栏「选片交付」入口 `onPickDelivery` → `setMode('deliver')`；`portraitOpen`（人像工作台）保留为图库内子视图；`useShortcuts` 在非图库模式让位（App 传 `pickDeliveryOpen: mode !== 'library'`）。
+
+**命令面板**（`features/palette/`）：`CommandPalette.tsx` 为 `role="dialog"` + `aria-modal="true"` + `aria-label="命令面板"` + `useModalFocus`；输入框 `role="combobox"` 自动聚焦；列表 `role="listbox"` + `role="option"` + `aria-selected`；↑↓ 移动（跳过禁用）、Enter 执行、Esc 关闭、点击外部关闭；空结果提示与 kbd 提示。`paletteItems.ts` 条目：**模式 3**（切到图库 ⌘1 / 切到挑片台 ⌘2 / 切到交付 ⌘3）+ **动作 9**（打开设置 ⌘, / 导入照片… / 刷新图库 / 切换图库… / 备份图库 / 导出素材清单 / 自动备份设置 / 设备与搭配 / 打开帮助）+ **照片**（query 非空时「在照片中搜索 “…”.」→ 写入 `filter.query` 并 `setMode('library')`）；匹配为标题/keywords 子串（大小写不敏感）；`useCommandPalette.ts` 负责 open/close/分发；`mod+K` 由 `useGlobalKeys` 通知（输入框内也响应；modal 打开时 `enabled=false` 不响应）。不引入第三方命令面板库。
+
+**首启三步**（`features/onboarding/`）：`onboardingState.ts`（`ONBOARDING_KEY = 'lunaris:onboarding:v1'`；`parseOnboarding` / `completeOnboardingStep` / `dismissOnboarding` / `activeOnboardingStep`）；`useOnboarding.ts`（`libraryReady` → ①、`importAdded`（`importResult.added > 0`）→ ②、`markRated`（rating ≥1 的更新路径）→ ③；写 localStorage；**无任何 setTimeout/setInterval**；`done` 后隐藏不再现）；`OnboardingSteps.tsx`（`data-onboarding` 条、三步标题/提示/当前高亮/✓、`aria-label="关闭引导"` × 按钮、`motion-reduce` 无过渡）。App 渲染条件 `!done && !modalOpen && mode==='library'`（欢迎页与图库主界面顶部）。**`FirstImportHint.tsx` 已删除**（App 不再引用）。
+
+**行数**：新 `features/**` 14 文件 + 3 测试，最大 173 非空（`CommandPalette.tsx`，全部 ≤350）；`App.tsx` 2,492 → **2,434**；`PickDelivery.tsx` 607 → **601**。
+
 ### 视觉回归基线（2026-12-31）
 
 - 脚本：`scripts/check-screenshots.mjs`（`npm run check:screenshots` 校验 / `npm run update:screenshots` 重写），Electron + CDP 截图，sharp 逐像素 diff（通道差 >16 计差异像素；任一场景差异占比 >0.05% 判失败并产出 `.cache/screenshot-diff/report.json` 与 `*.diff.png`）。
@@ -92,6 +102,8 @@
 11. 主图库卡片（`Gallery.tsx` `.card-thumb`）保持：无投影、默认 1px `--border`、悬停 1px `--accent-border` + `img scale(1.02)`、选中 / 选中+悬停 2px `--accent` inset（不叠加）、全局 `focus-visible` 焦点环保留；文件名保持图下常驻信息条（`FOOTER_H=24` 计入 `box.h`），不得恢复 42% 整图渐变遮罩或 hover-only 文件名；`hover: none` 下 `.card-actions` 常驻；不得改选择 / 拖拽 / 键盘 / aria 逻辑；`PortraitWorkspace` 例外不动。
 12. 侧栏行样式保持：`.side-item` 34 / `.section-title` 30 / 选中透明底 + 文字提亮 + 2px 竖条（`--accent-emphasis`）/ `.active .count` muted / 折叠箭头 8×8 且热区 ≥24×24；不改侧栏条目、排序、分组、拖放、折叠语义与信息架构（顶层三区归批次 3）；`Gallery.tsx` / `Sidebar.tsx` 非空行只许降。
 13. 欢迎页自愈入口保持：`index-missing` 的 notice 卡片含「从备份恢复…」「用 XMP 重建索引…」；`INDEX_CORRUPT` 错误显示损坏卡片 + 「修复索引…」；`SelfHealDialog` 保持 `role="dialog"` + `aria-modal` + `useModalFocus` + Esc 与三模式（备份恢复 / XMP 重建 / 新建空库）；不承诺恢复 AI 评分 / 语义索引 / 缩略图；`App.tsx` 不改；默认欢迎态不得新增可见元素（6 场景 0 差异）。
+14. 三模式外壳保持：顶栏 `nav[aria-label="主导航"]` 三项（`data-mode` / `aria-current="page"`）；非图库模式不渲染侧栏 / 详情面板；交付模式复用 `PickDelivery` 并保留全部能力（草稿 / 回传 / 导出 / 删除 / 返回图库）；「项目」只能是标「即将上线」的占位，不得假装可用；侧栏「选片交付」入口指向交付模式；`TitleBar.tsx` 不改（叠层组件方式，后续若改 TitleBar 布局需保证模式段与 ⌘K 按钮不重叠）。
+15. 命令面板与首启三步保持：`mod+K` 在任何 tab（含输入框）可开、modal 打开时不响应；条目固定为 模式 3 + 动作 9 + 搜照片，不得引第三方命令面板库；面板 `role="dialog"` + `aria-modal` + `useModalFocus` + ↑↓/Enter/Esc；首启三步只由真实行为驱动、无自动消失计时、localStorage 键为 `lunaris:onboarding:v1`；新壳层代码进 `features/{shell,palette,onboarding}/`，`App.tsx` 非空行只降。
 
 ---
 
@@ -112,3 +124,5 @@
 - [x] 批次 2-B 视觉基线：`02-empty-library`（62,634 → 64,043）、`03-gallery`（463,750 → 446,640）、`05-settings`（278,464 → 279,342）因侧栏 / 卡片预期更新，`01-welcome` / `04-lightbox` / `06-pick-delivery` 未变；复跑 6 场景 0 差异（2026-12-31）。
 - [x] 批次 2-C（`add-data-self-heal`）入口：`SelfHealEntry`（notice 两按钮 / corrupt 卡片 + 修复索引…）、`SelfHealDialog` 三模式（备份列表 / 选 zip / XMP 重建进度与报告 / 新建空库二次确认）、`role="dialog"` + `aria-modal` + `useModalFocus` + Esc、错误 `explainError`、完成后 `onReady(dir)`；`Welcome.tsx` 439 → 435 非空行（已快照下调）；`App.tsx` 无 diff（2026-12-31）。
 - [x] 批次 2-C 视觉回归：`npm run check:screenshots` 6 场景 0 差异（默认欢迎态未新增元素）；`npm run build` 通过（2026-12-31）。
+- [x] 批次 3-A（`add-mode-shell-and-command-palette`）：三模式顶栏（`ModeTabs` `data-mode`/`aria-current`、`lunaris:shell-mode` 持久化）、`cull` 占位与 `deliver`（PickDelivery + 「先在项目里创建选片单」+ 项目「即将上线」占位）、侧栏只在图库模式、侧栏「选片交付」→交付模式；命令面板（`mod+K` 输入框可触发、3 模式 + 9 动作 + 搜照片、role=dialog + combobox/listbox + 键盘）；首启三步（`lunaris:onboarding:v1`、真实行为驱动、无定时器、`FirstImportHint` 已删）；`App.tsx` 2,434（−58）、`PickDelivery` 601（−6）、新 features 最大 173 非空（2026-12-31）。
+- [x] 批次 3-A 视觉回归：现有 5 张更新（01/02/03/05/06；`04-lightbox` 未变）+ 新增 `07-command-palette` / `08-onboarding-steps` / `09-cull-placeholder` / `10-deliver-empty`（共 10 场景）；复跑 10 场景 0 差异，`manifest.json` 更新（2026-12-31）。
