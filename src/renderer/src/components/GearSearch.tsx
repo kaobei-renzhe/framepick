@@ -228,7 +228,7 @@ export default function GearSearch({
                     className="w-full flex items-center gap-3 rounded-2xl border border-transparent px-2.5 py-1.5 text-left hover:border-[var(--accent)] hover:bg-[var(--panel-2)] disabled:opacity-45 disabled:hover:border-transparent disabled:hover:bg-transparent"
                     disabled={already}
                     onClick={() => onPick(spec)}
-                    title={already ? '已经在装备里了' : '点击添加'}
+                    title={already ? '已经在我的设备里了' : '点击添加'}
                   >
                     <Icon size={14} className="shrink-0 text-[var(--accent-emphasis)]" />
                     <div className="min-w-0 flex-1">
