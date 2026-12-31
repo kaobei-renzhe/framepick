@@ -13,7 +13,7 @@
 | 版本 | 0.10.1（`package.json`） |
 | 壳 | Electron 45 + electron-vite 6 + electron-builder 26 |
 | 界面 | React 19 + TypeScript 7 + Tailwind CSS 4 |
-| 数据 | SQLite（`better-sqlite3` 13），结构化版本 `CURRENT_SCHEMA = 9`（`src/main/db.ts`） |
+| 数据 | SQLite（`better-sqlite3` 13），结构化版本 `CURRENT_SCHEMA = 10`（`src/main/db.ts`） |
 | 检索 | FTS5 trigram 虚表 + 触发器；语义向量用本地 ONNX（CLIP） |
 | 测试 | Vitest；基线 **68 文件 / 406 测试全绿**（2026-12-31 核实） |
 | Node | `>=22`（见 `.nvmrc`） |
@@ -51,7 +51,7 @@ WorkBuddy 出规范  →  Trae 施工  →  WorkBuddy 验证
 | --- | --- |
 | `openspec/project.md` | 项目事实基线（本文件） |
 | `openspec/constitution.md` | 5 条宪章，最高优先级，不可由 change 修改 |
-| `openspec/specs/<能力域>/spec.md` | 当前事实规格；12 个能力域（2026-12-31 新增 `ui-kit`、`data-recovery`、`cull`） |
+| `openspec/specs/<能力域>/spec.md` | 当前事实规格；13 个能力域（2026-12-31 新增 `ui-kit`、`data-recovery`、`cull`、`pickbook`） |
 | `openspec/changes/<change-id>/` | 单次变更四件套：`proposal.md` / `tasks.md` / `specs/…/spec.md` / `archive/` |
 | `AGENTS.md` | 给 Trae 的施工合同（Identity / Commands / Testing / Project Structure / Code Style / Git Workflow + 三层边界） |
 | `docs/_internal/plans/` | 历史施工说明（被 gitignore），是 spec 的事实来源之一，不当作规范本体 |
@@ -61,7 +61,7 @@ WorkBuddy 出规范  →  Trae 施工  →  WorkBuddy 验证
 
 ## ④ 当前事实速查（施工前必须复核）
 
-- `CURRENT_SCHEMA = 9`：1 基础表 / 2 数据安全与配对 / 3 文件夹与批次 / 4 人像检测缓存 / 5 人工纠错 override 三列 / 6 AI 评分物化 / 7 分类类目跟图库 / 8 `auto_tags(category)` 索引 / 9 `llm_cache` 结果缓存。
+- `CURRENT_SCHEMA = 10`：1 基础表 / 2 数据安全与配对 / 3 文件夹与批次 / 4 人像检测缓存 / 5 人工纠错 override 三列 / 6 AI 评分物化 / 7 分类类目跟图库 / 8 `auto_tags(category)` 索引 / 9 `llm_cache` 结果缓存 / 10 `cull_*` 五表（`cull_groups` / `cull_group_items` / `cull_item_flags` / `cull_dismissals` / `cull_meta`）。
 - 默认外观已定案为**纯灰阶**（2026-11-23），G 案暖金 `#FDC75D` 已被取代；施工说明：`docs/_internal/plans/施工说明-纯灰阶默认外观.md`。任何配色改动前先读 `specs/theme-token/spec.md`。
 - 人像模型的获取方式是**本地导入**，不提供下载入口。
 - 更新源运行时由 `FRAMEPICK_UPDATE_URL` 覆盖（旧名 `PHOTOCOFFER_UPDATE_URL` / `LUNARIS_UPDATE_URL` 仍兼容）；未配置时自动更新为 disabled。
