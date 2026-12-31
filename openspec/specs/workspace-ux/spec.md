@@ -6,14 +6,15 @@
 
 ## ① 当前事实
 
-### 选中态
+### 选中态（2026-12-31 批次 2-B 澄清三类对象）
 
-| 视图 | 选中表现 | 明确禁止 |
+| 对象 | 选中表现 | 明确禁止 |
 | --- | --- | --- |
 | 网格 | **外环**（ring）标识选中 | — |
-| 瀑布流 | **仅 26px 勾徽标** | 无外环、无描边、无位移、无 `transition` |
+| 主图库瀑布流卡片（`Gallery.tsx` 的 `Card`，`role="option"`，`.card-thumb`） | **2px `var(--accent)` 内描边**（inset）；悬停为 1px `var(--accent-border)` + 图片 `scale(1.02)`；默认 1px `var(--border)` 细描边、无投影 | 黑色投影（`--shadow-1/2`）、悬停整卡上浮（`translateY`）、选中 3.5px 内环 + 1px 黑边、悬停与选中描边叠加两层 |
+| 人像工作台瀑布流卡片（`PortraitWorkspace`，例外） | **仅 26px 勾徽标** | 无外环、无描边、无位移、无 `transition` |
 
-> 瀑布流的勾徽标是唯一选中信号。给瀑布流卡片加 ring、border、transform 或过渡动画均视为回归。
+> 人像工作台的勾徽标仍是唯一选中信号（S3 例外）；主图库卡片规则见「主图库卡片交互与侧栏行样式」小节。
 
 ### 工作台结构
 
@@ -51,6 +52,14 @@
 - 语义搜图 / 存储位置 / 关于页保留全部功能与既有说明（文案迁入 `copy.ts`）；关键口径不得因分层被删除（清单见 change `add-ui-kit-and-settings-panels/archive/proposal.md` §3.3–3.4）。
 - 新增测试：`settingsCopy.test.ts`（关键文案存在 + 防「外部 Agent」旧称 + 防原生 `<select>`）、`agentConnection.test.ts`；`ui/selectLogic.test.ts` 见 `ui-kit` 域。
 
+### 主图库卡片交互与侧栏行样式（2026-12-31 批次 2-B）
+
+**主图库卡片（`Gallery.tsx` `Card` / `.card-thumb`）**：默认无投影、1px `var(--border)` 细描边；悬停 1px `var(--accent-border)` 描边 + 图片 `scale(1.02)`（`transition: transform var(--motion)`，`--r-3` 圆角与 `overflow: hidden` 裁切），不上浮整卡；选中与选中 + 悬停均为 2px `var(--accent)` inset 描边（不叠加悬停 1px）；键盘焦点沿用全局 `:focus-visible` 2px `--focus-ring` + offset 2px。**文件名**：移除 42% 整图渐变遮罩；图下常驻 24px 信息条（`FOOTER_H = 24`，计入瀑布流 `box.h`；`pickThumbQuality` 的 ratio 用 `box.h - FOOTER_H`；`fs-1`、`var(--muted)`、单行 truncate）。**触屏**：`@media (hover: none)` 下 `.card-actions` 常驻、取消 hover 描边与放大。选择 / 拖拽 / 右键 / 双击 / 键盘 Enter·Space / `aria-*` / 数据源未改；`PortraitWorkspace` 不动。
+
+**侧栏行样式（`Sidebar.tsx` / `styles.css` / `SidebarChevron.tsx`）**：`.side-item` 行高 **34**（原 38）；`.section-title` 高度 **30**（原 28）；`.side-item.active` 透明底 + `var(--text)` 提亮（粗体保留）+ `::before` **2px 竖条**（高 18px、圆角 1px、`var(--accent-emphasis)`）；`.active .count` 用 `var(--muted)`；未选中 hover 保持 `panel-2` 底；折叠箭头视觉 **8×8**（`SidebarChevron.tsx`：`size={8} strokeWidth={2}`，单独成文件保 `Sidebar.tsx` 非空行不增），行内展开按钮热区 **24×24**（`h-6 w-6`），分组标题整行可点；图标、标签 / 分类行不加图标、拖放提示（ring / inset shadow）与 IA 均不变（顶层三区 / 三模式留批次 3）。
+
+**行数与快照**：`Gallery.tsx` 非空 524、`Sidebar.tsx` 1449（与快照持平，未增）；`SidebarChevron.tsx` 13 非空（新文件 ≤350）。
+
 ### 视觉回归基线（2026-12-31）
 
 - 脚本：`scripts/check-screenshots.mjs`（`npm run check:screenshots` 校验 / `npm run update:screenshots` 重写），Electron + CDP 截图，sharp 逐像素 diff（通道差 >16 计差异像素；任一场景差异占比 >0.05% 判失败并产出 `.cache/screenshot-diff/report.json` 与 `*.diff.png`）。
@@ -63,7 +72,7 @@
 ## ② 硬约束
 
 1. 网格选中环保持既有样式与粗细；不得改色值（跟随 `theme-token` 的 accent-border / accent，禁止写死金色）。
-2. 瀑布流选中态只渲染 26px 勾徽标；不得出现外环、描边、位移、`transition` 属性或动画。
+2. 人像工作台瀑布流（`PortraitWorkspace`）选中态只渲染 26px 勾徽标；不得出现外环、描边、位移、`transition` 属性或动画（主图库卡片规则见硬约束 11）。
 3. 工作台保持三层；不新增"全部"开关或等价的总览入口。
 4. 样式改动不得同时改布局、字号、间距（纯灰阶施工说明的前提）。
 5. 视觉改动必须给网格与瀑布流两种视图、深色与浅色两套截图。
@@ -72,13 +81,15 @@
 8. 设置页六个标签的名称与副题以「设置页六个标签」表为准（不得再出现「外部 Agent」等旧称）；不得减少 / 新增标签或改变 id、顺序、图标与设置项数量。
 9. 设置页改动只进 `components/settings/` 面板 / hooks 或 `components/ui/` 原语（不得重建单文件巨石）；`SettingsDialog.tsx` 与 `components/settings/**` 每个非测试文件 ≤350 非空行（R3）；六页保持「用途 → 主区 → 高级折叠（`button[aria-expanded]`）」三段式，折叠不得用 `aria-hidden` / `inert` 隐藏交互控件。
 10. 信息分层不得删除既有说明信息（加密提示、http 警告、五能力短说明与状态行、额度/缓存规则、两条链路独立、AI 助手 13=7+6 边界句、旧键与端口/token 与换机说明、人像只取 `person` 范围、自动索引细节、分类类目限制、XMP 只写人的判断、缩略图三档/上限/清理/重建影响、诊断包不含照片·路径·Key·DB、卸载提示等）；配置导出/导入仍可从「设置 → 存储位置」使用，「关于」页不得再出现该组。
+11. 主图库卡片（`Gallery.tsx` `.card-thumb`）保持：无投影、默认 1px `--border`、悬停 1px `--accent-border` + `img scale(1.02)`、选中 / 选中+悬停 2px `--accent` inset（不叠加）、全局 `focus-visible` 焦点环保留；文件名保持图下常驻信息条（`FOOTER_H=24` 计入 `box.h`），不得恢复 42% 整图渐变遮罩或 hover-only 文件名；`hover: none` 下 `.card-actions` 常驻；不得改选择 / 拖拽 / 键盘 / aria 逻辑；`PortraitWorkspace` 例外不动。
+12. 侧栏行样式保持：`.side-item` 34 / `.section-title` 30 / 选中透明底 + 文字提亮 + 2px 竖条（`--accent-emphasis`）/ `.active .count` muted / 折叠箭头 8×8 且热区 ≥24×24；不改侧栏条目、排序、分组、拖放、折叠语义与信息架构（顶层三区归批次 3）；`Gallery.tsx` / `Sidebar.tsx` 非空行只许降。
 
 ---
 
 ## ③ 判定 / 验收
 
 - [ ] 网格视图：选中卡片有外环，未选中无外环；截图为证。
-- [ ] 瀑布流视图：选中只出现 26px 勾徽标；DOM 中无 ring/border/transform/transition 的选中态样式。
+- [ ] 人像工作台瀑布流视图：选中只出现 26px 勾徽标；DOM 中无 ring/border/transform/transition 的选中态样式。
 - [ ] 工作台三层结构不变；搜索全量源码与文案无"全部"开关残留。
 - [ ] 深色 / 浅色截图各一组；`npm run typecheck` 与 `npm test` 全绿。
 - [ ] 欢迎页 Logo 旁有同名可见文字时只播报一次「拾帧」；`npm run check:ui-guards` 全绿且无 `aria-hidden` / `inert` 新增。
@@ -87,3 +98,6 @@
 - [x] 批次 1（`refine-copy-and-naming`）仅 `05-settings` 场景因文案预期更新基线（3,523 px / 0.2587%，全部来自 tab 副题与皮肤提示语），其余 5 场景 0 差异；更新后复跑 6 场景 0 差异（2026-12-31）。
 - [x] 批次 2-A（`add-ui-kit-and-settings-panels`）落地：`SettingsDialog.tsx` 2,768 → 173 非空行；`components/settings/**` 26 文件与 `components/ui/**` 全部 ≤350 非空行；6 个 panel 均含 `PanelIntro` + `Collapsible`；配置导出/导入已在 `StorageDataSection` 且 `AboutPanel` 无该组；`check:architecture` 全绿、快照 30 条无上调；`npm test` 58 文件 / 339 用例全过（2026-12-31）。
 - [x] 批次 2-A 视觉回归：仅 `05-settings.png` 预期更新（282,496 → 278,464 B），`manifest.json` 未变；复跑 6 场景 0 差异（2026-12-31）。
+- [x] 批次 2-B（`refine-gallery-cards-and-sidebar`）：主图库卡片去投影 / 默认 1px / 悬停 1px + `scale(1.02)` / 选中 2px 不叠加；42% 渐变遮罩删除、图下 24px 文件名常驻（`FOOTER_H` 计入 `box.h`）；`@media (hover: none)` 常驻规则；`PortraitWorkspace` 无 diff（2026-12-31）。
+- [x] 批次 2-B 侧栏：`.side-item` 34、`.section-title` 30、选中透明底 + `var(--text)` + `::before` 2px×18px 竖条、`.active .count` muted、`SidebarChevron` 8×8 + 热区 24×24；`Gallery.tsx` 524 / `Sidebar.tsx` 1449 非空行不增；`check:architecture` 206 文件全绿（2026-12-31）。
+- [x] 批次 2-B 视觉基线：`02-empty-library`（62,634 → 64,043）、`03-gallery`（463,750 → 446,640）、`05-settings`（278,464 → 279,342）因侧栏 / 卡片预期更新，`01-welcome` / `04-lightbox` / `06-pick-delivery` 未变；复跑 6 场景 0 差异（2026-12-31）。

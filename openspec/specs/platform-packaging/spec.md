@@ -17,7 +17,7 @@
 | 原生模块 | `onnxruntime-node` / `@img/sharp*` 需按平台裁剪并 `asarUnpack`；`npmRebuild: false` |
 | 图标容器 | `win.icon = build/icon.ico`（7 帧 32bit RGBA PNG：16/24/32/48/64/128/256）、`mac.icon = build/icon.icns`（11 chunk Apple 标准 OSType）；由 `npm run gen:icons`（含 `scripts/pack-icons.mjs`）生成并提交，`npm run check:icon` 守卫；`build/icon.png` 路径保留 |
 | 工程守卫 | `scripts/stats.mjs`（`npm run stats`：162 非测试文件；总行 42,876 / 非空行 39,756；SCC 0；禁用词 0；双口径）；`scripts/check-architecture.mjs`（`npm run check:architecture`，`--self-test` / `--snapshot`）+ `scripts/architecture-baseline.json`（31 个 >350 非空行文件快照）；`build.yml` 在 `Icon check` 后执行 `Architecture guard` |
-| 视觉回归 | `scripts/check-screenshots.mjs`（`npm run check:screenshots` / `update:screenshots`）+ `tests/visual/baseline/` 6 张 1480×920 基线（classic+dark；场景 01-welcome / 02-empty-library / 03-gallery / 04-lightbox / 05-settings / 06-pick-delivery）+ `manifest.json`；`04-lightbox` 固定为「方案 B 锁定常显态」并断言 chrome 透明度后截图；本批**仅本地必跑**，未接 CI |
+| 视觉回归 | `scripts/check-screenshots.mjs`（`npm run check:screenshots` / `update:screenshots`）+ `tests/visual/baseline/` 6 张 1480×920 基线（classic+dark；场景 01-welcome / 02-empty-library / 03-gallery / 04-lightbox / 05-settings / 06-pick-delivery）+ `manifest.json`；`04-lightbox` 固定为「方案 B 锁定常显态」并断言 chrome 透明度后截图；本批**仅本地必跑**，未接 CI。2026-12-31 批次 2-B 尝试新增独立 `visual.yml`（`workflow_dispatch`）接入 CI——首跑 6 场景全部差异 0.13%–2.31%（CI runner 渲染环境差，同 commit 本地 0 差异，非代码回归），按 cut line 撤回该 workflow，结论仍**仅本地必跑**（失败 run 52930059788 留档；`workflow_dispatch` 需 workflow 位于默认分支 `main`） |
 
 ---
 
@@ -31,7 +31,8 @@
 6. 平台裁剪规则不得删掉当前构建目标的原生二进制；打包后用 `npm run verify:dist` 校验产物。
 7. 图标必须经多分辨率 `.ico` / `.icns` 直接提供，不得退化为单张 PNG 交给 electron-builder 缩放（会丢掉 `build/icons*` 中按档手工降级的 PNG，改用 512 等比缩放）；`build/icon.png` 路径不可删（窗口图标、files、README 引用）；CI 在打包前执行 `npm run check:icon`（守卫全档匣壁 + 井结构一致性与容器像素哈希）。
 8. 架构守卫在 CI 打包前执行（`npm run check:architecture`），四类规则不得放宽或绕过：① 非测试源码 0 循环依赖；② 依赖方向（renderer 不引 main / preload / electron / Node 内置；main 不引 renderer；preload 只引 shared / electron；shared 不引 main / renderer / preload / electron / Node）；③ 行数 ratchet（`scripts/architecture-baseline.json` 快照内 31 个文件非空行只许降；新文件非空行 ≤350；快照只能经显式 `--snapshot` 下调）；④ 非测试源码禁用 `: any` / `as any` / `@ts-ignore` / `@ts-expect-error` / 注释型 TODO·FIXME·HACK（不得把变量名 `todo` 误判）。违规应修代码，不得靠改脚本 / 删除快照条目放行。
-9. 性能基线只记录不设 CI 门槛：`npm run perf:check`（3 万条库）结果记录在 change 基线文档；统计/口径以 `npm run stats` 为唯一事实来源（双行数口径）。
+9. 性能基线只记录不设 CI 门槛：`npm run perf:check`（3 万条库）结果记录在 change 基线文档；统计/口径以 `npm run stats` 为唯一事实来源（双行数口径）；`scripts/perf-check.mjs` 在 spawn Electron 前按大小写不敏感删除 `ELECTRON_RUN_AS_NODE`（与 `check-screenshots.mjs` 同处理），自动化 shell 下可正常跑完。
+10. 视觉回归 CI 暂缓（2026-12-31 首次尝试失败撤回）：保持「本地必跑、受保护基线」口径；若未来重新接 CI，SHALL 先解决 CI runner 与本地渲染一致性（字体 / DPI / 软件渲染等）并取得连续 2 次稳定通过证据；SHALL NOT 改本地基线、阈值或收窄场景来迁就 CI 环境差异；CI 步骤不得进 `build.yml` 阻断发版。
 
 ---
 
@@ -45,3 +46,5 @@
 - [ ] `npm run check:icon` 全绿；EXE / NSIS 安装器 / 卸载器 / 快捷方式内嵌 7 帧 PNG（16–256），macOS 真机 Dock / 访达 / 关于本机图标与 `Contents/Resources/icon.icns` 复核通过。
 - [ ] `npm run check:architecture` 全绿（0 环 / 0 越界 / 快照未超 / 禁用词 0）并作为 `Architecture guard` 步骤在 CI 打包前执行；`node scripts/check-architecture.mjs --self-test` 通过。
 - [ ] `npm run check:screenshots` 连续两次通过（6 场景 0 差异）；临时改一处可见样式时非零退出并产出 diff 报告；改动基线须显式 `npm run update:screenshots` 并人工复核。
+- [x] `scripts/perf-check.mjs` 已剥离 `ELECTRON_RUN_AS_NODE`（大小写不敏感）；`ELECTRON_RUN_AS_NODE=1 npm run perf:check` 实测 exit 0（83.1s）（2026-12-31 批次 2-B）。
+- [x] 视觉回归 CI 首次尝试已记录并降级：`visual.yml` 首跑失败（6 场景 0.13%–2.31% 差异，run 52930059788）→ 已撤回、`build.yml` 未改、本地基线与阈值未动；结论「仅本地必跑」入规格（2026-12-31）。
