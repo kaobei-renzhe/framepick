@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react'
-import { ArrowLeft, Check, Pencil, Trash2 } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { ArrowLeft, Check, ImagePlus, Pencil, Trash2 } from 'lucide-react'
 import type { ProjectChip, ProjectPhoto, ProjectSummary } from '@shared/types'
 import { Button } from '../../components/ui'
 import { explainError } from '../../lib/errorHint'
 import ProjectPhotoGrid from './ProjectPhotoGrid'
 import { ProjectDeleteDialog, ProjectEditDialog } from './ProjectDialogs'
+import RetouchedBackfillDialog from './RetouchedBackfillDialog'
+import PairingPage from './PairingPage'
 import { PROJECTS_COPY } from './copy'
-import { projectChips, projectFlowSteps } from './projectView'
+import { canBackfill, projectChips, projectFlowSteps } from './projectView'
 import type { ProjectsController } from './useProjects'
 
 interface ProjectDetailProps {
@@ -42,6 +44,9 @@ export default function ProjectDetail({
   const [updatingDelivery, setUpdatingDelivery] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
+  const [backfillOpen, setBackfillOpen] = useState(false)
+  const [pairingOpen, setPairingOpen] = useState(false)
+  const [retouchedPhotos, setRetouchedPhotos] = useState<ProjectPhoto[] | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -84,9 +89,41 @@ export default function ProjectDetail({
   }, [projectId, chip, photoTick, loadPhotos])
 
   useEffect(() => {
-    onModalOpenChange?.(editOpen || deleteOpen)
+    let cancelled = false
+    loadPhotos(projectId, 'retouched')
+      .then((list) => {
+        if (!cancelled) setRetouchedPhotos(list)
+      })
+      .catch(() => {
+        if (!cancelled) setRetouchedPhotos([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [projectId, photoTick, loadPhotos])
+
+  useEffect(() => {
+    onModalOpenChange?.(editOpen || deleteOpen || backfillOpen || pairingOpen)
     return () => onModalOpenChange?.(false)
-  }, [editOpen, deleteOpen, onModalOpenChange])
+  }, [editOpen, deleteOpen, backfillOpen, pairingOpen, onModalOpenChange])
+
+  const retouchedCounts = useMemo(() => {
+    const map: Record<number, number> = {}
+    for (const item of retouchedPhotos ?? []) {
+      if (item.derivedFrom !== null) {
+        map[item.derivedFrom] = (map[item.derivedFrom] ?? 0) + 1
+      }
+    }
+    return map
+  }, [retouchedPhotos])
+
+  const refreshDetail = async (): Promise<void> => {
+    try {
+      const next = await loadProject(projectId)
+      setSummary(next)
+    } catch {}
+    setPhotoTick((value) => value + 1)
+  }
 
   const toggleDelivered = async (): Promise<void> => {
     if (!summary || updatingDelivery) return
@@ -144,9 +181,28 @@ export default function ProjectDetail({
         </div>
         {summary && (
           <div className="ml-auto flex items-center gap-1.5">
+            {!canBackfill(summary.stats.originals) && (
+              <span className="fs-1 text-[var(--faint)]">
+                {PROJECTS_COPY.backfillNeedsOriginals}
+              </span>
+            )}
             <Button
               size="sm"
-              variant={summary.deliveredAt === null ? 'primary' : 'ghost'}
+              variant="primary"
+              icon={<ImagePlus size={14} />}
+              disabled={!canBackfill(summary.stats.originals)}
+              title={
+                canBackfill(summary.stats.originals)
+                  ? PROJECTS_COPY.backfillAction
+                  : PROJECTS_COPY.backfillNeedsOriginals
+              }
+              onClick={() => setBackfillOpen(true)}
+            >
+              {PROJECTS_COPY.backfillAction}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
               icon={summary.deliveredAt === null ? <Check size={14} /> : undefined}
               disabled={updatingDelivery}
               onClick={() => void toggleDelivered()}
@@ -155,7 +211,12 @@ export default function ProjectDetail({
                 ? PROJECTS_COPY.markDelivered
                 : PROJECTS_COPY.unmarkDelivered}
             </Button>
-            <Button size="sm" variant="ghost" icon={<Pencil size={14} />} onClick={() => setEditOpen(true)}>
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={<Pencil size={14} />}
+              onClick={() => setEditOpen(true)}
+            >
               {PROJECTS_COPY.edit}
             </Button>
             <Button
@@ -172,13 +233,11 @@ export default function ProjectDetail({
 
       <div className="min-h-0 flex-1 overflow-y-auto p-5">
         {error ? (
-          <div className="rounded-2xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-3 py-2 fs-2 leading-5 text-[var(--danger-text)]">
-            {error}
-          </div>
+          <div className="rounded-2xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-3 py-2 fs-2 leading-5 text-[var(--danger-text)]">{error}</div>
         ) : !summary ? (
           <div className="fs-2 text-[var(--muted)]">{PROJECTS_COPY.listLoading}</div>
         ) : (
-          <div className="mx-auto max-w-[1080px] space-y-4">
+          <div className="mx-auto max-w-[1080px] space-y-4" data-project-detail>
             <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
               {projectFlowSteps(summary.stats).map((step, index) => (
                 <div
@@ -224,10 +283,24 @@ export default function ProjectDetail({
               })}
             </div>
 
-            {photoError && (
-              <div className="rounded-2xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-3 py-2 fs-2 leading-5 text-[var(--danger-text)]">
-                {photoError}
+            {summary.stats.pendingPairing > 0 && (
+              <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--warn-border)] bg-[var(--warn-soft)] px-3 py-2">
+                <span className="fs-2 text-[var(--warn)]">
+                  {PROJECTS_COPY.pendingBanner(summary.stats.pendingPairing)}
+                </span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="ml-auto px-2"
+                  onClick={() => setPairingOpen(true)}
+                >
+                  {PROJECTS_COPY.goPairing}
+                </Button>
               </div>
+            )}
+
+            {photoError && (
+              <div className="rounded-2xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-3 py-2 fs-2 leading-5 text-[var(--danger-text)]">{photoError}</div>
             )}
             <ProjectPhotoGrid
               photos={photos}
@@ -235,11 +308,30 @@ export default function ProjectDetail({
               loading={loadingPhotos}
               removingId={removingId}
               onRemove={(itemId) => void handleRemove(itemId)}
+              retouchedCounts={retouchedCounts}
+              onOpenPairing={() => setPairingOpen(true)}
             />
           </div>
         )}
       </div>
 
+      {backfillOpen && summary && (
+        <RetouchedBackfillDialog
+          projectId={summary.id} backfill={controller.backfill}
+          importProgress={controller.importProgress}
+          onClose={() => setBackfillOpen(false)}
+          onDone={() => void refreshDetail()}
+          onGoPairing={() => { setBackfillOpen(false); setPairingOpen(true) }}
+        />
+      )}
+      {pairingOpen && summary && (
+        <PairingPage
+          projectId={summary.id} controller={controller}
+          onClose={() => { setPairingOpen(false); void refreshDetail() }}
+          onChanged={() => void refreshDetail()}
+          onNotify={onNotify}
+        />
+      )}
       {editOpen && summary && (
         <ProjectEditDialog
           project={summary}

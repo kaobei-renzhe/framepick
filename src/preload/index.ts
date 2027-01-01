@@ -20,14 +20,10 @@ import type {
 } from '../shared/types'
 
 const api: Api = {
-  pickLibraryDir: () => ipcRenderer.invoke('library:pick'), createLibrary: (dir: string) => ipcRenderer.invoke('library:create', dir),
-  openLibrary: (dir: string) => ipcRenderer.invoke('library:open', dir), lastLibrary: () => ipcRenderer.invoke('library:last'),
-  getLibraryStorage: () => ipcRenderer.invoke('library:storage'), exportSettings: () => ipcRenderer.invoke('settings:export'),
-  importSettings: () => ipcRenderer.invoke('settings:import'), getUseCase: () => ipcRenderer.invoke('settings:useCase:get'),
-  saveUseCase: (value) => ipcRenderer.invoke('settings:useCase:save', value), getGrownFeatures: () => ipcRenderer.invoke('settings:grownFeatures:get'),
-  saveGrownFeatures: (features) => ipcRenderer.invoke('settings:grownFeatures:save', features), agentAccessGet: () => ipcRenderer.invoke('agent:access:get'),
-  agentAccessSet: (settings) => ipcRenderer.invoke('agent:access:set', settings), agentAuditRecent: () => ipcRenderer.invoke('agent:audit:recent'),
-  agentMcpSnippet: () => ipcRenderer.invoke('agent:mcp:snippet'), appInfo: () => ipcRenderer.invoke('app:info'),
+  pickLibraryDir: () => ipcRenderer.invoke('library:pick'), createLibrary: (dir: string) => ipcRenderer.invoke('library:create', dir), openLibrary: (dir: string) => ipcRenderer.invoke('library:open', dir), lastLibrary: () => ipcRenderer.invoke('library:last'),
+  getLibraryStorage: () => ipcRenderer.invoke('library:storage'), exportSettings: () => ipcRenderer.invoke('settings:export'), importSettings: () => ipcRenderer.invoke('settings:import'), getUseCase: () => ipcRenderer.invoke('settings:useCase:get'),
+  saveUseCase: (value) => ipcRenderer.invoke('settings:useCase:save', value), getGrownFeatures: () => ipcRenderer.invoke('settings:grownFeatures:get'), saveGrownFeatures: (features) => ipcRenderer.invoke('settings:grownFeatures:save', features), agentAccessGet: () => ipcRenderer.invoke('agent:access:get'),
+  agentAccessSet: (settings) => ipcRenderer.invoke('agent:access:set', settings), agentAuditRecent: () => ipcRenderer.invoke('agent:audit:recent'), agentMcpSnippet: () => ipcRenderer.invoke('agent:mcp:snippet'), appInfo: () => ipcRenderer.invoke('app:info'),
   exportDiagnostic: () => ipcRenderer.invoke('diag:export'), openLogDir: () => ipcRenderer.invoke('diag:openLogDir'),
   reportRendererError: (payload) => ipcRenderer.invoke('diag:rendererError', payload),
   updateStatus: () => ipcRenderer.invoke('update:status'),
@@ -140,6 +136,10 @@ const api: Api = {
   projectsRemovePhoto: (input) => ipcRenderer.invoke('projects:removePhoto', input),
   projectsPhotos: (input) => ipcRenderer.invoke('projects:photos', input),
   projectsSetDelivered: (input) => ipcRenderer.invoke('projects:setDelivered', input),
+  projectsBackfill: (input) => ipcRenderer.invoke('projects:backfill', input),
+  projectsCandidates: (input) => ipcRenderer.invoke('projects:candidates', input),
+  projectsPair: (input) => ipcRenderer.invoke('projects:pair', input),
+  projectsUnpair: (input) => ipcRenderer.invoke('projects:unpair', input),
 
   finalsDefaults: () => ipcRenderer.invoke('finals:defaults'),
   finalsExport: (input) => ipcRenderer.invoke('finals:export', input),

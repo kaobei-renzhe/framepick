@@ -1,4 +1,11 @@
-import type { ImportProgress, ProjectChip, ProjectStats } from '@shared/types'
+import type {
+  BackfillReport,
+  ImportProgress,
+  PairCandidate,
+  ProjectChip,
+  ProjectPhoto,
+  ProjectStats
+} from '@shared/types'
 import { PROJECTS_COPY } from './copy'
 
 export type ProjectFlowKey = 'originals' | 'retouchedOriginals' | 'selected' | 'delivered'
@@ -65,4 +72,84 @@ export function importProgressText(progress: ImportProgress | null): string {
 export function importPercent(progress: ImportProgress | null): number {
   if (!progress || !progress.total) return 0
   return Math.min(100, Math.round((progress.done / progress.total) * 100))
+}
+
+export function backfillSummaryLines(
+  report: BackfillReport
+): Array<{ key: string; text: string }> {
+  const lines = [
+    {
+      key: 'claim',
+      text: PROJECTS_COPY.backfillClaimLine(
+        report.claimed,
+        report.linked.explicit,
+        report.linked.basename,
+        report.linked.exif
+      )
+    },
+    {
+      key: 'pending',
+      text: PROJECTS_COPY.backfillPendingLine(
+        report.pending,
+        report.ambiguous,
+        report.unmatched
+      )
+    },
+    { key: 'missing', text: PROJECTS_COPY.backfillMissingLine(report.originalsWithoutRetouched) },
+    { key: 'multi', text: PROJECTS_COPY.backfillMultiLine(report.multiPerOriginal) }
+  ]
+  if (report.skippedExisting > 0) {
+    lines.push({
+      key: 'skippedExisting',
+      text: PROJECTS_COPY.backfillSkippedExistingLine(report.skippedExisting)
+    })
+  }
+  if (report.skippedOriginal > 0) {
+    lines.push({
+      key: 'skippedOriginal',
+      text: PROJECTS_COPY.backfillSkippedOriginalLine(report.skippedOriginal)
+    })
+  }
+  return lines
+}
+
+export function sourceBadgeText(
+  photo: Pick<ProjectPhoto, 'role' | 'linkMethod' | 'derivedFrom'>
+): string | null {
+  if (photo.role !== 'retouched') return null
+  if (photo.derivedFrom === null || !photo.linkMethod) return PROJECTS_COPY.sourceBadges.pending
+  return PROJECTS_COPY.sourceBadges[photo.linkMethod] ?? PROJECTS_COPY.sourceBadges.pending
+}
+
+export function candidateClueText(candidates: PairCandidate[]): string {
+  if (candidates.length === 0) return PROJECTS_COPY.pairingClueNone
+  const reason = candidates[0].reason ?? 'basename'
+  if (reason === 'exif') {
+    return candidates.length === 1
+      ? PROJECTS_COPY.pairingClueExifUnique
+      : PROJECTS_COPY.pairingClueExifMulti(candidates.length)
+  }
+  return candidates.length === 1
+    ? PROJECTS_COPY.pairingClueSameName(candidates[0].name)
+    : PROJECTS_COPY.pairingClueSameNameMulti(candidates.length)
+}
+
+export function multiBadgeText(count: number): string | null {
+  return count >= 2 ? PROJECTS_COPY.multiRetouchedBadge(count) : null
+}
+
+export function existingRetouchedBadge(count: number): string | null {
+  return count > 0 ? PROJECTS_COPY.pairingCandidateExisting(count) : null
+}
+
+export function pairProgressText(remaining: number, total: number): string {
+  return PROJECTS_COPY.pairingProgress(remaining, total)
+}
+
+export function confidenceText(confidence: number | null): string {
+  return confidence === null ? '' : PROJECTS_COPY.pairingConfidence(confidence)
+}
+
+export function canBackfill(originals: number): boolean {
+  return originals > 0
 }

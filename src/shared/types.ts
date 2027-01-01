@@ -521,6 +521,16 @@ export interface ProjectListResult { projects: ProjectSummary[]; ungrouped: numb
 export interface ProjectFolderCreateResult {
   project: ProjectSummary; imported: { added: number; skipped: number; failed: number }
 }
+export interface BackfillCounts { explicit: number; basename: number; exif: number }
+export interface BackfillReport {
+  claimed: number; imported: number; skippedOriginal: number; skippedExisting: number
+  linked: BackfillCounts; pending: number; ambiguous: number; unmatched: number
+  multiPerOriginal: number; originalsWithoutRetouched: number
+}
+export interface BackfillInput { projectId: number; paths: string[] }
+export interface PairCandidate { itemId: number; name: string; reason: 'basename' | 'exif' | null; alreadyRetouched: number }
+export interface PairInput { projectId: number; retouchedId: number; originalId: number }
+export interface UnpairInput { projectId: number; retouchedId: number }
 
 /* ─────────────── 导出成品 ─────────────── */
 
@@ -816,8 +826,7 @@ export interface XmpImportResult {
 }
 
 export interface Api {
-  pickLibraryDir: () => Promise<string | null>; createLibrary: (dir: string) => Promise<string>
-  openLibrary: (dir: string) => Promise<string>; lastLibrary: () => Promise<LastLibraryResult>
+  pickLibraryDir: () => Promise<string | null>; createLibrary: (dir: string) => Promise<string>; openLibrary: (dir: string) => Promise<string>; lastLibrary: () => Promise<LastLibraryResult>
   /** 索引（library.db / 缩略图 / 预览）当前放在哪 */
   getLibraryStorage: () => Promise<LibraryStorage | null>
   /** 把偏好设置导出成 JSON；返回 null 表示用户取消 */
@@ -829,8 +838,7 @@ export interface Api {
   /** 用过即常驻的摄影功能 */
   getGrownFeatures: () => Promise<GrownFeature[]>; saveGrownFeatures: (features: GrownFeature[]) => Promise<GrownFeature[]>
   /** 外部 Agent 接入（MCP 网关）：设置读写、审计与配置片段 */
-  agentAccessGet: () => Promise<AgentAccessSettings>; agentAccessSet: (settings: AgentAccessSettings) => Promise<AgentAccessSettings>
-  agentAuditRecent: () => Promise<AgentAuditEntry[]>; agentMcpSnippet: () => Promise<string>
+  agentAccessGet: () => Promise<AgentAccessSettings>; agentAccessSet: (settings: AgentAccessSettings) => Promise<AgentAccessSettings>; agentAuditRecent: () => Promise<AgentAuditEntry[]>; agentMcpSnippet: () => Promise<string>
   /** 关于页：版本与数据目录 */
   appInfo: () => Promise<AppInfo>
   /** 导出脱敏诊断包（日志 + 环境信息）；取消保存时返回 null */
@@ -874,8 +882,7 @@ export interface Api {
   /** 瀑布流缩略图清晰度 */
   getThumbQuality: () => Promise<ThumbQualityPref>; saveThumbQuality: (pref: ThumbQualityPref) => Promise<ThumbQualityPref>
   /** 人像工作台瀑布流卡片宽度 */
-  getPortraitThumbSize: () => Promise<number>; savePortraitThumbSize: (size: number) => Promise<number>
-  getPortraitColumns: () => Promise<number>; savePortraitColumns: (columns: number) => Promise<number>
+  getPortraitThumbSize: () => Promise<number>; savePortraitThumbSize: (size: number) => Promise<number>; getPortraitColumns: () => Promise<number>; savePortraitColumns: (columns: number) => Promise<number>
   /** 三档缩略图各占多少磁盘 */
   thumbCacheStats: () => Promise<ThumbCacheStats>
   /** 清理缩略图缓存（high = 只删高清档） */
@@ -907,15 +914,10 @@ export interface Api {
   /** 彻底删除记录与缩略图缓存；不动磁盘上的原图 */
   purgeItems: (ids: number[]) => Promise<void>
   /** 清空回收站，返回删除的条数 */
-  purgeAllTrashed: () => Promise<number>; copyImage: (id: number) => Promise<boolean>
-  stackItems: (ids: number[]) => Promise<number>; unstack: (stackId: number) => Promise<void>
-  rescan: () => Promise<{ missing: number; restored: number }>; stats: () => Promise<Stats>
-  listTags: () => Promise<Tag[]>
+  purgeAllTrashed: () => Promise<number>; copyImage: (id: number) => Promise<boolean>; stackItems: (ids: number[]) => Promise<number>; unstack: (stackId: number) => Promise<void>; rescan: () => Promise<{ missing: number; restored: number }>; stats: () => Promise<Stats>; listTags: () => Promise<Tag[]>
   /** 人像工作台：维度与取值 */
-  listFacets: () => Promise<Facet[]>; createFacet: (name: string) => Promise<Facet>
-  renameFacet: (id: string, name: string) => Promise<void>; deleteFacet: (id: string) => Promise<void>
-  createFacetValue: (facetId: string, name: string) => Promise<FacetValue>; setItemFacet: (itemId: number, facetId: string, tagIds: number[]) => Promise<void>
-  bulkSetFacetValue: (itemIds: number[], facetId: string, tagId: number, add: boolean) => Promise<void>; createTag: (name: string, color?: string, parentId?: number | null) => Promise<Tag>
+  listFacets: () => Promise<Facet[]>; createFacet: (name: string) => Promise<Facet>; renameFacet: (id: string, name: string) => Promise<void>; deleteFacet: (id: string) => Promise<void>
+  createFacetValue: (facetId: string, name: string) => Promise<FacetValue>; setItemFacet: (itemId: number, facetId: string, tagIds: number[]) => Promise<void>; bulkSetFacetValue: (itemIds: number[], facetId: string, tagId: number, add: boolean) => Promise<void>; createTag: (name: string, color?: string, parentId?: number | null) => Promise<Tag>
   deleteTag: (id: number) => Promise<void>
   /** 调整标签层级：parentId 为 null 时移回顶层 */
   setTagParent: (id: number, parentId: number | null) => Promise<void>; setTag: (itemIds: number[], tagId: number, add: boolean) => Promise<void>
@@ -927,10 +929,8 @@ export interface Api {
   /** 移动到 parentId 下；index 是在目标同级里的位置 */
   moveFolder: (id: number, parentId: number | null, index: number) => Promise<void>
   /** itemId 为 null 时清掉自定义封面，回到第一张图兜底 */
-  setFolderCover: (id: number, itemId: number | null) => Promise<void>; deleteFolder: (id: number) => Promise<void>
-  addToFolder: (itemIds: number[], folderId: number) => Promise<void>; removeFromFolder: (itemIds: number[], folderId: number) => Promise<void>
-  listSmart: () => Promise<SmartFolder[]>; saveSmart: (name: string, filter: FilterState) => Promise<SmartFolder>
-  deleteSmart: (id: number) => Promise<void>
+  setFolderCover: (id: number, itemId: number | null) => Promise<void>; deleteFolder: (id: number) => Promise<void>; addToFolder: (itemIds: number[], folderId: number) => Promise<void>; removeFromFolder: (itemIds: number[], folderId: number) => Promise<void>
+  listSmart: () => Promise<SmartFolder[]>; saveSmart: (name: string, filter: FilterState) => Promise<SmartFolder>; deleteSmart: (id: number) => Promise<void>
   /** 客户选片：上次的输出目录与客户名 */
   pickDefaults: () => Promise<PickDefaults>
   /** 生成自包含选片页；用户取消保存时返回 null */
@@ -952,14 +952,14 @@ export interface Api {
   /** 选一个 logo 文件，返回路径；取消返回 null */
   pickPickLogo: () => Promise<string | null>
   /** 解析客户回传的文本，先预览再落库 */
-  pickReplyPreview: (sessionId: number, text: string) => Promise<PickReplyPreview>; pickApplyReply: (sessionId: number, preview: PickReplyPreview) => Promise<PickApplyResult>
-  onPickProgress: (cb: (progress: PickExportProgress) => void) => () => void; projectsList: () => Promise<ProjectListResult>
-  projectsGet: (projectId: number) => Promise<ProjectSummary>; projectsCreate: (input: ProjectCreateInput) => Promise<ProjectSummary>
-  projectsCreateFromFolder: (input: ProjectFolderInput) => Promise<ProjectFolderCreateResult>; projectsUpdate: (input: ProjectUpdateInput) => Promise<ProjectSummary>
-  projectsDelete: (projectId: number) => Promise<void>
-  projectsRemovePhoto: (input: { projectId: number; itemId: number }) => Promise<ProjectSummary>
-  projectsPhotos: (input: { projectId: number; chip: ProjectChip }) => Promise<ProjectPhoto[]>
-  projectsSetDelivered: (input: { projectId: number; delivered: boolean }) => Promise<ProjectSummary>
+  pickReplyPreview: (sessionId: number, text: string) => Promise<PickReplyPreview>; pickApplyReply: (sessionId: number, preview: PickReplyPreview) => Promise<PickApplyResult>; onPickProgress: (cb: (progress: PickExportProgress) => void) => () => void; projectsList: () => Promise<ProjectListResult>
+  projectsGet: (projectId: number) => Promise<ProjectSummary>; projectsCreate: (input: ProjectCreateInput) => Promise<ProjectSummary>; projectsCreateFromFolder: (input: ProjectFolderInput) => Promise<ProjectFolderCreateResult>; projectsUpdate: (input: ProjectUpdateInput) => Promise<ProjectSummary>
+  projectsDelete: (projectId: number) => Promise<void>; projectsRemovePhoto: (input: { projectId: number; itemId: number }) => Promise<ProjectSummary>
+  projectsPhotos: (input: { projectId: number; chip: ProjectChip }) => Promise<ProjectPhoto[]>; projectsSetDelivered: (input: { projectId: number; delivered: boolean }) => Promise<ProjectSummary>
+  projectsBackfill: (input: BackfillInput) => Promise<BackfillReport>
+  projectsCandidates: (input: { projectId: number; retouchedId: number }) => Promise<PairCandidate[]>
+  projectsPair: (input: PairInput) => Promise<ProjectSummary>
+  projectsUnpair: (input: UnpairInput) => Promise<ProjectSummary>
   /** 导出成品：上次的目录与参数 */
   finalsDefaults: () => Promise<FinalsDefaults>
   /** 导出成品到用户选的文件夹；取消时返回 null */

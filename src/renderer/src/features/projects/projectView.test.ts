@@ -1,15 +1,29 @@
 import { describe, expect, it } from 'vitest'
-import type { ImportProgress, ProjectStats } from '@shared/types'
+import type {
+  BackfillReport,
+  ImportProgress,
+  PairCandidate,
+  ProjectPhoto,
+  ProjectStats
+} from '@shared/types'
 import {
+  backfillSummaryLines,
+  canBackfill,
   canCreateProject,
   canSubmitEdit,
+  candidateClueText,
+  confidenceText,
+  existingRetouchedBadge,
   importPercent,
   importProgressText,
+  multiBadgeText,
   nameError,
+  pairProgressText,
   projectChips,
   projectFlowSteps,
   projectPhotoEmptyText,
   projectStatsLine,
+  sourceBadgeText,
   ungroupedHintText
 } from './projectView'
 
@@ -97,5 +111,94 @@ describe('projectView 纯函数', () => {
     expect(importPercent(null)).toBe(0)
     expect(importPercent(scanning)).toBe(0)
     expect(importPercent(importing)).toBe(25)
+  })
+})
+
+describe('回填摘要 / 来源徽标 / 配对线索', () => {
+  const report: BackfillReport = {
+    claimed: 9,
+    imported: 5,
+    skippedOriginal: 1,
+    skippedExisting: 2,
+    linked: { explicit: 1, basename: 4, exif: 2 },
+    pending: 3,
+    ambiguous: 1,
+    unmatched: 2,
+    multiPerOriginal: 1,
+    originalsWithoutRetouched: 4
+  }
+
+  it('backfillSummaryLines 输出四行摘要与跳过行', () => {
+    const lines = backfillSummaryLines(report)
+    expect(lines.map((line) => line.text)).toEqual([
+      '认领 9 张成片：显式 1 · 基名 4 · EXIF 2',
+      '待配对 3 张（歧义 1 · 无候选 2）',
+      '原片还缺成片 4 张',
+      '同一原片多张成片 1 处',
+      '已认领过（跳过 2 张）',
+      '已是原片（跳过 1 张）'
+    ])
+    expect(lines[0].key).toBe('claim')
+    expect(lines[4].key).toBe('skippedExisting')
+    const clean = backfillSummaryLines({
+      ...report,
+      skippedExisting: 0,
+      skippedOriginal: 0
+    })
+    expect(clean).toHaveLength(4)
+  })
+
+  it('sourceBadgeText 区分五种来源与待配对，原片返回 null', () => {
+    const photo = (overrides: Partial<ProjectPhoto>): Pick<ProjectPhoto, 'role' | 'linkMethod' | 'derivedFrom'> => ({
+      role: 'retouched',
+      linkMethod: null,
+      derivedFrom: null,
+      ...overrides
+    })
+    expect(sourceBadgeText(photo({ role: 'original' }))).toBeNull()
+    expect(sourceBadgeText(photo({ linkMethod: 'explicit', derivedFrom: 1 }))).toBe('显式')
+    expect(sourceBadgeText(photo({ linkMethod: 'basename', derivedFrom: 1 }))).toBe('基名')
+    expect(sourceBadgeText(photo({ linkMethod: 'exif', derivedFrom: 1 }))).toBe('EXIF')
+    expect(sourceBadgeText(photo({ linkMethod: 'manual', derivedFrom: 1 }))).toBe('人工')
+    expect(sourceBadgeText(photo({ linkMethod: null, derivedFrom: null }))).toBe('待配对')
+  })
+
+  it('candidateClueText 覆盖同名 / EXIF / 多候选 / 无线索', () => {
+    const candidate = (itemId: number, name: string, reason: PairCandidate['reason']): PairCandidate => ({
+      itemId,
+      name,
+      reason,
+      alreadyRetouched: 0
+    })
+    expect(candidateClueText([])).toBe('没有匹配线索')
+    expect(candidateClueText([candidate(1, 'DSC001.jpg', 'basename')])).toBe(
+      '与原片 DSC001.jpg 同名'
+    )
+    expect(candidateClueText([candidate(1, 'DSC001.jpg', 'exif')])).toBe('EXIF 与 1 张原片一致')
+    expect(
+      candidateClueText([
+        candidate(1, 'A.jpg', 'basename'),
+        candidate(2, 'B.jpg', 'basename')
+      ])
+    ).toBe('与原片同名（2 张候选）')
+    expect(
+      candidateClueText([
+        candidate(1, 'A.jpg', 'exif'),
+        candidate(2, 'B.jpg', 'exif')
+      ])
+    ).toBe('EXIF 与 2 张原片一致')
+  })
+
+  it('一对多角标 / 候选角标 / 进度 / 置信度 / 回填启用条件', () => {
+    expect(multiBadgeText(1)).toBeNull()
+    expect(multiBadgeText(2)).toBe('成片 ×2')
+    expect(existingRetouchedBadge(0)).toBeNull()
+    expect(existingRetouchedBadge(2)).toBe('已有 2 张成片')
+    expect(pairProgressText(2, 5)).toBe('待配对 2 / 5')
+    expect(confidenceText(null)).toBe('')
+    expect(confidenceText(0.85)).toBe('85%')
+    expect(confidenceText(1)).toBe('100%')
+    expect(canBackfill(0)).toBe(false)
+    expect(canBackfill(3)).toBe(true)
   })
 })

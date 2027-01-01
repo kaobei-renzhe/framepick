@@ -119,9 +119,16 @@ const SCENES = [
   {
     id: '14-project-detail',
     file: '14-project-detail.png',
-    description: '项目详情（批次 4-A 新增：冬日街拍）',
+    description: '项目详情（批次 4-B 更新：回填后成片与来源徽标）',
     state:
-      '确定性 fixture：项目「冬日街拍」/ 客户「林小满」/ 6 张原片其中 3 张 flag=1；进度四步 入围 6 · 已修 0 · 已选 3 · 已交付 0，四 chips（原片）与 6 张缩略图网格'
+      '确定性 fixture：项目「冬日街拍」/ 客户「林小满」/ 6 张原片其中 3 张 flag=1；回填后 6 张成片（显式 1 / 基名 2 / EXIF 1 / 人工 1 / 待配对 1）；进度四步 入围 6 · 已修 4 · 已选 3 · 已交付 0，待配对提示条 1 张 + 成片 chip 的 6 张缩略图与来源徽标'
+  },
+  {
+    id: '15-pairing',
+    file: '15-pairing.png',
+    description: '人工配对页（批次 4-B 新增）',
+    state:
+      '项目「冬日街拍」1 张待配对成片 → 2 张同名候选原片（其中 1 张带「已有 2 张成片」角标）；顶栏 待配对 1 / 6 + 待配对/已配对页签 + 成片大图 + 匹配线索行'
   }
 ]
 const sceneIds = new Set(SCENES.map((scene) => scene.id))
@@ -982,12 +989,14 @@ try {
   if (!onlyScene || onlyScene === '12-cull-compare') {
     captured.set('12-cull-compare', await screenshot(cdp, '12-cull-compare'))
   }
-  step('场景 12-cull-compare 完成，注入项目 fixture 并截取 14-project-detail')
+  step('场景 12-cull-compare 完成，注入项目 fixture 并截取 14-project-detail / 15-pairing')
 
-  // 14：确定性项目 fixture（直插 DB；6 张原片其中 3 张 flag=1）→ 交付 → 项目页签 → 详情
+  // 14/15：确定性项目 fixture（直插 DB）——6 原片（含 DSC001/DSC001_成片，供多候选）+ 6 成片（显式/基名/EXIF/人工/待配对）
   {
     const db = new Database(join(library, 'library.db'))
-    const ids = (db.prepare('SELECT id FROM items ORDER BY id LIMIT 6').all()).map((row) => row.id)
+    const allIds = db.prepare('SELECT id FROM items ORDER BY id LIMIT 12').all().map((row) => row.id)
+    const originals = allIds.slice(0, 6)
+    const retouched = allIds.slice(6, 12)
     const createdAt = 1760000000000
     db.exec('DELETE FROM project_items; DELETE FROM projects;')
     const projectId = Number(
@@ -997,12 +1006,28 @@ try {
         )
         .run(createdAt, createdAt).lastInsertRowid
     )
-    const setFlag = db.prepare('UPDATE items SET flag = 1 WHERE id = ?')
-    for (const id of ids.slice(0, 3)) setFlag.run(id)
+    const rename = db.prepare('UPDATE items SET name = ?, flag = ? WHERE id = ?')
+    const originalNames = ['DSC001.jpg', 'DSC002.jpg', 'DSC003.jpg', 'DSC001_成片.jpg', 'vshot-05.jpg', 'vshot-06.jpg']
+    originals.forEach((id, index) => rename.run(originalNames[index], index < 3 ? 1 : 0, id))
+    const retouchedNames = [
+      'DSC001.jpg',
+      'DSC002_成片.jpg',
+      '客户-003.jpg',
+      '客户-005.jpg',
+      'DSC001_final.jpg',
+      'DSC001-Edit.jpg'
+    ]
+    retouched.forEach((id, index) => rename.run(retouchedNames[index], 0, id))
     const insertItem = db.prepare(
-      "INSERT INTO project_items(project_id, item_id, role, derived_from, link_method, confidence, added_at) VALUES(?, ?, 'original', NULL, NULL, NULL, ?)"
+      'INSERT INTO project_items(project_id, item_id, role, derived_from, link_method, confidence, added_at) VALUES(?, ?, ?, ?, ?, ?, ?)'
     )
-    ids.forEach((id, index) => insertItem.run(projectId, id, createdAt + index))
+    originals.forEach((id, index) => insertItem.run(projectId, id, 'original', null, null, null, createdAt + index))
+    insertItem.run(projectId, retouched[0], 'retouched', originals[0], 'explicit', 1, createdAt + 100)
+    insertItem.run(projectId, retouched[1], 'retouched', originals[1], 'basename', 0.85, createdAt + 101)
+    insertItem.run(projectId, retouched[2], 'retouched', originals[2], 'exif', 0.8, createdAt + 102)
+    insertItem.run(projectId, retouched[3], 'retouched', originals[4], 'manual', 1, createdAt + 103)
+    insertItem.run(projectId, retouched[4], 'retouched', null, null, null, createdAt + 104)
+    insertItem.run(projectId, retouched[5], 'retouched', originals[0], 'basename', 0.85, createdAt + 105)
     db.close()
   }
   await cdp.eval(`(() => {
@@ -1032,6 +1057,20 @@ try {
     })()`,
     '项目详情缩略图加载完成'
   )
+  await cdp.eval(`document.querySelector('[data-project-chip="retouched"]').click()`)
+  await waitFor(
+    cdp,
+    `document.body.innerText.includes('显式') && document.body.innerText.includes('基名') && document.body.innerText.includes('EXIF') && document.body.innerText.includes('人工') && document.body.innerText.includes('待配对') && document.body.innerText.includes('1 张成片待配对')`,
+    '成片来源徽标与待配对提示'
+  )
+  await waitFor(
+    cdp,
+    `(() => {
+      const imgs = [...document.querySelectorAll('img')].filter((img) => img.src.startsWith('thumb://'))
+      return imgs.length >= 6 && imgs.every((img) => img.complete && img.naturalWidth > 0)
+    })()`,
+    '成片缩略图加载完成'
+  )
   await cdp.send('Input.dispatchMouseEvent', {
     type: 'mouseMoved',
     x: VIEWPORT.width / 2,
@@ -1042,7 +1081,45 @@ try {
   if (!onlyScene || onlyScene === '14-project-detail') {
     captured.set('14-project-detail', await screenshot(cdp, '14-project-detail'))
   }
-  step('场景 14-project-detail 完成，退出 Electron')
+  step('场景 14-project-detail 完成，打开配对页截取 15-pairing')
+
+  await cdp.eval(`(() => {
+    const buttons = [...document.querySelectorAll('button')]
+    const btn = buttons.find((b) => b.textContent.trim() === '去配对')
+    if (!btn) return false
+    btn.click()
+    return true
+  })()`)
+  await waitFor(cdp, `!!document.querySelector('#pairing-title')`, '配对页打开')
+  await waitFor(
+    cdp,
+    `document.querySelectorAll('[data-pairing-pending]').length === 1 && document.querySelectorAll('[data-pairing-candidate]').length === 2`,
+    '待配对成片与两张候选原片'
+  )
+  await waitFor(
+    cdp,
+    `document.body.innerText.includes('已有 2 张成片') && document.body.innerText.includes('待配对 1 / 6')`,
+    '候选角标与配对进度'
+  )
+  await waitFor(
+    cdp,
+    `(() => {
+      const imgs = [...document.querySelectorAll('img')]
+      return imgs.length >= 4 && imgs.every((img) => img.complete && img.naturalWidth > 0)
+    })()`,
+    '配对页图片加载完成'
+  )
+  await cdp.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: VIEWPORT.width / 2,
+    y: 8
+  })
+  await waitStableText(cdp, 300, 4000)
+  await settle(cdp, 300)
+  if (!onlyScene || onlyScene === '15-pairing') {
+    captured.set('15-pairing', await screenshot(cdp, '15-pairing'))
+  }
+  step('场景 15-pairing 完成，退出 Electron')
 
   await quit(proc, cdp)
   proc = null
