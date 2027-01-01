@@ -1,7 +1,7 @@
 # 规格 · projects（项目：容器 / 统计 / 筛选 / 未分组 / 成片回填）
 
-> 当前事实规格（2027-01-01 批次 4-A · `add-projects` 归档时建立；2027-01-01 批次 4-B · `add-retouched-backfill` 归档时扩充成片回填）。
-> 核心不变式：**项目只记引用（不移动 / 复制 / 删除照片）；`original` 行（4-A）与 `retouched` 行（4-B 成片回填：匹配 + 人工配对）都只写 `project_items`；删除项目 / 移出照片只删行，照片仍留图库；匹配宁缺毋滥（多候选 / 无候选一律进人工配对页，不静默出错）。**
+> 当前事实规格（2027-01-01 批次 4-A · `add-projects` 归档时建立；2027-01-01 批次 4-B · `add-retouched-backfill` 归档时扩充成片回填；2027-01-01 批次 4-E · `add-delivery-bundle` 归档时扩充打包交付入口）。
+> 核心不变式：**项目只记引用（不移动 / 复制 / 删除照片）；`original` 行（4-A）与 `retouched` 行（4-B 成片回填：匹配 + 人工配对）都只写 `project_items`；删除项目 / 移出照片只删行，照片仍留图库；匹配宁缺毋滥（多候选 / 无候选一律进人工配对页，不静默出错）；打包交付是导出副本（交付口径 / 清单见 `delivery` 域），不移动 / 复制 / 删除项目内照片文件。**
 
 ---
 
@@ -70,27 +70,29 @@
 - `PairingPage.tsx`（230，**4-B**，全屏弹层）+ `PairingCandidates.tsx`（121）+ `PairingPairedList.tsx`（165）：顶栏「配对成片」+ 进度「待配对 x / y」+ 页签「待配对 | 已配对」+ 关闭；待配对视图 = 左列待配对成片列表 + 成片大图 + 线索行（同名 / EXIF 与 1 张原片一致 / 没有匹配线索）+ 候选原片网格（候选为空 → 全部原片 + 搜索；候选带「已有 N 张成片」角标）；点选原片 = `pair`（manual）并自动下一张；「跳过」；完成态；已配对视图 = 成片 ↔ 原片 + 方式徽标 + 改配 / 取消配对；空态「没有待配对的成片」。
 - 交付模式（`features/shell/DeliverMode.tsx`，199 非空，4-B **0 diff**）：子页签「**项目**（默认）| 选片单」（`data-deliver-tab="projects" | "sessions"`、`aria-pressed`、`role="group"`）；「项目」→ `ProjectList` ⇄ `ProjectDetail`；「选片单」→ 既有 `PickDelivery` + 三弹层原样；无图库空态「先打开图库」；`projectDialogOpen` 合并进 `modalOpen` → `onModalChange`。
 - `PickDelivery.tsx`（**600** 非空，≤601）：去「项目 · 即将上线」徽标；空态改「还没有选片单」+ 新说明；外层 `relative flex h-full min-h-0`。
+- **4-E**：`ProjectHeaderActions.tsx`（**69** 非空，新）承载头部动作区（提示 → 回填成片 → **打包交付** → 标记 / 取消已交付 → 编辑 → 删除；「打包交付」`data-project-action="bundle"`、`stats.retouched === 0` 禁用 + `title`「先回填成片」）；`ProjectDetail.tsx`（343 → **315** 非空）用 `<ProjectHeaderActions … />`、新增 `bundleOpen` 并入 `onModalOpenChange`、挂载 `features/delivery/ProjectDeliverDialog.tsx`（`props: project / retouched / onClose / onDelivered`，`onDelivered` = `refreshDetail()`）；`copy.ts` 178 → **180**（`bundleAction: '打包交付'`、`bundleNeedsRetouched: '先回填成片'`）；打包成功默认 `setDelivered({ delivered: true })`（`delivered_at = 原值 ?? now`，幂等），`stats.delivered` 口径不变（`delivered_at` 非空时 = `selected`）；`projects/{store,match,backfill,schema,ipc}.ts` 0 diff；`useProjects.ts` / `DeliverMode.tsx` 0 diff。
 - `App.tsx`（**2431**）：**0 diff**。
 
-### 截图（15 场景）
+### 截图（17 场景）
 
 - `06-pick-delivery`、`10-deliver-empty`（默认项目页签空态 + 子页签条 + 未分组 24 张，4-A）。
-- `14-project-detail`（4-A 新增；**4-B 更新**：回填后 入围 6 · 已修 4 · 已选 3 · 已交付 0；成片 chip 6 张 + 来源徽标 显式 / 基名 / EXIF / 人工 / 待配对 / 基名；提示条「1 张成片待配对」+ 去配对）。
+- `14-project-detail`（4-A 新增；**4-B 更新**：回填后 入围 6 · 已修 4 · 已选 3 · 已交付 0；成片 chip 6 张 + 来源徽标 显式 / 基名 / EXIF / 人工 / 待配对 / 基名；提示条「1 张成片待配对」+ 去配对；**4-E 更新**：头部新增「打包交付」按钮：回填成片 / 打包交付 / 标记已交付 / 编辑 / 删除）。
 - `15-pairing`（**4-B 新增**：待配对 1 / 6、候选原片带「已有 2 张成片」角标、线索行「与原片同名（2 张候选）」+ 跳过）。
-- `manifest.json` 15 场景；`13-pick-export-pdf.png` 带日期文案（见 `changes/add-projects/archive/README.md` 观察）。
+- `17-delivery-bundle`（**4-E 新增**：16 场景 fixture 后 2 张成片置 `flag = 1` → 项目详情 → 点「打包交付」→ 对话框初始态：默认选中「客户要的成片 · 2 张」/「全部成片 · 3 张」）。
+- `manifest.json` 17 场景；`13-pick-export-pdf.png` 带日期文案（见 `changes/add-projects/archive/README.md` 观察）。
 
 ### 硬约束
 
-1. 项目只记引用：SHALL NOT 移动 / 复制 / 重命名 / 删除任何照片文件；`deleteProject` 不删 `items`；`removePhoto` 不删照片；照片被 purge 时引用由触发器清理。
+1. 项目只记引用：SHALL NOT 移动 / 复制 / 重命名 / 删除任何照片文件；`deleteProject` 不删 `items`；`removePhoto` 不删照片；照片被 purge 时引用由触发器清理；打包交付只读项目照片并导出副本（见 `delivery` 域）。
 2. `project_items` 表结构固定（8 列，无新列 / 新迁移）；`original` 行只由 4-A 路径写；`retouched` 行只由 `runBackfill`（`explicit / basename / exif`，pending 三列 NULL）与 `pair`（`manual` / 1.0）写；`unpair` 回 NULL；不写其它 `link_method` 值。
 3. 匹配宁缺毋滥：多候选（ambiguous）与无候选（unmatched）SHALL NOT 自动 link，一律落待配对进人工配对页；多张成片 → 同一原片允许（一对多可见）；EXIF 指纹缺 `takenAt` 或缺 `camera` 或曝光相同不足 2 项 → 不命中。
 4. 回填幂等：重复认领同一路径 → `imported = 0`、`skippedExisting` 计入、无重复行、已有配对被改写 = 0；成片未入库走既有 `importPaths`（不改 `importer.ts`，含 `invalidateItemTotals` + `startWatching` 广播 `library:changed`）；空结果抛「没有找到可认领的图片」。
-5. `db.ts` 777 / `ipc.ts` 1599 / `preload` 366 / `types.ts` 1307 / `App.tsx` 2431 / `PickDelivery` 600 / `pick.ts` 527 非空行不增；新文件 ≤350（`store.ts` 343 已逼近上限，后续扩展先拆）；`--snapshot` 不上升。
+5. `db.ts` 777 / `ipc.ts` 1599 / `preload` 366 / `types.ts` 1307 / `App.tsx` 2431 / `PickDelivery` 600 / `pick.ts` 527 非空行不增；新文件 ≤350（`store.ts` 343 已逼近上限，后续扩展先拆；`ProjectDetail.tsx` ≤343 现 315）；`--snapshot` 不上升（4-E 仅下调 `FinalsExportDialog` 470 → 440）。
 6. 统计与列表排除 `items.trashed = 1`；`missing = 1` 保留显示；同一照片可属于多个项目；未分组 = `trashed = 0 AND id NOT IN (SELECT item_id FROM project_items)`。
 7. 文案 key 化：`features/projects/*.tsx` 无裸中文字面量（全部来自 `PROJECTS_COPY`）；主进程只返回结构化数据与既有风格报错。
-8. 不改 `repo.ts` / `pick*.ts` / `pickHtml.ts` / `pickReply.ts` / `finals.ts` / `importer.ts` / `xmp.ts` / `settings.ts` / `sync.ts` / `embeddings.ts` / `cull/**` / `pickbook` 相关 / `Sidebar.tsx` / `Toolbar.tsx` / `Gallery.tsx` / `paletteItems.ts` / `DeliverMode.tsx`（4-B 起）；不新增设置项；不引新依赖；成片入库后不隐藏于图库。
+8. 不改 `repo.ts` / `pick*.ts` / `pickHtml.ts` / `pickReply.ts` / `finals.ts` / `importer.ts` / `xmp.ts` / `settings.ts` / `sync.ts` / `embeddings.ts` / `cull/**` / `pickbook` 相关 / `Sidebar.tsx` / `Toolbar.tsx` / `Gallery.tsx` / `paletteItems.ts` / `DeliverMode.tsx`（4-B 起）/ `useProjects.ts`（4-E 起）/ `projects/{store,match,backfill,schema,ipc}.ts`（4-E 起）；不新增设置项；不引新依赖；成片入库后不隐藏于图库。
 9. 弹层统一 `components/ui` 原语（`role="dialog"` + `aria-modal` + `useModalFocus` + Esc）；纯灰阶；L1 动效；`prefers-reduced-motion`。
-10. 不做视觉指纹兜底（第二版）；不做选片册生成 / 回传解析 / 交付打包（后续 change）。
+10. 不做视觉指纹兜底（第二版）；不做「补修队列」独立查看页（4-D 留白顺延）；选片册生成（4-C）、回传解析（4-D）、项目打包交付（4-E）均已落地，口径分别见 `pickbook`、`pick-reply`、`delivery` 域。
 
 ---
 
@@ -109,4 +111,6 @@
 - [x] **4-B IPC / 边界**：4 新通道（`projects/ipc.ts`，`ipc.ts` 0 diff）；`preload` 366 / `types.ts` 1307 持平；`App.tsx` / `db.ts` / `PickDelivery` / `DeliverMode` 0 diff；`package*.json` 无 diff；新文件 ≤350（2027-01-01）。
 - [x] 截图 15 场景：`15-pairing` 新增 + `14-project-detail` 更新；复跑 **15 场景通过**（14 / 15 零差异；`13-pick-export-pdf` 380 px / 0.0279% 属既有日期问题）（2027-01-01）。
 - [x] 守卫与回归：`typecheck` / `test` **79 文件 / 511 用例** / `check:contrast` / `check:ui-guards` / `check:icon` / `check:architecture`（271 文件、快照 29）/ `build` 全过（2027-01-01）。
-- [ ] **未做 / 留白**：视觉指纹兜底（第二版）；选片单挂到项目；回传解析扩展；交付打包；命令面板「搜项目」；`13-pick-export-pdf` 日期确定性小修；`store.ts` 343/350 逼近上限（后续扩展先拆分）。
+- [x] **4-E 打包交付入口**：`ProjectHeaderActions.tsx`（69 非空）承载原头部动作块 + 「打包交付」（`data-project-action="bundle"`、`retouched === 0` 禁用 + `title`「先回填成片」）；`ProjectDetail.tsx` 343 → **315** 非空、`bundleOpen` 并入 `onModalOpenChange`、挂载 `ProjectDeliverDialog`（`onDelivered` → `refreshDetail()`）；`copy.ts` 178 → 180；`DeliverMode.tsx` / `useProjects.ts` / `projects/{store,match,backfill,schema,ipc}.ts` 0 diff；`CURRENT_SCHEMA = 12`；`bundle.test.ts` 9 用例覆盖已交付联动 / 幂等 / `markDelivered:false`（2027-01-01）。
+- [x] **4-E 视觉回归**：`14-project-detail` 更新（头部新增「打包交付」按钮）+ 新增 `17-delivery-bundle`（默认选中「客户要的成片 · 2 张」/「全部成片 · 3 张」）；复跑 **17 场景通过**（新基线 0 差异；`13-pick-export-pdf` 394 px / 0.0289% 属既有日期问题），`manifest.json` 更新（2027-01-01）。
+- [ ] **未做 / 留白**：视觉指纹兜底（第二版）；选片单挂到项目；「补修队列」独立查看页；命令面板「搜项目」；`13-pick-export-pdf` 日期确定性小修；`store.ts` 343/350 逼近上限（后续扩展先拆分）。

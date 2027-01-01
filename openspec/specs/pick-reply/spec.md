@@ -72,4 +72,4 @@
 - [x] 界面：`PickImportDialog` 预览卡（要 / 要修 / 不要 计数、配对同步行、补修队列行、显式 reject 可提交、提示与底部文案、`SAMPLE` 新格式）；`DeliverMode` notice 追加 —— 基线 `16-reply-preview.png` 人工复核（2027-01-01）。
 - [x] 截图 16 场景：新增 `16-reply-preview`；复跑 16 场景通过（`16-reply-preview` 0 差异；`13-pick-export-pdf` 0.0292% 属既有日期问题）（2027-01-01）。
 - [x] 守卫与回归：`typecheck` / `test` **80 文件 / 538 用例** / `check:contrast` / `check:ui-guards` / `check:icon` / `check:architecture`（272 文件、快照 29）/ `build` 全过（2027-01-01）。
-- [ ] **未做 / 留白**：补修队列独立查看页（留给 4-E）；`pickHtml.ts` 回传说明文案未改（旧格式仍有效）；区间正则未排除日期样式（如 `2026-12-31` 在段内会退化出 `12`）；`pickReplyMarks.test.ts` 恰 350 非空行（后续扩需拆分）。
+- [ ] **未做 / 留白**：补修队列独立查看页（4-E 未做，继续顺延；补修队列口径仍以预览 / 应用结果与项目「待修」chip 为准）；`pickHtml.ts` 回传说明文案未改（旧格式仍有效）；区间正则未排除日期样式（如 `2026-12-31` 在段内会退化出 `12`）；`pickReplyMarks.test.ts` 恰 350 非空行（后续扩需拆分）。
