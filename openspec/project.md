@@ -15,7 +15,7 @@
 | 界面 | React 19 + TypeScript 7 + Tailwind CSS 4 |
 | 数据 | SQLite（`better-sqlite3` 13），结构化版本 `CURRENT_SCHEMA = 12`（`src/main/db.ts`） |
 | 检索 | FTS5 trigram 虚表 + 触发器；语义向量用本地 ONNX（CLIP） |
-| 测试 | Vitest；基线 **84 文件 / 584 测试全绿**（2027-01-01 核实） |
+| 测试 | Vitest；基线 **87 文件 / 624 测试全绿**（2027-01-01 核实） |
 | Node | `>=22`（见 `.nvmrc`） |
 
 **品牌标识**
@@ -51,7 +51,7 @@ WorkBuddy 出规范  →  Trae 施工  →  WorkBuddy 验证
 | --- | --- |
 | `openspec/project.md` | 项目事实基线（本文件） |
 | `openspec/constitution.md` | 5 条宪章，最高优先级，不可由 change 修改 |
-| `openspec/specs/<能力域>/spec.md` | 当前事实规格；16 个能力域（2026-12-31/2027-01-01 新增 `ui-kit`、`data-recovery`、`cull`、`pickbook`、`projects`、`pick-reply`、`delivery`） |
+| `openspec/specs/<能力域>/spec.md` | 当前事实规格；17 个能力域（2026-12-31/2027-01-01 新增 `ui-kit`、`data-recovery`、`cull`、`pickbook`、`projects`、`pick-reply`、`delivery`、`local-metrics`） |
 | `openspec/changes/<change-id>/` | 单次变更四件套：`proposal.md` / `tasks.md` / `specs/…/spec.md` / `archive/` |
 | `AGENTS.md` | 给 Trae 的施工合同（Identity / Commands / Testing / Project Structure / Code Style / Git Workflow + 三层边界） |
 | `docs/_internal/plans/` | 历史施工说明（被 gitignore），是 spec 的事实来源之一，不当作规范本体 |

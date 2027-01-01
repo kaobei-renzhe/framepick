@@ -141,10 +141,25 @@
 - 开发态 / `FRAMEPICK_UPDATE_URL=off` 时 `updateEnabled=false` → 胶囊不渲染 → 17 场景基线 0 差异；`titleBar` 由 App 的 `const titleBar = <TitleBarWithModes … />` 在欢迎页与主界面共用。
 - 更新源口径 / 状态日志 / 发版说明见 `platform-packaging` 域。
 
+### 关于页「本地使用统计」（2027-01-01 批次 5-B）
+
+- **`AboutPanel.tsx`**（205 → **295** 非空）：在「诊断日志」`</Section>` 之后、`<Note>{ABOUT_UNINSTALL_NOTE}</Note>` 之前插入 `<Section title="本地使用统计">`（`<Card className="space-y-2">`）：`ABOUT_METRICS_DESC`（「以下数字只保存在这台电脑的 metrics.json，不会上传；导出的报告只含统计数字，不含照片、文件名、路径、账号或会话内容。」）+ 6 行 `[data-metrics-line={key}]`（`metrics === null` 时单行「正在读取本地统计…」）+ 按钮 `导出 JSON…` / `导出 CSV…`（`disabled={metricsBusy}`）/ `清空统计`（`ghost`；两段式：首击变 `确认清空？` 且 4 秒 `setTimeout` 复原，再点调 `resetMetrics()`）+ `ABOUT_METRICS_TIP` + 提示行（成功 `--accent-text` / 失败 `--danger-text`）；`SettingsDialog.tsx`（173）**0 diff**；既有文案与六 tab 结构不变。
+- **`metricsView.ts`**（**53** 非空）：`metricsLines(report)` 返回 6 行 `{ key, text }`（顺序 `launches` / `startup` / `imports` / `cull` / `pickbook` / `palette`）：
+  - `启动 {total} 次 · 使用 {activeDays} 天 · 回访 D1 {是|否|待观察} · D7 {是|否|待观察}`；
+  - `启动耗时：首次 {firstMs} ms · 中位 {medianMs} ms`（无样本 → `启动耗时：尚未记录`）；
+  - `首次导入：{已开始|未开始} · {已完成|未完成}（累计导入 {itemsAdded} 张）`；
+  - `挑片分析：开始 {started} 次 · 完成 {completed} 次`；
+  - `选片册：生成 {exports} 次 · 回传率 {暂无 | NN%}`（0.33 → `33%`）；
+  - `命令面板：打开 {opened} 次 · 执行 {executed} 次`。
+  文案模板在 `components/settings/copy.ts`（`ABOUT_METRICS_*`，153 非空）；`metricsView.ts` / 新 tsx 无裸中文字面量；`metricsView.test.ts` **8+ 用例**。
+- **`useAboutSettings.ts`**（92 → **140** 非空）：`metrics` / `metricsMsg` / `metricsError` / `metricsBusy`；挂载 `metricsSummary()`（失败保持 `null`）；`exportMetrics(format)`（取消保存框不提示；成功 `已导出到 {path}（{size}）`；失败 `导出失败：…`）；`resetMetrics()`（`metricsReset()` 后刷新 `metrics` 并提示 `已清空本地统计`）。
+- 口径 / 存储 / IPC 见 `local-metrics` 域。
+- **截图**：新增 `18-about-metrics`（启动前写 `userData/metrics.json` 种子：launches 11 / days 今天-10、-9、-3、今天 / startupSamples 50×900 / imports 2·1·24 / cull 2·1 / pickbook 3·[11,12,13]·[11] / palette 7·4；应用启动后 launches=12、中位仍 900；05-settings 截完后切「关于」tab → 等 `[data-metrics-line="launches"]` 且 6 行 / `启动 12 次 · 使用 4 天 · 回访 D1 是 · D7 是` / `启动耗时：首次 900 ms · 中位 900 ms` / `回传率 33%` → `scrollTop = scrollHeight` 滚到底 → 截图）；其余 17 场景 0 差异；`manifest.json` 18 场景。
+
 ### 视觉回归基线（2026-12-31）
 
 - 脚本：`scripts/check-screenshots.mjs`（`npm run check:screenshots` 校验 / `npm run update:screenshots` 重写），Electron + CDP 截图，sharp 逐像素 diff（通道差 >16 计差异像素；任一场景差异占比 >0.05% 判失败并产出 `.cache/screenshot-diff/report.json` 与 `*.diff.png`）。
-- 基线：`tests/visual/baseline/` **17 场景** 1480×920、DPR 1、classic 皮肤 + 深色主题 PNG + `manifest.json`：`01-welcome`、`02-empty-library`、`03-gallery`（24 张确定性 fixture 瀑布流）、`04-lightbox`（**方案 B 锁定常显态**：反引号切出沉浸后断言工具条 1 / 顶部信息 0.72 / 右箭头 0.45 再截）、`05-settings`（默认外观 tab）、`06-pick-delivery`、`07-command-palette`、`08-onboarding-steps`、`09-cull-placeholder`（挑片台空态）、`10-deliver-empty`、`11-cull-report`、`12-cull-compare`、`13-pick-export-pdf`（4-C 新增：导出弹窗切「选片册 PDF」）、`14-project-detail`（4-A 新增 / 4-B 更新 / **4-E 更新**：项目详情 进度四步 + chips + 网格；头部含 回填成片 / 打包交付 / 标记已交付 / 编辑 / 删除）、`15-pairing`（4-B 新增：人工配对页）、`16-reply-preview`（4-D 新增：回传解析预览）、`17-delivery-bundle`（4-E 新增：项目打包交付对话框初始态）。
+- 基线：`tests/visual/baseline/` **18 场景** 1480×920、DPR 1、classic 皮肤 + 深色主题 PNG + `manifest.json`：`01-welcome`、`02-empty-library`、`03-gallery`（24 张确定性 fixture 瀑布流）、`04-lightbox`（**方案 B 锁定常显态**：反引号切出沉浸后断言工具条 1 / 顶部信息 0.72 / 右箭头 0.45 再截）、`05-settings`（默认外观 tab）、`06-pick-delivery`、`07-command-palette`、`08-onboarding-steps`、`09-cull-placeholder`（挑片台空态）、`10-deliver-empty`、`11-cull-report`、`12-cull-compare`、`13-pick-export-pdf`（4-C 新增：导出弹窗切「选片册 PDF」）、`14-project-detail`（4-A 新增 / 4-B 更新 / **4-E 更新**：项目详情 进度四步 + chips + 网格；头部含 回填成片 / 打包交付 / 标记已交付 / 编辑 / 删除）、`15-pairing`（4-B 新增：人工配对页）、`16-reply-preview`（4-D 新增：回传解析预览）、`17-delivery-bundle`（4-E 新增：项目打包交付对话框初始态）、`18-about-metrics`（5-B 新增：关于页「本地使用统计」段，种子见上）。
 - 确定性措施：临时 userData/图库；sharp 生成固定 24 张 fixture；固定主题/皮肤；`prefers-reduced-motion`；`--disable-features=OverlayScrollbar` + 会话内固定滚动容器；子进程 env 删除 `ELECTRON_RUN_AS_NODE`；`Page.bringToFront` + `Emulation.setFocusEmulationEnabled`。
 - 本批为**本地必跑**，未接入 CI（待批次 2 在真实 CI 稳定 2 次后再评估）；脚本为 Windows 路径，mac 未实机验证。
 
@@ -176,6 +191,7 @@
 22. 项目打包交付 UI：`ProjectDetail` 头部动作区抽至 `features/projects/ProjectHeaderActions.tsx`（新 ≤350），`ProjectDetail.tsx` 非空行只减不增（≤343，现 315）；「打包交付」按钮 `data-project-action="bundle"`、无成片禁用 + `title`「先回填成片」；`ProjectDeliverDialog` 保持 `role="dialog"` + `aria-modal` + `useModalFocus` + Esc（运行中不可关）、范围两选 `data-delivery-scope="selected|all"`（selected 为 0 时禁用且默认 all）、设置摘要只读（取自 `finalsDefaults`，命名固定原名 + 同名加序号）、「标记项目为已交付」默认勾选、进度（`delivery:progress`）、结果区（已交付 N 张 · 大小 · 目录 · 范围行 · 清单说明 · 交付状态行 · 写后回读行 · 失败列表）与「打开文件夹」；`features/delivery/**`、`ProjectHeaderActions.tsx` 每文件 ≤350；全部新文案进 `DELIVERY_COPY` / `PROJECTS_COPY`；`DeliverMode.tsx` / `useProjects.ts` / `PickDelivery.tsx` / `App.tsx` 0 diff。
 23. 截图 17 场景：新增 `17-delivery-bundle` + 更新 `14-project-detail`；其余 15 场景 0 差异；`manifest.json` 17 场景；`update:screenshots` 后复跑 17 场景通过；不得通过提高阈值 / 删场景绕过。
 24. 更新胶囊与默认更新源 UI 约束（批次 5-A）：`UpdatePill` 只读既有 `updateEnabled / updateStatus / onUpdateStatus / updateInstall`（**不新增 IPC**、不显示更新 URL / token）；`updateEnabled=false` 不渲染任何 DOM；三态 `data-update-pill` 与 `role="status"` / `aria-live="polite"`（非交互态）/ 按钮（`downloaded`）按上表；新代码进 `features/update/`（每文件 ≤350 非空）、文案全部 `UPDATE_COPY`（新 tsx 无裸中文字面量）、纯灰阶、无新动效；`TitleBarWithModes.tsx` ≤70（现 48）；`App.tsx`（2431）/ `ipc.ts`（1599）/ `preload`（366）/ `types.ts`（1307）0 diff；`AboutPanel` / `useAboutSettings` 0 diff；17 场景 0 差异（不得用 `update:screenshots` 掩盖）。
+25. 关于页「本地使用统计」段（批次 5-B）：只读 `metricsSummary` / 调 `metricsExport` / `metricsReset`（**不新增其它 IPC**）；6 行摘要用 `data-metrics-line={key}`、顺序固定、文案按 `metricsView.metricsLines`（`待观察` / `暂无` / `尚未记录` / `33%`）；说明必须含「不会上传」与「不含照片、文件名、路径、账号或会话内容」；清空统计必须两段式确认（`确认清空？` 4 秒复原）；文案全部进 `components/settings/copy.ts`（新 ts/tsx 无裸中文字面量）；`components/settings/**` 每文件 ≤350 非空（`AboutPanel` 295 / `useAboutSettings` 140 / `copy` 153 / `metricsView` 53）；`SettingsDialog.tsx` 0 diff；既有文案（`ABOUT_PURPOSE` / `ABOUT_DIAG_DESC` / `ABOUT_UNINSTALL_NOTE`）与六 tab 结构不得改动；纯灰阶、L1 动效、`prefers-reduced-motion`；截图 18 场景（新增 `18-about-metrics` + 其余 17 场景 0 差异；该场景含版本号，升版本需重录）。
 
 ---
 
@@ -213,3 +229,5 @@
 - [x] 批次 4-E 视觉回归：新增 `17-delivery-bundle`（基线图人工复核：范围默认选中「客户要的成片 · 2 张」+「全部成片 · 3 张」+ 设置摘要 `JPEG · 原尺寸 · 质量 90 · 无水印 · 去掉 EXIF/GPS` + 已勾选「打包完成后标记项目为已交付」+ 取消 / 选择位置并打包）+ 更新 `14-project-detail`（头部新增「打包交付」按钮）；复跑 **17 场景通过**（新基线 0 差异；`13-pick-export-pdf` 394 px / 0.0289% 属既有日期问题），`manifest.json` 更新（2027-01-01）。
 - [x] 批次 5-A（`enable-update-channel`）：`features/update/UpdatePill.tsx`（60）+ `copy.ts`（9）：`available` / `downloading` 为 `role="status"` + `aria-live="polite"` 文本胶囊、`downloaded` 为按钮（点击 `updateInstall`）、其它状态与 `updateEnabled=false` 返回 `null`；`data-update-pill` 三态；文案全走 `UPDATE_COPY`（新 tsx 无裸中文字面量）；`TitleBarWithModes.tsx` 48 非空（右侧 `flex items-center gap-2` 收容 `UpdatePill` + `CommandPaletteButton`）；`App.tsx` / `AboutPanel` / `useAboutSettings` 0 diff（2027-01-01）。
 - [x] 批次 5-A 视觉回归：17 场景 **0 差异**（`13-pick-export-pdf` 392 px / 0.0288% 属既有日期问题；其余 16 场景 0）；未改基线、未改场景（开发态胶囊不渲染）（2027-01-01）。
+- [x] 批次 5-B（`add-local-metrics`）：`metricsView.ts` `metricsLines` 6 行 + `copy.ts` `ABOUT_METRICS_*`；`AboutPanel.tsx` 205 → **295**（本地使用统计 Section：说明 + 6 行 `data-metrics-line` + 导出 JSON… / 导出 CSV… / 清空统计两段式 `确认清空？` 4 秒复原 + 提示行）；`useAboutSettings.ts` 92 → **140**（`metrics` / `exportMetrics` / `resetMetrics`）；`SettingsDialog.tsx` 0 diff；新 ts/tsx 无裸中文字面量；`metricsView.test.ts` 8+ 用例、`settingsCopy.test.ts` +≥2 断言（2027-01-01）。
+- [x] 批次 5-B 视觉回归：新增 `18-about-metrics`（启动前写 `metrics.json` 种子 → 关于 tab → 断言 6 行 + `启动 12 次 · 使用 4 天 · 回访 D1 是 · D7 是` / `启动耗时：首次 900 ms · 中位 900 ms` / `回传率 33%` → 基线图人工复核：说明 + 6 行 + 导出 JSON… / 导出 CSV… / 清空统计）；首跑基线 1px 子像素位差（6307 px / 0.4632%，内容逐字一致；两次独立运行 current 逐像素一致）→ WorkBuddy 重录该场景基线并复跑 **18 场景通过**（`18-about-metrics` 0 差异；其余 16 场景 0；`13-pick-export-pdf` 366 px / 0.0269% 既有日期），`manifest.json` 18 场景（2027-01-01）。
