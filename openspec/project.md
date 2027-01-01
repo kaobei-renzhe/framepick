@@ -15,7 +15,7 @@
 | 界面 | React 19 + TypeScript 7 + Tailwind CSS 4 |
 | 数据 | SQLite（`better-sqlite3` 13），结构化版本 `CURRENT_SCHEMA = 12`（`src/main/db.ts`） |
 | 检索 | FTS5 trigram 虚表 + 触发器；语义向量用本地 ONNX（CLIP） |
-| 测试 | Vitest；基线 **87 文件 / 624 测试全绿**（2027-01-01 核实） |
+| 测试 | Vitest；基线 **88 文件 / 644 测试全绿**（2027-01-01 核实） |
 | Node | `>=22`（见 `.nvmrc`） |
 
 **品牌标识**
@@ -65,6 +65,7 @@ WorkBuddy 出规范  →  Trae 施工  →  WorkBuddy 验证
 - 默认外观已定案为**纯灰阶**（2026-11-23），G 案暖金 `#FDC75D` 已被取代；施工说明：`docs/_internal/plans/施工说明-纯灰阶默认外观.md`。任何配色改动前先读 `specs/theme-token/spec.md`。
 - 人像模型的获取方式是**本地导入**，不提供下载入口。
 - 更新源默认 GitHub Releases `releases/latest/download`（generic feed，`DEFAULT_FEED_URL`）；`FRAMEPICK_UPDATE_URL`（旧名 `PHOTOCOFFER_UPDATE_URL` / `LUNARIS_UPDATE_URL` 仍兼容）可覆盖；`FRAMEPICK_UPDATE_URL=off`（或 `none` / `0`）完全关闭；开发模式不检查；发版说明必须中英双语（`docs/release/release-notes-<version>.md`，`scripts/release-body.mjs` 校验）。
+- 外部 AI 助手接入（MCP）默认只读（`enabled:false / allowWrite:false`）；写权限关→开须经应用内 `Modal` 二次确认（无「不再提示」）；破坏性写操作（`set_note` / `save_smart_folder` / `tag_photos action=remove`）每次调用都要应用内「允许这一次」确认（拒绝 / 20 秒超时 / 无窗口 / 网关停止 → `403 confirm_denied`，不落库）；审计日志可逐字节导出 `.jsonl`（不含 token）；`agent-gateway.json` 写入 0o600（POSIX）。
 
 ---
 

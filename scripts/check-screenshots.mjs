@@ -880,14 +880,30 @@ try {
     })()`,
     '本地使用统计 6 行文案'
   )
-  // 关于页内容超过弹层高度：滚到「本地使用统计」段，保证 6 行摘要与三个按钮都在截图内
-  await cdp.eval(`(() => {
+  await waitStableText(cdp, 300, 4000)
+  // 关于页内容超过弹层高度：等布局稳定后再滚到底，并连滚三帧 + 断言已到最大滚动位。
+  // 不能只滚一次：统计 6 行加载前后内容高度会变，Chromium 滚动锚定可能留下 1px 偏差（批次 5-B 观察）；
+  // 固定为「布局稳定后的真实底部」后，18 场景在 check / update 两种跑法下逐像素一致。
+  await cdp.eval(`(async () => {
     const dialog = document.querySelector('#settings-title')?.closest('[role="dialog"]')
     const scroller = dialog?.querySelector('.flex-1.min-w-0.overflow-y-auto')
-    if (scroller) scroller.scrollTop = scroller.scrollHeight
-    return !!scroller
+    if (!scroller) return false
+    const frame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    for (let i = 0; i < 3; i++) {
+      scroller.scrollTop = scroller.scrollHeight
+      await frame()
+    }
+    return true
   })()`)
-  await waitStableText(cdp, 300, 4000)
+  await waitFor(
+    cdp,
+    `(() => {
+      const dialog = document.querySelector('#settings-title')?.closest('[role="dialog"]')
+      const scroller = dialog?.querySelector('.flex-1.min-w-0.overflow-y-auto')
+      return !!scroller && Math.abs(scroller.scrollTop + scroller.clientHeight - scroller.scrollHeight) <= 1
+    })()`,
+    '关于页滚到底'
+  )
   await cdp.send('Input.dispatchMouseEvent', {
     type: 'mouseMoved',
     x: VIEWPORT.width / 2,
