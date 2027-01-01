@@ -6,7 +6,7 @@
 
 ## ① 当前事实
 
-- `CURRENT_SCHEMA = 11`（`src/main/db.ts`；2027-01-01 批次 4-A 由 10 升 11），存于 SQLite `PRAGMA user_version`。
+- `CURRENT_SCHEMA = 12`（`src/main/db.ts`；2027-01-01 批次 4-D 由 11 升 12），存于 SQLite `PRAGMA user_version`。
 - 版本链：
   - 1 基础表与索引（含 FTS5 trigram 虚表与触发器）
   - 2 数据安全、配对/连拍/堆叠、语义索引、自动分类与 AI 评分
@@ -19,6 +19,7 @@
   - 9 `llm_cache` 结果缓存表 + `idx_llm_cache_capability` / `idx_llm_cache_last_hit`
   - 10 挑片分析结果表（`src/main/cull/schema.ts` 的 `migrationV10`，全部 `IF NOT EXISTS`）：`cull_groups(id, kind 'similar'|'burst', keep_item_id, created_at)`、`cull_group_items(group_id, item_id, score, suggested, PK(group_id,item_id))` + `idx_cull_group_items_item`、`cull_item_flags(item_id, kind, score, created_at, PK(item_id,kind))`、`cull_dismissals(item_id, kind, created_at, PK(item_id,kind))`、`cull_meta(key PK, value)`
   - 11 项目表（`src/main/projects/schema.ts` 的 `migrationV11`，全部 `IF NOT EXISTS`）：`projects(id PK AUTOINCREMENT, name, client, note, created_at, updated_at, delivered_at)`、`project_items(project_id, item_id, role 'original'|'retouched', derived_from, link_method 'explicit'|'basename'|'exif'|'manual', confidence, added_at, PK(project_id,item_id))` + `idx_project_items_item` + `idx_project_items_derived` + 触发器 `trg_items_purge_project_items AFTER DELETE ON items`（删 `items` 时清 `project_items` 中 `item_id` 或 `derived_from` 指向它的行）
+  - 12 回传标记表（`src/main/pickReplyMarks.ts` 的 `migrationV12`，全部 `IF NOT EXISTS`）：`pick_reply_marks(session_id, item_id, action 'keep'|'fix'|'reject', source 'slot'|'paired', created_at, PK(session_id, item_id))` + `idx_pick_reply_marks_item` + 触发器 `trg_pick_sessions_delete_marks AFTER DELETE ON pick_sessions`（删本单 marks；仅在 `pick_sessions` 存在时创建）与 `trg_items_purge_pick_reply_marks AFTER DELETE ON items`（删该 item 的 marks）
 - 迁移入口：`MIGRATION_STEPS`，逐步执行；建表/建索引用 `IF NOT EXISTS`，加列经 `ensureColumn`。
 - 历史目录迁移链：`LEGACY_APP_DIRS = ['砚白', '片匣', '月相', 'lunaris', '月巢', 'moonnest', 'image-nest']`（`src/main/index.ts`）。**历史项不可增删改**。
 - 人像模型查找另有目录别名：`['lunaris', 'image-nest', 'moonnest', '月巢']`（`src/main/clip/models.ts`），属同一历史链，同样不可改。
@@ -45,3 +46,4 @@
 - [ ] `npm run typecheck` 与 `npm test` 全绿（基线 38 文件 / 240 测试）。
 - [x] 2026-12-31 批次 3-C：`CURRENT_SCHEMA = 10`（`MIGRATION_STEPS` 连续加 v10，`migrationV10` 在 `src/main/cull/schema.ts`）；新库 / 旧库 9→10 / 重复迁移幂等（`src/main/cull/report.test.ts` 覆盖）；`db.ts` 非空行 777 持平（迁移 DDL 外置 + 注释等量置换）；既有数据（`items` / rating / flag）不变。
 - [x] 2027-01-01 批次 4-A：`CURRENT_SCHEMA = 11`（`MIGRATION_STEPS` 连续加 v11，`migrationV11` 在 `src/main/projects/schema.ts`）；`projects` / `project_items` + 两索引 + `trg_items_purge_project_items`；新库 / 旧库 10→11 / 重复迁移幂等 / purge 触发器（`src/main/projects/schema.test.ts` 4 用例覆盖）；备份兼容（`src/main/projects/backup.test.ts` 2 用例）；`db.ts` 非空 777 持平；旧库 `items` 原样、无项目行（全部归未分组）；`cull/report.test.ts` 既有断言同步 11。
+- [x] 2027-01-01 批次 4-D：`CURRENT_SCHEMA = 12`（`MIGRATION_STEPS` 连续加 v12，`migrationV12` 在 `src/main/pickReplyMarks.ts`）；`pick_reply_marks` + `idx_pick_reply_marks_item` + `trg_pick_sessions_delete_marks` / `trg_items_purge_pick_reply_marks`；新库 / 旧库 11→12 / 重复迁移幂等 / 删除会话与 purge 触发器（`src/main/pickReplyMarks.test.ts` 覆盖）；备份兼容（`pickReplyMarks.test.ts` + `projects/backup.test.ts` 通过）；`db.ts` 非空 777 持平；既有断言同步 12（`cull/report.test.ts`、`projects/schema.test.ts`、`projects/backup.test.ts`，数量不减）。

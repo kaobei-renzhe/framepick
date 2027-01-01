@@ -113,10 +113,17 @@
 - 新增文案全部 `features/projects/copy.ts`（103 → 178 行）；新 tsx / ts 无裸中文字面量；纯灰阶、L1 动效、`prefers-reduced-motion`。
 - **截图**：新增 `15-pairing`（待配对 1 / 6、候选「已有 2 张成片」角标、线索行「与原片同名（2 张候选）」+ 跳过）；更新 `14-project-detail`（回填后：入围 6 · 已修 4 · 已选 3 · 已交付 0；成片 chip 6 张 + 来源徽标 显式 / 基名 / EXIF / 人工 / 待配对 / 基名；提示条「1 张成片待配对」+ 去配对）；`manifest.json` 15 场景。
 
+### 回传解析弹窗更新（2027-01-01 批次 4-D）
+
+- **`PickImportDialog.tsx`**（234 → **243** 非空）：预览卡 —— `✓ 要的 X 张`（最终 keep）/ `要修 Y 张`（最终 fix）/ `不要 Z 张`（最终 reject，含显式 `不要` + `其余`；`Z = 0` 且 `!rejectRest` 时显示「其余照片保持未处理」）；`preview.paired > 0` → 「同时挂到原片与成片：额外 N 张」；`preview.fixQueue?.total > 0` → 「补修队列 M 张原片（要修 a · 成片加选反查 b）」；提交按钮启用条件纳入 `preview.reject.length`；输入提示「只认编号：顿号、逗号、空格、换行、区间 3-7 都行；要 / 要修 / 不要 都认」；底部提示改「回传结果会同时写到原片与成片的旗标（要 = 保留 · 不要 = 淘汰 · 要修 = 清除）」（不再出现「不会动你自己的旗标」旧文案）；`SAMPLE` 追加 `要：1、3-4；要修：5；不要：6`。
+- **`DeliverMode.tsx`**（199 → **201** 非空）：`onApplied` notice 原文案保留，追加 `paired > 0 → ' · 同时挂到原片与成片 N 张'`、`fixQueue.total > 0 → ' · 补修队列 M 张'`；`App.tsx` 2431 **0 diff**；`PickDelivery.tsx` 600 **0 diff**。
+- 解析 / 落库 / 补修队列口径见 `pick-reply` 与 `data-schema` 域；新增文案直接写在 `PickImportDialog.tsx`（沿用旧弹窗直写中文，不做 copy.ts）。
+- **截图**：新增 `16-reply-preview`（选片单「冬日街拍选片」6 张 + 项目内 3 张成片配对 → 交付 → 选片单子页签 → 粘贴反馈 → `要：1、3-4；要修：5；不要：6` → 解析 → 预览卡：要的 3 张 / 要修 1 张 / 不要 1 张 / 同时挂到原片与成片：额外 3 张 / 补修队列 1 张原片（要修 1 · 成片加选反查 0））；`manifest.json` 16 场景。
+
 ### 视觉回归基线（2026-12-31）
 
 - 脚本：`scripts/check-screenshots.mjs`（`npm run check:screenshots` 校验 / `npm run update:screenshots` 重写），Electron + CDP 截图，sharp 逐像素 diff（通道差 >16 计差异像素；任一场景差异占比 >0.05% 判失败并产出 `.cache/screenshot-diff/report.json` 与 `*.diff.png`）。
-- 基线：`tests/visual/baseline/` **15 场景** 1480×920、DPR 1、classic 皮肤 + 深色主题 PNG + `manifest.json`：`01-welcome`、`02-empty-library`、`03-gallery`（24 张确定性 fixture 瀑布流）、`04-lightbox`（**方案 B 锁定常显态**：反引号切出沉浸后断言工具条 1 / 顶部信息 0.72 / 右箭头 0.45 再截）、`05-settings`（默认外观 tab）、`06-pick-delivery`、`07-command-palette`、`08-onboarding-steps`、`09-cull-placeholder`（挑片台空态）、`10-deliver-empty`、`11-cull-report`、`12-cull-compare`、`13-pick-export-pdf`（4-C 新增：导出弹窗切「选片册 PDF」）、`14-project-detail`（4-A 新增 / 4-B 更新：项目详情 进度四步 + chips + 网格）、`15-pairing`（4-B 新增：人工配对页）。
+- 基线：`tests/visual/baseline/` **16 场景** 1480×920、DPR 1、classic 皮肤 + 深色主题 PNG + `manifest.json`：`01-welcome`、`02-empty-library`、`03-gallery`（24 张确定性 fixture 瀑布流）、`04-lightbox`（**方案 B 锁定常显态**：反引号切出沉浸后断言工具条 1 / 顶部信息 0.72 / 右箭头 0.45 再截）、`05-settings`（默认外观 tab）、`06-pick-delivery`、`07-command-palette`、`08-onboarding-steps`、`09-cull-placeholder`（挑片台空态）、`10-deliver-empty`、`11-cull-report`、`12-cull-compare`、`13-pick-export-pdf`（4-C 新增：导出弹窗切「选片册 PDF」）、`14-project-detail`（4-A 新增 / 4-B 更新：项目详情 进度四步 + chips + 网格）、`15-pairing`（4-B 新增：人工配对页）、`16-reply-preview`（4-D 新增：回传解析预览）。
 - 确定性措施：临时 userData/图库；sharp 生成固定 24 张 fixture；固定主题/皮肤；`prefers-reduced-motion`；`--disable-features=OverlayScrollbar` + 会话内固定滚动容器；子进程 env 删除 `ELECTRON_RUN_AS_NODE`；`Page.bringToFront` + `Emulation.setFocusEmulationEnabled`。
 - 本批为**本地必跑**，未接入 CI（待批次 2 在真实 CI 稳定 2 次后再评估）；脚本为 Windows 路径，mac 未实机验证。
 
@@ -143,6 +150,7 @@
 17. 选片导出弹窗保持：HTML 为默认格式、行为与 4-A 之前一致（保存对话框 / 文件名 / 结果 / 会话）；PDF 选项含格式 / 语言 / 说明 / >300 张分册提示（不禁用）/ 阶段进度 / 取消 / 结果（页数）；导出中取消不报红；新增 UI 进 `features/pickbook/`（每文件 ≤350 非空），`PickExportDialog.tsx`（394）与 `App.tsx`（2431）非空行不增，新 tsx 无裸中文字面量。
 18. 项目视图（交付模式）保持：默认「项目」子页签；`ProjectList`（统计行 + 已交付徽标 + 空态 + 未分组行）；`ProjectDetail`（进度四步 入围 / 已修 / 已选 / 已交付、四 chips 原片 / 成片 / 待修 / 已交付、网格移出、编辑、删除二次确认、标记 / 取消已交付）；`NewProjectDialog`（两来源 + 校验 + 导入进度）；弹层用 `components/ui` 原语（`role="dialog"` + `aria-modal` + `useModalFocus` + Esc）并合并进 `DeliverMode` 的 `onModalChange`；新代码进 `features/projects/`（每文件 ≤350 非空）；文案全部 `PROJECTS_COPY`（新 tsx 无裸中文字面量）；`App.tsx`（2431）0 diff、`PickDelivery.tsx`（600）非空行只减不增。
 19. 成片回填界面保持：`ProjectDetail` 「回填成片」按钮（无原片禁用）+ 待配对提示条 +「去配对」；`RetouchedBackfillDialog`（`pickFolder` + 拖入 `getPathForFile` / `stopPropagation` → 进度 → 摘要「认领 N · 显式 a · 基名 b · EXIF c / 待配对 p / 缺成片 m / 多成片 k」+ 去配对 / 完成）；`PairingPage` 全屏弹层（待配对 | 已配对；成片大图 + 线索行 + 候选原片网格带「已有 N 张成片」角标；点选 = 配对并自动下一张；跳过；改配 / 取消配对；空态）；`ProjectPhotoGrid` 来源徽标（显式 / 基名 / EXIF / 人工 / 待配对）与原片「成片 ×N」角标；全部新文案进 `features/projects/copy.ts`，新 tsx / ts 无裸中文字面量；`features/projects/**` 每文件 ≤350 非空；`DeliverMode.tsx` 0 diff。
+20. 回传弹窗（`PickImportDialog`）保持：既有结构（选片单下拉、粘贴框、解析 / 确认导入、对不上编号提示、备注、Esc 关闭且解析 / 写入中不可关）不变；预览卡显示 要 / 要修 / 不要 最终计数（fix > reject > keep）、`paired` 行（「同时挂到原片与成片：额外 N 张」）、`fixQueue` 行（「补修队列 M 张原片（要修 a · 成片加选反查 b）」）——只读自 `preview`（缺省不显示，前端不重算）；提交启用含显式 `reject`；底部提示须与新旗标同步语义一致（不得再出现「不会动你自己的旗标」）；新文案直写 `PickImportDialog.tsx`（不做 copy.ts，非空行 ≤350）；`App.tsx` / `PickDelivery.tsx` 0 diff；`DeliverMode.tsx` 仅 notice 追加。
 
 ---
 
@@ -173,3 +181,5 @@
 - [x] 批次 4-A 视觉回归：`06-pick-delivery` / `10-deliver-empty` 更新为默认项目页签空态 + 子页签条 + 未分组 24 张；新增 `14-project-detail`（入围 6 · 已修 0 · 已选 3 · 已交付 0 + 四 chips + 网格）；`13-pick-export-pdf` 一并重录（日期文案，见观察）；复跑 **14 场景通过**，`manifest.json` 更新（2027-01-01）。
 - [x] 批次 4-B（`add-retouched-backfill`）：`RetouchedBackfillDialog`（选文件夹 / 拖入 → 进度 → 摘要 + 去配对）、`PairingPage`（待配对 1 / 6 + 「已有 2 张成片」角标 + 线索行 + 跳过 + 已配对改配 / 取消配对）、`ProjectDetail`「回填成片」+ 待配对提示条、`ProjectPhotoGrid` 来源徽标 + ×N；`features/projects/` 新增 4 文件（`RetouchedBackfillDialog` 168 / `PairingPage` 230 / `PairingCandidates` 121 / `PairingPairedList` 165 / `usePairing` 206）全部 ≤350；`copy.ts` 103 → 178；`DeliverMode.tsx` 0 diff；新 tsx / ts 无裸中文字面量（2027-01-01）。
 - [x] 批次 4-B 视觉回归：新增 `15-pairing`；更新 `14-project-detail`（已修 4、成片 6 张含来源徽标、待配对提示条）；复跑 **15 场景通过**（14 / 15 零差异；`13-pick-export-pdf` 380 px / 0.0279% 属既有日期问题），`manifest.json` 更新（2027-01-01）。
+- [x] 批次 4-D（`extend-pick-reply`）：`PickImportDialog` 预览卡 要 / 要修 / 不要 计数 + 「同时挂到原片与成片：额外 N 张」+ 「补修队列 M 张原片（要修 a · 成片加选反查 b）」；提交启用含显式 `reject`；输入 / 底部提示更新（「回传结果会同时写到原片与成片的旗标（要 = 保留 · 不要 = 淘汰 · 要修 = 清除）」）；`SAMPLE` 新格式；`DeliverMode` notice 追加配对 / 补修；`App.tsx` / `PickDelivery.tsx` 0 diff（2027-01-01）。
+- [x] 批次 4-D 视觉回归：新增 `16-reply-preview`（选片单 6 张 + 3 张成片配对 → 粘贴反馈 `要：1、3-4；要修：5；不要：6` → 解析）；复跑 **16 场景通过**（`16-reply-preview` 0 差异；`13-pick-export-pdf` 398 px / 0.0292% 属既有日期问题），`manifest.json` 更新（2027-01-01）。
