@@ -18,6 +18,7 @@ import {
   type CullGroupDraft
 } from './logic'
 import { replaceCullResults } from './report'
+import { recordCullStart, recordCullDone } from '../metrics/store'
 import type { CullProgress } from '../../shared/types'
 
 interface CandidateRow {
@@ -181,6 +182,7 @@ async function runAnalysis(signal: AbortSignal): Promise<void> {
     groups: [...similarGroups, ...burstGroups],
     blur
   })
+  recordCullDone()
   emit({ phase: 'done', done: total, total }, true)
 }
 
@@ -188,6 +190,7 @@ async function runAnalysis(signal: AbortSignal): Promise<void> {
 export async function analyzeCull(options: { force?: boolean } = {}): Promise<{ started: boolean }> {
   void options
   if (running) return { started: false }
+  recordCullStart()
   running = true
   const controller = new AbortController()
   abortController = controller

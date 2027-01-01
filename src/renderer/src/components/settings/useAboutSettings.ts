@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import type { AppInfo, UpdateStatus } from '@shared/types'
+import type { AppInfo, MetricsExportFormat, MetricsReport, UpdateStatus } from '@shared/types'
 import { formatBytes } from '../../lib/format'
 import { explainError } from '../../lib/errorHint'
+import { ABOUT_METRICS_CLEARED, ABOUT_METRICS_CLEAR_FAILED, ABOUT_METRICS_EXPORTED, ABOUT_METRICS_EXPORT_FAILED } from './copy'
 
 /** 关于页：版本与更新、数据目录打开、诊断日志导出；逻辑与原实现一致 */
 export function useAboutSettings() {
@@ -16,6 +17,10 @@ export function useAboutSettings() {
   const [diagMsg, setDiagMsg] = useState<string | null>(null)
   const [diagError, setDiagError] = useState(false)
   const [diagBusy, setDiagBusy] = useState(false)
+  const [metrics, setMetrics] = useState<MetricsReport | null>(null)
+  const [metricsMsg, setMetricsMsg] = useState<string | null>(null)
+  const [metricsError, setMetricsError] = useState(false)
+  const [metricsBusy, setMetricsBusy] = useState(false)
 
   useEffect(() => {
     void window.api
@@ -30,6 +35,10 @@ export function useAboutSettings() {
       .updateEnabled()
       .then(setUpdateEnabled)
       .catch(() => setUpdateEnabled(false))
+    void window.api
+      .metricsSummary()
+      .then(setMetrics)
+      .catch(() => setMetrics(null))
   }, [])
 
   // 下载进度由主进程推送，设置页打开时保持同步
@@ -84,6 +93,41 @@ export function useAboutSettings() {
     }
   }
 
+  /** 导出本地统计；用户取消保存框时不提示 */
+  const exportMetrics = async (format: MetricsExportFormat): Promise<void> => {
+    if (metricsBusy) return
+    setMetricsBusy(true)
+    setMetricsMsg(null)
+    setMetricsError(false)
+    try {
+      const result = await window.api.metricsExport(format)
+      if (!result) return
+      setMetricsMsg(ABOUT_METRICS_EXPORTED(result.path, formatBytes(result.bytes)))
+    } catch (error) {
+      setMetricsError(true)
+      setMetricsMsg(ABOUT_METRICS_EXPORT_FAILED(explainError(error)))
+    } finally {
+      setMetricsBusy(false)
+    }
+  }
+
+  /** 清空本地统计并刷新摘要 */
+  const resetMetrics = async (): Promise<void> => {
+    if (metricsBusy) return
+    setMetricsBusy(true)
+    setMetricsMsg(null)
+    setMetricsError(false)
+    try {
+      setMetrics(await window.api.metricsReset())
+      setMetricsMsg(ABOUT_METRICS_CLEARED)
+    } catch (error) {
+      setMetricsError(true)
+      setMetricsMsg(ABOUT_METRICS_CLEAR_FAILED(explainError(error)))
+    } finally {
+      setMetricsBusy(false)
+    }
+  }
+
   return {
     appInfo,
     update,
@@ -95,6 +139,12 @@ export function useAboutSettings() {
     checkUpdate,
     openDir,
     exportDiagnosticLog,
-    openDiagnosticLogDir
+    openDiagnosticLogDir,
+    metrics,
+    metricsMsg,
+    metricsError,
+    metricsBusy,
+    exportMetrics,
+    resetMetrics
   }
 }

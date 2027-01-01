@@ -143,6 +143,13 @@ const SCENES = [
     description: '项目打包交付弹窗（批次 4-E 新增）',
     state:
       '16 fixture 后 Esc 关回传弹窗，DB 把 2 张成片置 flag=1 → 交付「项目」→ 冬日街拍 → 点「打包交付」：交付范围 客户要的成片 · 2 张（默认选中）/ 全部成片 · 3 张 + 导出设置摘要 + 清单说明 + 标记已交付勾选'
+  },
+  {
+    id: '18-about-metrics',
+    file: '18-about-metrics.png',
+    description: '设置 → 关于页「本地使用统计」（批次 5-B 新增）',
+    state:
+      '启动前写 userData/metrics.json 种子（launches 11 / days 今天-10、-9、-3、今天 / startupSamples 50×900 / imports 2·1·24 / cull 2·1 / pickbook 3·[11,12,13]·[11] / palette 7·4）；应用启动后 launches=12、中位仍 900；05-settings 截完后切到「关于」tab，断言 6 行 [data-metrics-line]：启动 12 次 · 使用 4 天 · 回访 D1 是 · D7 是 / 启动耗时：首次 900 ms · 中位 900 ms / 回传率 33% + 导出 JSON… / 导出 CSV… / 清空统计三个按钮'
   }
 ]
 const sceneIds = new Set(SCENES.map((scene) => scene.id))
@@ -154,6 +161,14 @@ if (onlyScene && !sceneIds.has(onlyScene)) {
 }
 
 const js = (value) => JSON.stringify(value)
+
+/** 本地日期 YYYY-MM-DD（offset 为相对今天的天数） */
+function localDayKey(offset) {
+  const date = new Date()
+  date.setHours(12, 0, 0, 0)
+  date.setDate(date.getDate() + offset)
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
 
 function hslToHex(h, s, l) {
   const a = s * Math.min(l, 1 - l)
@@ -510,6 +525,22 @@ const userData = join(runDir, 'userData')
 const library = join(userData, 'Library')
 const incoming = join(runDir, 'incoming')
 for (const dir of [userData, incoming, BASELINE_DIR]) mkdirSync(dir, { recursive: true })
+// 18-about-metrics 种子：必须在启动 Electron 前写好（应用启动时 recordLaunch 使 launches 11 → 12）
+writeFileSync(
+  join(userData, 'metrics.json'),
+  JSON.stringify({
+    schema: 1,
+    firstLaunchAt: 1766400000000,
+    launches: 11,
+    days: [localDayKey(-10), localDayKey(-9), localDayKey(-3), localDayKey(0)],
+    startupSamples: Array.from({ length: 50 }, () => 900),
+    imports: { started: 2, completed: 1, itemsAdded: 24 },
+    cull: { started: 2, completed: 1 },
+    pickbook: { exports: 3, exportedSessions: [11, 12, 13], repliedSessions: [11] },
+    palette: { opened: 7, executed: 4 }
+  }),
+  'utf8'
+)
 
 let proc = null
 let cdp = null
@@ -820,7 +851,46 @@ try {
   await settle(cdp, 300)
   step('截取 05-settings')
   if (!onlyScene || onlyScene === '05-settings') captured.set('05-settings', await screenshot(cdp, '05-settings'))
-  step('场景 05-settings 完成，打开选片交付')
+  step('场景 05-settings 完成，切到关于 tab 截取 18-about-metrics')
+
+  // 18：设置弹层仍开着（外观 tab）→ 切「关于」tab → 等种子统计 6 行文案 → 截图；随后按既有流程关闭设置
+  await cdp.eval(`(() => {
+    const dialog = document.querySelector('#settings-title')?.closest('[role="dialog"]')
+    const btn = dialog ? [...dialog.querySelectorAll('nav button')].find((b) => b.textContent.includes('关于')) : null
+    if (btn) btn.click()
+    return !!btn
+  })()`)
+  await waitFor(cdp, `!!document.querySelector('[data-metrics-line="launches"]')`, '关于页本地使用统计')
+  await waitFor(
+    cdp,
+    `(() => {
+      const text = document.body.innerText
+      return document.querySelectorAll('[data-metrics-line]').length === 6 &&
+        text.includes('启动 12 次 · 使用 4 天 · 回访 D1 是 · D7 是') &&
+        text.includes('启动耗时：首次 900 ms · 中位 900 ms') &&
+        text.includes('回传率 33%') &&
+        !text.includes('回访率')
+    })()`,
+    '本地使用统计 6 行文案'
+  )
+  // 关于页内容超过弹层高度：滚到「本地使用统计」段，保证 6 行摘要与三个按钮都在截图内
+  await cdp.eval(`(() => {
+    const dialog = document.querySelector('#settings-title')?.closest('[role="dialog"]')
+    const scroller = dialog?.querySelector('.flex-1.min-w-0.overflow-y-auto')
+    if (scroller) scroller.scrollTop = scroller.scrollHeight
+    return !!scroller
+  })()`)
+  await waitStableText(cdp, 300, 4000)
+  await cdp.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: VIEWPORT.width / 2,
+    y: 8
+  })
+  await settle(cdp, 300)
+  if (!onlyScene || onlyScene === '18-about-metrics') {
+    captured.set('18-about-metrics', await screenshot(cdp, '18-about-metrics'))
+  }
+  step('场景 18-about-metrics 完成，打开选片交付')
 
   // 关闭设置 → 侧栏「选片交付」（空态：0 条选片单）
   step('关闭设置弹层')

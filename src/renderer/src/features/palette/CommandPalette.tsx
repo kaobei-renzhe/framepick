@@ -61,6 +61,7 @@ export default function CommandPalette({ context, onClose }: CommandPaletteProps
 
   const runItem = (item: PaletteItem): void => {
     if (item.disabled) return
+    void window.api.metricsEvent('palette:run').catch(() => undefined)
     onClose()
     item.run()
   }

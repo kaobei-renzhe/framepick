@@ -21,6 +21,10 @@ import { SKINS } from '../shared/skins'
 import { stopAgentGateway } from './agent/gateway'
 import { LEGACY_APP_DIRS, migrateLegacyUserDataInto } from './legacyUserData'
 import { disposePool } from './workerpool/pool'
+import { configureMetrics, recordLaunch, recordStartup } from './metrics/store'
+
+const bootAt = Date.now()
+let startupRecorded = false
 
 // T1 结论：Windows 上 Electron 主进程 stdin 会立刻 EOF，--mcp 直接分流不可用；
 // MCP 入口统一由 ELECTRON_RUN_AS_NODE=1 运行 mcp-bridge.cjs（见 设置 → AI 助手接入）。
@@ -162,6 +166,12 @@ function createWindow(): void {
     }
   })
 
+  win.webContents.once('did-finish-load', () => {
+    if (startupRecorded) return
+    startupRecorded = true
+    recordStartup(Date.now() - bootAt)
+  })
+
   if (process.env['ELECTRON_RENDERER_URL']) {
     win.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
@@ -244,6 +254,8 @@ async function migrateModelDir(): Promise<void> {
 }
 
 app.whenReady().then(() => {
+  configureMetrics(app.getPath('userData'))
+  recordLaunch()
   void log.info('app', '启动', {
     version: app.getVersion(),
     electron: process.versions.electron,

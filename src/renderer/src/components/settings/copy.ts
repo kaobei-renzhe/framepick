@@ -133,3 +133,28 @@ export const ABOUT_DIAG_DESC =
   '出问题时把这份压缩包发给开发者，里面是脱敏的运行日志；不含照片、图库路径、API Key 与数据库文件。'
 export const ABOUT_UNINSTALL_NOTE =
   '卸载拾帧不会删除以上任何文件。整理成果（标签、分类、笔记、评分）保存在图库索引里，备份图库目录就等于备份了全部整理结果。'
+
+export const ABOUT_METRICS_TITLE = '本地使用统计'
+export const ABOUT_METRICS_DESC =
+  '以下数字只保存在这台电脑的 metrics.json，不会上传；导出的报告只含统计数字，不含照片、文件名、路径、账号或会话内容。'
+export const ABOUT_METRICS_LOADING = '正在读取本地统计…'
+export const ABOUT_METRICS_EXPORT_JSON = '导出 JSON…'
+export const ABOUT_METRICS_EXPORT_CSV = '导出 CSV…'
+export const ABOUT_METRICS_CLEAR = '清空统计'
+export const ABOUT_METRICS_CLEAR_CONFIRM = '确认清空？'
+export const ABOUT_METRICS_EXPORTED = (path: string, size: string): string => `已导出到 ${path}（${size}）`
+export const ABOUT_METRICS_EXPORT_FAILED = (message: string): string => `导出失败：${message}`
+export const ABOUT_METRICS_CLEARED = '已清空本地统计'
+export const ABOUT_METRICS_CLEAR_FAILED = (message: string): string => `清空失败：${message}`
+export const ABOUT_METRICS_TIP = '点「导出」才会写出文件；导出的 JSON / CSV 只含汇总数字与版本 / 平台信息，不含会话编号或日期。'
+export const ABOUT_METRICS_LAUNCHES = (total: number, activeDays: number, d1: string, d7: string): string => `启动 ${total} 次 · 使用 ${activeDays} 天 · 回访 D1 ${d1} · D7 ${d7}`
+export const ABOUT_METRICS_YES = '是'
+export const ABOUT_METRICS_NO = '否'
+export const ABOUT_METRICS_PENDING = '待观察'
+export const ABOUT_METRICS_STARTUP_EMPTY = '启动耗时：尚未记录'
+export const ABOUT_METRICS_STARTUP = (firstMs: number, medianMs: number): string => `启动耗时：首次 ${firstMs} ms · 中位 ${medianMs} ms`
+export const ABOUT_METRICS_IMPORTS = (started: boolean, completed: boolean, itemsAdded: number): string => `首次导入：${started ? '已开始' : '未开始'} · ${completed ? '已完成' : '未完成'}（累计导入 ${itemsAdded} 张）`
+export const ABOUT_METRICS_CULL = (started: number, completed: number): string => `挑片分析：开始 ${started} 次 · 完成 ${completed} 次`
+export const ABOUT_METRICS_PICKBOOK = (exports: number, replyRate: string): string => `选片册：生成 ${exports} 次 · 回传率 ${replyRate}`
+export const ABOUT_METRICS_REPLY_NONE = '暂无'
+export const ABOUT_METRICS_PALETTE = (opened: number, executed: number): string => `命令面板：打开 ${opened} 次 · 执行 ${executed} 次`

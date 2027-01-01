@@ -1,10 +1,24 @@
+import { useEffect, useState } from 'react'
 import { FileText, FolderOpen, RefreshCw } from 'lucide-react'
 import type { LibraryStorage, UpdateStatus } from '@shared/types'
 import Progress from '../Progress'
 import { Button, IconButton } from '../ui'
 import type { useAboutSettings } from './useAboutSettings'
 import { Card, Collapsible, Note, PanelIntro, Section } from './shared'
-import { ABOUT_DIAG_DESC, ABOUT_PURPOSE, ABOUT_UNINSTALL_NOTE } from './copy'
+import { metricsLines } from './metricsView'
+import {
+  ABOUT_DIAG_DESC,
+  ABOUT_METRICS_CLEAR,
+  ABOUT_METRICS_CLEAR_CONFIRM,
+  ABOUT_METRICS_DESC,
+  ABOUT_METRICS_EXPORT_CSV,
+  ABOUT_METRICS_EXPORT_JSON,
+  ABOUT_METRICS_LOADING,
+  ABOUT_METRICS_TIP,
+  ABOUT_METRICS_TITLE,
+  ABOUT_PURPOSE,
+  ABOUT_UNINSTALL_NOTE
+} from './copy'
 
 /** 关于页的更新状态文案；null 表示这次不用提示 */
 function updateHintText(status: UpdateStatus | null): string | null {
@@ -69,7 +83,7 @@ interface AboutPanelProps {
   storage: LibraryStorage | null
 }
 
-/** 关于页：版本更新 + 诊断日志 + 卸载提示；数据目录收进高级设置 */
+/** 关于页：版本更新 + 诊断日志 + 本地统计 + 卸载提示；数据目录收进高级设置 */
 export function AboutPanel({ state, storage }: AboutPanelProps) {
   const {
     appInfo,
@@ -82,8 +96,32 @@ export function AboutPanel({ state, storage }: AboutPanelProps) {
     checkUpdate,
     openDir,
     exportDiagnosticLog,
-    openDiagnosticLogDir
+    openDiagnosticLogDir,
+    metrics,
+    metricsMsg,
+    metricsError,
+    metricsBusy,
+    exportMetrics,
+    resetMetrics
   } = state
+  const [confirmClear, setConfirmClear] = useState(false)
+
+  // 两段式清空：首击后 4 秒未再点就自动复原，避免误清空
+  useEffect(() => {
+    if (!confirmClear) return
+    const timer = window.setTimeout(() => setConfirmClear(false), 4000)
+    return () => window.clearTimeout(timer)
+  }, [confirmClear])
+
+  const handleClear = (): void => {
+    if (metricsBusy) return
+    if (!confirmClear) {
+      setConfirmClear(true)
+      return
+    }
+    setConfirmClear(false)
+    void resetMetrics()
+  }
 
   return (
     <>
@@ -165,6 +203,61 @@ export function AboutPanel({ state, storage }: AboutPanelProps) {
               style={{ color: diagError ? 'var(--danger-text)' : 'var(--accent-text)' }}
             >
               {diagMsg}
+            </div>
+          )}
+        </Card>
+      </Section>
+
+      <Section title={ABOUT_METRICS_TITLE}>
+        <Card className="space-y-2">
+          <Note>{ABOUT_METRICS_DESC}</Note>
+          {metrics === null ? (
+            <div className="fs-2 text-[var(--muted)]">{ABOUT_METRICS_LOADING}</div>
+          ) : (
+            <div className="space-y-1">
+              {metricsLines(metrics).map((line) => (
+                <div key={line.key} data-metrics-line={line.key} className="fs-2 text-[var(--text)]">
+                  {line.text}
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Button
+              size="sm"
+              className="px-2"
+              icon={<FileText size={14} />}
+              disabled={metricsBusy}
+              onClick={() => void exportMetrics('json')}
+            >
+              {ABOUT_METRICS_EXPORT_JSON}
+            </Button>
+            <Button
+              size="sm"
+              className="px-2"
+              icon={<FileText size={14} />}
+              disabled={metricsBusy}
+              onClick={() => void exportMetrics('csv')}
+            >
+              {ABOUT_METRICS_EXPORT_CSV}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="px-2"
+              disabled={metricsBusy}
+              onClick={handleClear}
+            >
+              {confirmClear ? ABOUT_METRICS_CLEAR_CONFIRM : ABOUT_METRICS_CLEAR}
+            </Button>
+          </div>
+          <Note>{ABOUT_METRICS_TIP}</Note>
+          {metricsMsg && (
+            <div
+              className="break-all fs-2 leading-[1.55] select-text"
+              style={{ color: metricsError ? 'var(--danger-text)' : 'var(--accent-text)' }}
+            >
+              {metricsMsg}
             </div>
           )}
         </Card>

@@ -109,6 +109,12 @@
       "file": "17-delivery-bundle.png",
       "description": "项目打包交付弹窗（批次 4-E 新增）",
       "state": "16 fixture 后 Esc 关回传弹窗，DB 把 2 张成片置 flag=1 → 交付「项目」→ 冬日街拍 → 点「打包交付」：交付范围 客户要的成片 · 2 张（默认选中）/ 全部成片 · 3 张 + 导出设置摘要 + 清单说明 + 标记已交付勾选"
+    },
+    {
+      "id": "18-about-metrics",
+      "file": "18-about-metrics.png",
+      "description": "设置 → 关于页「本地使用统计」（批次 5-B 新增）",
+      "state": "启动前写 userData/metrics.json 种子（launches 11 / days 今天-10、-9、-3、今天 / startupSamples 50×900 / imports 2·1·24 / cull 2·1 / pickbook 3·[11,12,13]·[11] / palette 7·4）；应用启动后 launches=12、中位仍 900；05-settings 截完后切到「关于」tab，断言 6 行 [data-metrics-line]：启动 12 次 · 使用 4 天 · 回访 D1 是 · D7 是 / 启动耗时：首次 900 ms · 中位 900 ms / 回传率 33% + 导出 JSON… / 导出 CSV… / 清空统计三个按钮"
     }
   ]
 }

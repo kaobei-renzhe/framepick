@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3'
 import type { PickFixQueueSummary, PickReplyPreview } from '../shared/types'
+import { recordPickReply } from './metrics/store'
 
 export type ReplyMarkAction = 'keep' | 'fix' | 'reject'
 export type ReplyMarkSource = 'slot' | 'paired'
@@ -224,5 +225,6 @@ export function writeReplyMarks(
       setFlag.run(flag, mark.itemId)
     }
   })()
+  recordPickReply(sessionId)
   return plan
 }

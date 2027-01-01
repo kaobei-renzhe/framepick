@@ -28,7 +28,10 @@ export interface CommandPaletteController {
 /** 命令面板接线：开关状态 + 把 App 现有能力收成 palette 的纯数据 context（无图库时只留模式项） */
 export function useCommandPalette(deps: CommandPaletteDeps): CommandPaletteController {
   const [open, setOpen] = useState(false)
-  const openPalette = useCallback((): void => setOpen(true), [])
+  const openPalette = useCallback((): void => {
+    setOpen(true)
+    void window.api.metricsEvent('palette:open').catch(() => undefined)
+  }, [])
   const closePalette = useCallback((): void => setOpen(false), [])
 
   const context = useMemo<PaletteBaseContext>(() => {

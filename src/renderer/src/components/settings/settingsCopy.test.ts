@@ -62,4 +62,16 @@ describe('设置页关键文案与边界', () => {
     expect(copy.SEMANTIC_CATEGORY_DETAIL).toContain('12 字')
     expect(copy.ABOUT_UNINSTALL_NOTE).toContain('卸载拾帧不会删除以上任何文件')
   })
+
+  it('本地使用统计说明、按钮与匿名口径文案齐全', () => {
+    expect(copy.ABOUT_METRICS_DESC).toContain('不会上传')
+    expect(copy.ABOUT_METRICS_DESC).toContain('不含照片、文件名、路径、账号或会话内容')
+    expect(copy.ABOUT_METRICS_LOADING).toBe('正在读取本地统计…')
+    expect(copy.ABOUT_METRICS_EXPORT_JSON).toBe('导出 JSON…')
+    expect(copy.ABOUT_METRICS_EXPORT_CSV).toBe('导出 CSV…')
+    expect(copy.ABOUT_METRICS_CLEAR).toBe('清空统计')
+    expect(copy.ABOUT_METRICS_CLEAR_CONFIRM).toBe('确认清空？')
+    expect(copy.ABOUT_METRICS_EXPORTED('/tmp/a.json', '1 KB')).toBe('已导出到 /tmp/a.json（1 KB）')
+    expect(copy.ABOUT_METRICS_CLEARED).toBe('已清空本地统计')
+  })
 })

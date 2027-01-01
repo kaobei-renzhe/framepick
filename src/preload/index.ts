@@ -137,9 +137,9 @@ const api: Api = {
   projectsPair: (input) => ipcRenderer.invoke('projects:pair', input),
   projectsUnpair: (input) => ipcRenderer.invoke('projects:unpair', input),
 
-  finalsDefaults: () => ipcRenderer.invoke('finals:defaults'),
-  finalsExport: (input) => ipcRenderer.invoke('finals:export', input),
+  finalsDefaults: () => ipcRenderer.invoke('finals:defaults'), finalsExport: (input) => ipcRenderer.invoke('finals:export', input),
   deliveryBundle: (input) => ipcRenderer.invoke('delivery:bundle', input),
+  metricsSummary: () => ipcRenderer.invoke('metrics:summary'), metricsEvent: (name) => ipcRenderer.invoke('metrics:event', name), metricsExport: (format) => ipcRenderer.invoke('metrics:export', format), metricsReset: () => ipcRenderer.invoke('metrics:reset'),
 
   pickImages: () => ipcRenderer.invoke('import:pickImages'),
   pickFolder: () => ipcRenderer.invoke('import:pickFolder'),

@@ -971,7 +971,7 @@ export interface Api {
   /** 导出成品：上次的目录与参数 */
   finalsDefaults: () => Promise<FinalsDefaults>
   /** 导出成品到用户选的文件夹；取消时返回 null */
-  finalsExport: (input: FinalsExportInput) => Promise<FinalsExportResult | null>; onFinalsProgress: (cb: (progress: FinalsExportProgress) => void) => () => void; deliveryBundle: (input: DeliveryInput) => Promise<DeliveryBundleResult | null>; onDeliveryProgress: (cb: (progress: FinalsExportProgress) => void) => () => void
+  finalsExport: (input: FinalsExportInput) => Promise<FinalsExportResult | null>; onFinalsProgress: (cb: (progress: FinalsExportProgress) => void) => () => void; deliveryBundle: (input: DeliveryInput) => Promise<DeliveryBundleResult | null>; onDeliveryProgress: (cb: (progress: FinalsExportProgress) => void) => () => void; metricsSummary: () => Promise<MetricsReport>; metricsEvent: (name: MetricsEventName) => Promise<void>; metricsExport: (format: MetricsExportFormat) => Promise<MetricsExportResult | null>; metricsReset: () => Promise<MetricsReport>
   pickImages: () => Promise<string[]>; pickFolder: () => Promise<string | null>
   importPaths: (paths: string[], options?: Partial<ImportOptions>) => Promise<ImportResult>
   /** 把剪贴板里的图片存进图库（Ctrl+V） */
@@ -1244,11 +1244,7 @@ export interface ClipStatus {
   dim: number
 }
 
-export interface ClipProgress {
-  done: number
-  total: number
-  current: string
-}
+export interface ClipProgress { done: number; total: number; current: string }
 
 export type CullProgressPhase = 'quality' | 'similar' | 'burst' | 'done'
 export interface CullProgress { phase: CullProgressPhase; done: number; total: number }
@@ -1305,15 +1301,9 @@ export interface PortraitFlag {
   reason?: 'error' | 'no-source'
 }
 
-export interface PortraitScanProgress {
-  done: number
-  total: number
-}
+export interface PortraitScanProgress { done: number; total: number }
 
-export interface AutoTagCategory {
-  name: string
-  color: string
-}
+export interface AutoTagCategory { name: string; color: string }
 
 export interface AutoTagCategoryRemoveResult {
   /** 该类目下保留在 auto_tags 里的历史标注数量 */
@@ -1400,10 +1390,7 @@ export interface CreateNoteInput {
 }
 
 /** 反问对话的一轮 */
-export interface SocraticTurn {
-  role: 'me' | 'ai'
-  text: string
-}
+export interface SocraticTurn { role: 'me' | 'ai'; text: string }
 
 export interface SocraticInput {
   itemId: number
@@ -1417,11 +1404,7 @@ export interface SocraticInput {
   skipSocratic?: boolean
 }
 
-export interface SocraticReply {
-  text: string
-  /** 本轮是反问还是解释，前端用来渲染不同气泡 */
-  stage: 'probe' | 'explain'
-}
+export interface SocraticReply { text: string; /** 本轮是反问还是解释，前端用来渲染不同气泡 */ stage: 'probe' | 'explain' }
 
 /** 照片研读笔记：渲染层只碰这一组接口 */
 export interface NotesApi {
@@ -1434,4 +1417,22 @@ export interface NotesApi {
   ) => Promise<PhotoNote | null>
   remove: (id: number) => Promise<void>
   setReference: (itemId: number, value: boolean) => Promise<void>
+}
+
+export type MetricsExportFormat = 'json' | 'csv'
+export type MetricsEventName = 'palette:open' | 'palette:run'
+export interface MetricsExportResult { path: string; bytes: number }
+export interface MetricsReport {
+  schema: 1
+  app: 'framepick'
+  generatedAt: number
+  appVersion: string
+  platform: string
+  arch: string
+  launches: { total: number; activeDays: number; daysSinceFirst: number | null; returnedD1: boolean | null; returnedD7: boolean | null }
+  startup: { firstMs: number | null; lastMs: number | null; medianMs: number | null; samples: number }
+  imports: { started: number; completed: number; firstStarted: boolean; firstCompleted: boolean; itemsAdded: number }
+  cull: { started: number; completed: number }
+  pickbook: { exports: number; exportedSessions: number; repliedSessions: number; replyRate: number | null }
+  palette: { opened: number; executed: number }
 }

@@ -8,11 +8,9 @@ import { log } from './logger'
 import { parsePickReply } from './pickReply'
 import { arbitrateReply, planReplyMarks, writeReplyMarks } from './pickReplyMarks'
 import { buildPickHtml, type PickHtmlShot } from './pickHtml'
-import { normalizePickbookLocale } from './pickbook/copy'
-import { pickbookPageCount } from './pickbook/html'
-import { beginPickbookExport, releasePickbookExport, writePickbookPdf } from './pickbook/pdf'
-import { normalizePickWatermark } from '../shared/pick'
-import { loadLogo, textWidth, watermarkBlockSvg, type LogoAsset } from './watermark'
+import { normalizePickbookLocale } from './pickbook/copy'; import { recordPickbookExport } from './metrics/store'
+import { pickbookPageCount } from './pickbook/html'; import { beginPickbookExport, releasePickbookExport, writePickbookPdf } from './pickbook/pdf'
+import { normalizePickWatermark } from '../shared/pick'; import { loadLogo, textWidth, watermarkBlockSvg, type LogoAsset } from './watermark'
 import type {
   PickAction,
   PickApplyResult,
@@ -258,6 +256,7 @@ export async function exportPickSession(
     throw error
   }
   getDb().prepare('UPDATE pick_sessions SET sent_at = ? WHERE id = ?').run(Date.now(), sessionId)
+  if (handle) recordPickbookExport(sessionId)
   return {
     sessionId, token, path: outPath, bytes: statSync(outPath).size, count: shots.length, failed,
     ...(handle ? { format: 'pdf' as const, pages: pickbookPageCount(shots.length) } : {})
@@ -409,6 +408,7 @@ export async function exportPickSessionById(
     ).run(title, client, shots.length, label, outPath, now, now, sessionId)
   })
   tx()
+  if (handle) recordPickbookExport(sessionId)
   return {
     sessionId, token: session.token, path: outPath, bytes: statSync(outPath).size, count: shots.length, failed,
     ...(handle ? { format: 'pdf' as const, pages: pickbookPageCount(shots.length) } : {})

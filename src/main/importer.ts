@@ -20,17 +20,15 @@ import type { Sharp } from 'sharp'
 import exifr from 'exifr'
 import { getDb, getMeta, setMeta } from './db'
 import {
-  addSources,
-  findMissingMatch,
-  markItemError,
-  previewPathFor,
+  addSources, findMissingMatch,
+  markItemError, previewPathFor,
   relinkItem,
   thumbPathFor
 } from './repo'
 import { extractEmbeddedPreview } from './raw'
 import { regroup } from './grouping'
 import { log } from './logger'
-import { getXmpSettings } from './settings'
+import { getXmpSettings } from './settings'; import { recordImportStart, recordImportDone } from './metrics/store'
 import { importSidecarForItem } from './xmp'
 import { HEIF_EXT, RAW_EXT } from '../shared/formats'
 import { classifyColor, formatExposure, isSupportedFile, rgbToHex, shouldSkipDir } from './importerRules'
@@ -682,6 +680,7 @@ export async function importPaths(
   options: Partial<ImportOptions> = {}
 ): Promise<ImportResult> {
   if (state.running) throw new Error('已有导入任务正在进行，请等它结束')
+  recordImportStart()
 
   const settings: ImportOptions = { ...DEFAULT_IMPORT_OPTIONS, ...options }
   // 开关只在导入开始时读一次，避免每张照片都翻配置
@@ -968,6 +967,7 @@ export async function importPaths(
         roots: rootsOf(paths).length
       })
     }
+    recordImportDone(added, state.cancelled)
     return {
       added,
       skipped,
