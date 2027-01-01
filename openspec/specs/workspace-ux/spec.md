@@ -105,10 +105,18 @@
 - **i18n 预留**：项目新文案全部 `features/projects/copy.ts`（`PROJECTS_COPY`），新 tsx 无裸中文字面量；`PickDelivery` 去「项目 · 即将上线」徽标与旧空态文案（601 → 600 非空，外层由 `fixed` 改 `relative flex h-full min-h-0` 适配子页签容器）；`App.tsx` 2431 **0 diff**。数据口径 / 存储 / IPC 见 `projects` 与 `data-schema` 域。
 - **截图**：更新 `06-pick-delivery`、`10-deliver-empty`（默认项目页签空态 + 子页签条 + 未分组 24 张）；新增 `14-project-detail`（直插 DB fixture：项目「冬日街拍」/ 客户「林小满」/ 6 张原片其中 3 张 `flag=1` → 入围 6 · 已修 0 · 已选 3 · 已交付 0 + 四 chips + 缩略图）；`13-pick-export-pdf.png` 一并重录（该场景含当天日期文案，见 `changes/add-projects/archive/README.md` 观察）。
 
+### 成片回填弹窗与人工配对页（2027-01-01 批次 4-B）
+
+- **项目详情联动**（`ProjectDetail.tsx` 343 非空）：头部新增「回填成片」按钮（`stats.originals === 0` 时禁用 + 提示「先往项目里加原片」）；成片 chip 有待配对时显示提示条「N 张成片待配对」+「去配对」；`ProjectPhotoGrid`（111）：成片来源徽标（显式 / 基名 / EXIF / 人工 / 待配对）、原片「成片 ×N」角标（≥2 张成片）、待配对成片卡「去配对」；回填 / 配对弹层打开状态经 `ProjectDetail` 的 `onDialogChange` 接入 4-A 的 `projectDialogOpen` → `modalOpen` → `onModalChange`（`DeliverMode.tsx` 0 diff）。
+- **回填弹窗**（`RetouchedBackfillDialog.tsx` 168，`role="dialog"` + `aria-modal` + `useModalFocus` + Esc）：步骤 1 认领（「选择成片文件夹…」`pickFolder` + 拖入区域：`getPathForFile(file)` 取路径且 `preventDefault` + `stopPropagation` 阻止 App 全局拖入导入）→ 步骤 2 执行（`onImportProgress` 进度 / 匹配中）→ 步骤 3 摘要（`BackfillReport`：「认领 N 张成片：显式 a · 基名 b · EXIF c」「待配对 p 张（歧义 x · 无候选 y）」「原片还缺成片 m 张」「同一原片多张成片 k 处」+「去配对（p）」/「完成」）；空结果 / 失败提示；重复回填显示跳过数；成功后刷新项目详情。
+- **人工配对页**（`PairingPage.tsx` 230 全屏弹层 + `PairingCandidates.tsx` 121 + `PairingPairedList.tsx` 165 + `usePairing.ts` 206；`role="dialog"` + `aria-modal` + `useModalFocus` + Esc）：顶栏「配对成片」+ 进度「待配对 x / y」+ 页签「待配对 | 已配对」+ 关闭；待配对视图 = 左列待配对成片列表（当前高亮）+ 成片大图 + 线索行（「与原片 <名字> 同名」/「EXIF 与 1 张原片一致」/「没有匹配线索」）+ 候选原片网格（候选为空 → 全部原片 + 搜索；候选带「已有 N 张成片」角标）；点选原片 = `pair`（manual）并自动下一张；「跳过」留在待配对；完成态 +「返回项目」；已配对视图 = 成片 ↔ 原片 + 方式徽标（显式 / 基名 / EXIF / 人工）+「改配」/「取消配对」；空态「没有待配对的成片」；关闭后刷新项目详情。
+- 新增文案全部 `features/projects/copy.ts`（103 → 178 行）；新 tsx / ts 无裸中文字面量；纯灰阶、L1 动效、`prefers-reduced-motion`。
+- **截图**：新增 `15-pairing`（待配对 1 / 6、候选「已有 2 张成片」角标、线索行「与原片同名（2 张候选）」+ 跳过）；更新 `14-project-detail`（回填后：入围 6 · 已修 4 · 已选 3 · 已交付 0；成片 chip 6 张 + 来源徽标 显式 / 基名 / EXIF / 人工 / 待配对 / 基名；提示条「1 张成片待配对」+ 去配对）；`manifest.json` 15 场景。
+
 ### 视觉回归基线（2026-12-31）
 
 - 脚本：`scripts/check-screenshots.mjs`（`npm run check:screenshots` 校验 / `npm run update:screenshots` 重写），Electron + CDP 截图，sharp 逐像素 diff（通道差 >16 计差异像素；任一场景差异占比 >0.05% 判失败并产出 `.cache/screenshot-diff/report.json` 与 `*.diff.png`）。
-- 基线：`tests/visual/baseline/` **14 场景** 1480×920、DPR 1、classic 皮肤 + 深色主题 PNG + `manifest.json`：`01-welcome`、`02-empty-library`、`03-gallery`（24 张确定性 fixture 瀑布流）、`04-lightbox`（**方案 B 锁定常显态**：反引号切出沉浸后断言工具条 1 / 顶部信息 0.72 / 右箭头 0.45 再截）、`05-settings`（默认外观 tab）、`06-pick-delivery`、`07-command-palette`、`08-onboarding-steps`、`09-cull-placeholder`（挑片台空态）、`10-deliver-empty`、`11-cull-report`、`12-cull-compare`、`13-pick-export-pdf`（4-C 新增：导出弹窗切「选片册 PDF」）、`14-project-detail`（4-A 新增：项目详情 进度四步 + chips + 网格）。
+- 基线：`tests/visual/baseline/` **15 场景** 1480×920、DPR 1、classic 皮肤 + 深色主题 PNG + `manifest.json`：`01-welcome`、`02-empty-library`、`03-gallery`（24 张确定性 fixture 瀑布流）、`04-lightbox`（**方案 B 锁定常显态**：反引号切出沉浸后断言工具条 1 / 顶部信息 0.72 / 右箭头 0.45 再截）、`05-settings`（默认外观 tab）、`06-pick-delivery`、`07-command-palette`、`08-onboarding-steps`、`09-cull-placeholder`（挑片台空态）、`10-deliver-empty`、`11-cull-report`、`12-cull-compare`、`13-pick-export-pdf`（4-C 新增：导出弹窗切「选片册 PDF」）、`14-project-detail`（4-A 新增 / 4-B 更新：项目详情 进度四步 + chips + 网格）、`15-pairing`（4-B 新增：人工配对页）。
 - 确定性措施：临时 userData/图库；sharp 生成固定 24 张 fixture；固定主题/皮肤；`prefers-reduced-motion`；`--disable-features=OverlayScrollbar` + 会话内固定滚动容器；子进程 env 删除 `ELECTRON_RUN_AS_NODE`；`Page.bringToFront` + `Emulation.setFocusEmulationEnabled`。
 - 本批为**本地必跑**，未接入 CI（待批次 2 在真实 CI 稳定 2 次后再评估）；脚本为 Windows 路径，mac 未实机验证。
 
@@ -134,6 +142,7 @@
 16. 挑片台 / 报告卡保持：`mode === 'cull'` 由 `CullWorkspace` 接管（无侧栏 / 无 inspector）；键位由 `useCullKeys` 接管、`useShortcuts` 让位；报告卡只在库模式顶部且可关闭、本次会话不重复弹；实验开关 `localStorage['lunaris:cull:experimental']` 关闭后不显示疑似模糊项/角标；文案只用「建议保留」「疑似模糊」「相似组」「连拍组」，不得写「已删除」类结论；`features/cull/**` 每个文件 ≤350 非空行。
 17. 选片导出弹窗保持：HTML 为默认格式、行为与 4-A 之前一致（保存对话框 / 文件名 / 结果 / 会话）；PDF 选项含格式 / 语言 / 说明 / >300 张分册提示（不禁用）/ 阶段进度 / 取消 / 结果（页数）；导出中取消不报红；新增 UI 进 `features/pickbook/`（每文件 ≤350 非空），`PickExportDialog.tsx`（394）与 `App.tsx`（2431）非空行不增，新 tsx 无裸中文字面量。
 18. 项目视图（交付模式）保持：默认「项目」子页签；`ProjectList`（统计行 + 已交付徽标 + 空态 + 未分组行）；`ProjectDetail`（进度四步 入围 / 已修 / 已选 / 已交付、四 chips 原片 / 成片 / 待修 / 已交付、网格移出、编辑、删除二次确认、标记 / 取消已交付）；`NewProjectDialog`（两来源 + 校验 + 导入进度）；弹层用 `components/ui` 原语（`role="dialog"` + `aria-modal` + `useModalFocus` + Esc）并合并进 `DeliverMode` 的 `onModalChange`；新代码进 `features/projects/`（每文件 ≤350 非空）；文案全部 `PROJECTS_COPY`（新 tsx 无裸中文字面量）；`App.tsx`（2431）0 diff、`PickDelivery.tsx`（600）非空行只减不增。
+19. 成片回填界面保持：`ProjectDetail` 「回填成片」按钮（无原片禁用）+ 待配对提示条 +「去配对」；`RetouchedBackfillDialog`（`pickFolder` + 拖入 `getPathForFile` / `stopPropagation` → 进度 → 摘要「认领 N · 显式 a · 基名 b · EXIF c / 待配对 p / 缺成片 m / 多成片 k」+ 去配对 / 完成）；`PairingPage` 全屏弹层（待配对 | 已配对；成片大图 + 线索行 + 候选原片网格带「已有 N 张成片」角标；点选 = 配对并自动下一张；跳过；改配 / 取消配对；空态）；`ProjectPhotoGrid` 来源徽标（显式 / 基名 / EXIF / 人工 / 待配对）与原片「成片 ×N」角标；全部新文案进 `features/projects/copy.ts`，新 tsx / ts 无裸中文字面量；`features/projects/**` 每文件 ≤350 非空；`DeliverMode.tsx` 0 diff。
 
 ---
 
@@ -162,3 +171,5 @@
 - [x] 批次 4-C 视觉回归：新增 `13-pick-export-pdf`（图库选 2 张 → 导出弹窗切「选片册 PDF」）；其余 12 场景 0 差异；复跑 **13 场景 0 差异**，`manifest.json` 更新（2026-12-31）。
 - [x] 批次 4-A（`add-projects`）：交付模式子页签「项目（默认）| 选片单」；`ProjectList` / `ProjectDetail` / `ProjectDialogs`（编辑 + 删除确认）/ `NewProjectDialog`（从图库选照片 / 从文件夹导入）/ `ProjectPhotoGrid`；`features/projects/` 9 文件（最大 `NewProjectDialog` 333 非空）+ `copy.ts` 全 key、新 tsx 无裸中文字面量；`PickDelivery` 去「即将上线」徽标 + 新空态（601 → 600）；`App.tsx` 0 diff（2431）；无图库空态「先打开图库」（2027-01-01）。
 - [x] 批次 4-A 视觉回归：`06-pick-delivery` / `10-deliver-empty` 更新为默认项目页签空态 + 子页签条 + 未分组 24 张；新增 `14-project-detail`（入围 6 · 已修 0 · 已选 3 · 已交付 0 + 四 chips + 网格）；`13-pick-export-pdf` 一并重录（日期文案，见观察）；复跑 **14 场景通过**，`manifest.json` 更新（2027-01-01）。
+- [x] 批次 4-B（`add-retouched-backfill`）：`RetouchedBackfillDialog`（选文件夹 / 拖入 → 进度 → 摘要 + 去配对）、`PairingPage`（待配对 1 / 6 + 「已有 2 张成片」角标 + 线索行 + 跳过 + 已配对改配 / 取消配对）、`ProjectDetail`「回填成片」+ 待配对提示条、`ProjectPhotoGrid` 来源徽标 + ×N；`features/projects/` 新增 4 文件（`RetouchedBackfillDialog` 168 / `PairingPage` 230 / `PairingCandidates` 121 / `PairingPairedList` 165 / `usePairing` 206）全部 ≤350；`copy.ts` 103 → 178；`DeliverMode.tsx` 0 diff；新 tsx / ts 无裸中文字面量（2027-01-01）。
+- [x] 批次 4-B 视觉回归：新增 `15-pairing`；更新 `14-project-detail`（已修 4、成片 6 张含来源徽标、待配对提示条）；复跑 **15 场景通过**（14 / 15 零差异；`13-pick-export-pdf` 380 px / 0.0279% 属既有日期问题），`manifest.json` 更新（2027-01-01）。

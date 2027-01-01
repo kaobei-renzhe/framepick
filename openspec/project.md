@@ -15,7 +15,7 @@
 | 界面 | React 19 + TypeScript 7 + Tailwind CSS 4 |
 | 数据 | SQLite（`better-sqlite3` 13），结构化版本 `CURRENT_SCHEMA = 10`（`src/main/db.ts`） |
 | 检索 | FTS5 trigram 虚表 + 触发器；语义向量用本地 ONNX（CLIP） |
-| 测试 | Vitest；基线 **76 文件 / 473 测试全绿**（2027-01-01 核实） |
+| 测试 | Vitest；基线 **79 文件 / 511 测试全绿**（2027-01-01 核实） |
 | Node | `>=22`（见 `.nvmrc`） |
 
 **品牌标识**
