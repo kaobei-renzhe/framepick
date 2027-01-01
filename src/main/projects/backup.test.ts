@@ -32,8 +32,8 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true })
 })
 
-describe('schema 11 备份兼容', () => {
-  it('schema 11 备份 verify / restore 后 projects 与 project_items 保留', async () => {
+describe('schema 12 备份兼容', () => {
+  it('schema 12 备份 verify / restore 后 projects 与 project_items 保留', async () => {
     const library = join(root, 'Library')
     mkdirSync(library, { recursive: true })
     openLibrary(library)
@@ -57,7 +57,7 @@ describe('schema 11 备份兼容', () => {
     openLibrary(restored)
     const restoredDb = getDb()
     expect(restoredDb.pragma('user_version', { simple: true })).toBe(CURRENT_SCHEMA)
-    expect(restoredDb.pragma('user_version', { simple: true })).toBe(11)
+    expect(restoredDb.pragma('user_version', { simple: true })).toBe(12)
     const project = restoredDb.prepare('SELECT name, client, note FROM projects WHERE id = 1').get() as {
       name: string
       client: string
@@ -105,7 +105,7 @@ describe('schema 11 备份兼容', () => {
     restoreBackup(oldZip, restored)
     openLibrary(restored)
     const upgraded = getDb()
-    expect(upgraded.pragma('user_version', { simple: true })).toBe(11)
+    expect(upgraded.pragma('user_version', { simple: true })).toBe(12)
     expect(listProjects().projects).toEqual([])
     expect(listProjects().ungrouped).toBe(2)
   })

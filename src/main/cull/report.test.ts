@@ -48,13 +48,13 @@ function tableNames(): string[] {
   ).map((row) => row.name)
 }
 
-describe('schema 11 与 cull 结果表', () => {
-  it('新库建到 CURRENT_SCHEMA=11，五张 cull_* 表与索引齐全', () => {
+describe('schema 12 与 cull 结果表', () => {
+  it('新库建到 CURRENT_SCHEMA=12，五张 cull_* 表与索引齐全', () => {
     const library = join(root, 'Library')
     mkdirSync(library, { recursive: true })
     openLibrary(library)
-    expect(CURRENT_SCHEMA).toBe(11)
-    expect(getDb().pragma('user_version', { simple: true })).toBe(11)
+    expect(CURRENT_SCHEMA).toBe(12)
+    expect(getDb().pragma('user_version', { simple: true })).toBe(12)
     const names = tableNames()
     for (const expected of [
       'cull_groups',
@@ -90,7 +90,7 @@ describe('schema 11 与 cull 结果表', () => {
 
     openLibrary(library)
     const upgraded = getDb()
-    expect(upgraded.pragma('user_version', { simple: true })).toBe(11)
+    expect(upgraded.pragma('user_version', { simple: true })).toBe(12)
     expect(tableNames()).toContain('cull_groups')
     const row = upgraded.prepare('SELECT rating, flag, name FROM items WHERE id = 1').get() as {
       rating: number

@@ -6,6 +6,7 @@ import { getDb } from './db'
 import { getItemFile, getItemsByIds } from './repo'
 import { log } from './logger'
 import { parsePickReply } from './pickReply'
+import { arbitrateReply, planReplyMarks, writeReplyMarks } from './pickReplyMarks'
 import { buildPickHtml, type PickHtmlShot } from './pickHtml'
 import { normalizePickbookLocale } from './pickbook/copy'
 import { pickbookPageCount } from './pickbook/html'
@@ -517,8 +518,13 @@ export function previewPickReply(sessionId: number, text: string): PickReplyPrev
   if (!session) throw new Error('选片会话不存在')
   const parsed = parsePickReply(text)
   const valid = sessionSeqs(sessionId)
-  const unmatched = [...new Set([...parsed.keep, ...parsed.fix])].filter((seq) => !valid.has(seq))
-  return { ...parsed, unmatched, total: session.photo_count }
+  const final = arbitrateReply(valid, parsed)
+  const plan = planReplyMarks(sessionId, final, getDb())
+  return {
+    ...parsed, keep: final.keep, fix: final.fix,
+    reject: final.reject, unmatched: final.unmatched,
+    total: session.photo_count,
+    paired: plan.paired, fixQueue: plan.fixQueue }
 }
 
 /** 落库：客户再次回传时会整体覆盖上一次结果，未提到的编号回到「待定」 */
@@ -526,42 +532,34 @@ export function applyPickReply(sessionId: number, preview: PickReplyPreview): Pi
   const session = getSession(sessionId)
   if (!session) throw new Error('选片会话不存在')
   const valid = sessionSeqs(sessionId)
-  const fix = [...new Set(preview.fix ?? [])].filter((seq) => valid.has(seq))
-  const fixSet = new Set(fix)
-  // 同一张既写了要又写了要修时，按要修处理（客户想要修过的版本）
-  const keep = [...new Set(preview.keep ?? [])].filter((seq) => valid.has(seq) && !fixSet.has(seq))
-  const unmatched = [...new Set([...(preview.keep ?? []), ...(preview.fix ?? [])])].filter(
-    (seq) => !valid.has(seq)
-  )
-
+  const final = arbitrateReply(valid, preview)
   const db = getDb()
   const setAction = db.prepare('UPDATE pick_items SET action = ? WHERE session_id = ? AND seq = ?')
   const note = String(preview.note ?? '').trim().slice(0, 1000)
   const tx = db.transaction(() => {
     db.prepare('UPDATE pick_items SET action = NULL WHERE session_id = ?').run(sessionId)
-    for (const seq of keep) setAction.run('keep', sessionId, seq)
-    for (const seq of fix) setAction.run('fix', sessionId, seq)
-    if (preview.rejectRest) {
-      db.prepare("UPDATE pick_items SET action = 'reject' WHERE session_id = ? AND action IS NULL").run(
-        sessionId
-      )
-    }
+    for (const seq of final.keep) setAction.run('keep', sessionId, seq)
+    for (const seq of final.fix) setAction.run('fix', sessionId, seq)
+    for (const seq of final.reject) setAction.run('reject', sessionId, seq)
     const now = Date.now()
+    const plan = writeReplyMarks(sessionId, final, now, db)
     db.prepare(
       `UPDATE pick_sessions
        SET received_at = ?, client_note = ?, reply_count = reply_count + 1, updated_at = ?
        WHERE id = ?`
-    ).run(now, note, sessionId, now)
+    ).run(now, note, now, sessionId)
+    return plan
   })
-  tx()
-
+  const plan = tx()
   const saved = getSession(sessionId)
   return {
-    keep: keep.length,
-    fix: fix.length,
-    reject: preview.rejectRest ? Math.max(0, session.photo_count - keep.length - fix.length) : 0,
-    unmatched,
+    keep: final.keep.length,
+    fix: final.fix.length,
+    reject: final.reject.length,
+    unmatched: final.unmatched,
     note,
-    replyCount: saved?.reply_count ?? 1
+    replyCount: saved?.reply_count ?? 1,
+    paired: plan.paired,
+    fixQueue: plan.fixQueue
   }
 }

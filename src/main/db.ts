@@ -6,6 +6,7 @@ import { getIndexDirFor } from './settings'
 import { DEFAULT_CATEGORIES } from './tagCategoryDefaults'
 import { migrationV10 } from './cull/schema'
 import { migrationV11 } from './projects/schema'
+import { migrationV12 } from './pickReplyMarks'
 
 let db: Database.Database | null = null
 let libraryPath = ''
@@ -14,9 +15,9 @@ let indexPath = ''
 /**
  * 结构化 schema 版本，存在 SQLite 的 `PRAGMA user_version` 里。
  * 1=基础表；2=数据安全与配对/堆叠；3=文件夹层级；4=人像检测缓存；5=人像人工纠错；
- * 6=AI 评分物化；7=分类类目；8=auto_tags 索引；9=LLM 缓存；10=挑片分析结果表（cull_*）；11=项目（projects / project_items）；每次加表都必须 +1 并在 MIGRATION_STEPS 里补一步。
+ * 6=AI 评分物化；7=分类类目；8=auto_tags 索引；9=LLM 缓存；10=挑片分析结果表（cull_*）；11=项目（projects / project_items）；12=回传标记（pick_reply_marks）；每次加表都必须 +1 并在 MIGRATION_STEPS 里补一步。
  */
-export const CURRENT_SCHEMA = 11
+export const CURRENT_SCHEMA = 12
 
 /** 迁移步骤必须幂等：老库可能从任意版本开始，补齐缺失的表与列即可收敛 */
 const SCHEMA = /* sql */ `
@@ -473,14 +474,13 @@ function migrationV9(db: Database.Database): void {
 const MIGRATION_STEPS: MigrationStep[] = [
   { version: 1, up: migrationV1 }, { version: 2, up: migrationV2 },
   { version: 3, up: migrationV3 }, { version: 4, up: migrationV4 },
-  { version: 5, up: migrationV5 },
-  { version: 6, up: migrationV6 },
-  { version: 7, up: migrationV7 },
-  { version: 8, up: migrationV8 },
+  { version: 5, up: migrationV5 }, { version: 6, up: migrationV6 },
+  { version: 7, up: migrationV7 }, { version: 8, up: migrationV8 },
   { version: 9, up: migrationV9 },
-  // v10 的建表 DDL 在 cull/schema.ts，v11 在 projects/schema.ts，避免枢纽文件继续膨胀
+  // v10 的建表 DDL 在 cull/schema.ts，v11 在 projects/schema.ts，v12 在 pickReplyMarks.ts，避免枢纽文件继续膨胀
   { version: 10, up: migrationV10 },
-  { version: 11, up: migrationV11 }
+  { version: 11, up: migrationV11 },
+  { version: 12, up: migrationV12 }
 ]
 
 /** 按 user_version 逐级升级；每一步独立事务，版本号跟着步骤走 */

@@ -44,13 +44,13 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true })
 })
 
-describe('schema 11 · projects / project_items', () => {
-  it('新库建到 CURRENT_SCHEMA=11，两表 + 两索引 + purge 触发器齐全', () => {
-    expect(CURRENT_SCHEMA).toBe(11)
+describe('schema 12 · projects / project_items', () => {
+  it('新库建到 CURRENT_SCHEMA=12，两表 + 两索引 + purge 触发器齐全', () => {
+    expect(CURRENT_SCHEMA).toBe(12)
     const library = join(root, 'Library')
     mkdirSync(library, { recursive: true })
     openLibrary(library)
-    expect(getDb().pragma('user_version', { simple: true })).toBe(11)
+    expect(getDb().pragma('user_version', { simple: true })).toBe(12)
     const tables = namesOf('table')
     expect(tables).toContain('projects')
     expect(tables).toContain('project_items')
@@ -83,7 +83,7 @@ describe('schema 11 · projects / project_items', () => {
 
     openLibrary(library)
     const upgraded = getDb()
-    expect(upgraded.pragma('user_version', { simple: true })).toBe(11)
+    expect(upgraded.pragma('user_version', { simple: true })).toBe(12)
     expect(namesOf('table')).toContain('projects')
     expect(namesOf('trigger')).toContain('trg_items_purge_project_items')
     const items = upgraded.prepare('SELECT id, name FROM items ORDER BY id').all() as Array<{

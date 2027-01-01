@@ -25,7 +25,10 @@ const SAMPLE = `【选片结果】小林 · 老门东街拍
 不要的：其余
 
 备注：
-015 能不能再亮一点`
+015 能不能再亮一点
+
+或者直接写：
+要：1、3-4；要修：5；不要：6`
 
 export default function PickImportDialog({
   initialSessionId,
@@ -69,14 +72,9 @@ export default function PickImportDialog({
     return () => window.removeEventListener('keydown', onKey)
   }, [phase, onClose])
 
-  const unmatchedSet = useMemo(() => new Set(preview?.unmatched ?? []), [preview])
-  const fixSet = useMemo(() => new Set(preview?.fix ?? []), [preview])
-  // 同一张既写了要又写了要修时按要修算，和后端落库口径保持一致
-  const matchedKeep = preview
-    ? preview.keep.filter((seq) => !unmatchedSet.has(seq) && !fixSet.has(seq)).length
-    : 0
-  const matchedFix = preview ? preview.fix.filter((seq) => !unmatchedSet.has(seq)).length : 0
-  const rejectCount = session && preview?.rejectRest ? session.photoCount - matchedKeep - matchedFix : 0
+  const keepCount = preview?.keep.length ?? 0
+  const fixCount = preview?.fix.length ?? 0
+  const rejectCount = preview?.reject.length ?? 0
 
   const parse = async (): Promise<void> => {
     if (!sessionId || !text.trim() || phase !== 'idle') return
@@ -185,21 +183,32 @@ export default function PickImportDialog({
                   {phase === 'parsing' ? '解析中…' : '解析'}
                 </button>
                 <span className="fs-1 text-[var(--faint)]">
-                  只认编号，中文逗号、换行、多余空格都没关系
+                  只认编号：顿号、逗号、空格、换行、区间 3-7 都行；要 / 要修 / 不要 都认
                 </span>
               </div>
 
               {preview && (
                 <div className="mt-3 rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-2.5">
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 fs-2">
-                    <span className="text-[var(--success)]">✓ 要的 {matchedKeep} 张</span>
-                    <span className="text-[var(--warn)]">要修 {matchedFix} 张</span>
-                    {preview.rejectRest ? (
-                      <span className="text-[var(--muted)]">其余 {Math.max(0, rejectCount)} 张标为不要</span>
+                    <span className="text-[var(--success)]">✓ 要的 {keepCount} 张</span>
+                    <span className="text-[var(--warn)]">要修 {fixCount} 张</span>
+                    {rejectCount > 0 || preview.rejectRest ? (
+                      <span className="text-[var(--muted)]">不要 {rejectCount} 张</span>
                     ) : (
                       <span className="text-[var(--muted)]">其余照片保持未处理</span>
                     )}
                   </div>
+                  {preview.paired && preview.paired > 0 && (
+                    <div className="mt-1 fs-1 text-[var(--muted)]">
+                      同时挂到原片与成片：额外 {preview.paired} 张
+                    </div>
+                  )}
+                  {preview.fixQueue && preview.fixQueue.total > 0 && (
+                    <div className="mt-1 fs-1 text-[var(--muted)]">
+                      补修队列 {preview.fixQueue.total} 张原片（要修 {preview.fixQueue.fix} · 成片加选反查{' '}
+                      {preview.fixQueue.keepRetouched}）
+                    </div>
+                  )}
                   {preview.note && (
                     <div className="mt-1.5 rounded-lg border border-[var(--border)] bg-[var(--panel)] px-2 py-1.5 fs-2 leading-5 text-[var(--text)] whitespace-pre-wrap">
                       对方备注：{preview.note}
@@ -228,7 +237,7 @@ export default function PickImportDialog({
 
         <div className="shrink-0 px-4 py-2.5 border-t border-[var(--border)] flex items-center gap-2">
           <span className="fs-1 text-[var(--faint)]">
-            对方的判断单独存，不会动你自己的旗标
+            回传结果会同时写到原片与成片的旗标（要 = 保留 · 不要 = 淘汰 · 要修 = 清除）
           </span>
           <div className="ml-auto flex items-center gap-1.5">
             <button className="btn btn-sm btn-ghost px-2.5" onClick={onClose}>
@@ -241,6 +250,7 @@ export default function PickImportDialog({
                 phase !== 'idle' ||
                 (!preview.keep.length &&
                   !preview.fix.length &&
+                  !preview.reject.length &&
                   !preview.rejectRest &&
                   !preview.note.trim())
               }

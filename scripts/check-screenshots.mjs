@@ -129,6 +129,13 @@ const SCENES = [
     description: '人工配对页（批次 4-B 新增）',
     state:
       '项目「冬日街拍」1 张待配对成片 → 2 张同名候选原片（其中 1 张带「已有 2 张成片」角标）；顶栏 待配对 1 / 6 + 待配对/已配对页签 + 成片大图 + 匹配线索行'
+  },
+  {
+    id: '16-reply-preview',
+    file: '16-reply-preview.png',
+    description: '编号回传解析预览（批次 4-D 新增：新格式 + 配对同步 + 补修队列）',
+    state:
+      '选片单 6 张（seq 1..6，其中 1/3/5 各配 1 张成片）→ 交付「选片单」子页签 → 「粘贴反馈」→ 输入「要：1、3-4；要修：5；不要：6」→ 解析预览：要 3 张 / 要修 1 张 / 不要 1 张 / 同时挂到原片与成片：额外 3 张 / 补修队列 1 张原片（要修 1 · 成片加选反查 0）'
   }
 ]
 const sceneIds = new Set(SCENES.map((scene) => scene.id))
@@ -1119,7 +1126,99 @@ try {
   if (!onlyScene || onlyScene === '15-pairing') {
     captured.set('15-pairing', await screenshot(cdp, '15-pairing'))
   }
-  step('场景 15-pairing 完成，退出 Electron')
+  step('场景 15-pairing 完成，注入回传 fixture 并截取 16-reply-preview')
+
+  // 16：确定性回传 fixture（pick_sessions + pick_items seq1..6；项目内 seq 1/3/5 各配 1 张成片）
+  await cdp.eval(`document.querySelector('#pairing-title')?.closest('[role="dialog"]')?.querySelector('button[aria-label="关闭"]')?.click()`)
+  await waitFor(cdp, `!document.querySelector('#pairing-title')`, '关闭配对页')
+  {
+    const db = new Database(join(library, 'library.db'))
+    const ids = db.prepare('SELECT id FROM items ORDER BY id LIMIT 9').all().map((row) => row.id)
+    const originals = ids.slice(0, 6)
+    const retouched = ids.slice(6, 9)
+    const createdAt = 1760000002000
+    db.exec('DELETE FROM pick_reply_marks; DELETE FROM pick_items; DELETE FROM pick_sessions; DELETE FROM project_items; DELETE FROM projects;')
+    const projectId = Number(
+      db
+        .prepare(
+          "INSERT INTO projects(name, client, note, created_at, updated_at, delivered_at) VALUES('冬日街拍', '林小满', '', ?, ?, NULL)"
+        )
+        .run(createdAt, createdAt).lastInsertRowid
+    )
+    const insertProjectItem = db.prepare(
+      'INSERT INTO project_items(project_id, item_id, role, derived_from, link_method, confidence, added_at) VALUES(?, ?, ?, ?, ?, ?, ?)'
+    )
+    originals.forEach((id, index) =>
+      insertProjectItem.run(projectId, id, 'original', null, null, null, createdAt + index)
+    )
+    ;[0, 2, 4].forEach((slotIndex, index) => {
+      insertProjectItem.run(
+        projectId,
+        retouched[index],
+        'retouched',
+        originals[slotIndex],
+        'manual',
+        1,
+        createdAt + 100 + index
+      )
+    })
+    const sessionId = Number(
+      db
+        .prepare(
+          "INSERT INTO pick_sessions(token, title, client, photo_count, watermark, file_path, created_at, updated_at, sent_at) VALUES('demo4d0001', '冬日街拍选片', '林小满', 6, '', NULL, ?, ?, ?)"
+        )
+        .run(createdAt, createdAt, createdAt + 1).lastInsertRowid
+    )
+    const insertPickItem = db.prepare(
+      'INSERT INTO pick_items(session_id, seq, item_id, action, note) VALUES(?, ?, ?, NULL, NULL)'
+    )
+    originals.forEach((itemId, index) => insertPickItem.run(sessionId, index + 1, itemId))
+    db.close()
+  }
+  await cdp.eval(`document.querySelector('[data-deliver-tab="sessions"]').click()`)
+  await waitFor(
+    cdp,
+    `document.body.innerText.includes('冬日街拍选片') && [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === '粘贴反馈')`,
+    '选片单子页签与粘贴反馈入口'
+  )
+  await cdp.eval(`(() => {
+    const btn = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === '粘贴反馈')
+    if (!btn) return false
+    btn.click()
+    return true
+  })()`)
+  await waitFor(cdp, `!!document.querySelector('#pick-import-title')`, '回传弹窗打开')
+  await waitFor(cdp, `document.querySelector('select')?.innerText.includes('冬日街拍选片')`, '回传弹窗选中该单')
+  await cdp.eval(`(() => {
+    const area = document.querySelector('[role="dialog"] textarea')
+    if (!area) return false
+    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set
+    setter.call(area, '要：1、3-4；要修：5；不要：6')
+    area.dispatchEvent(new Event('input', { bubbles: true }))
+    return true
+  })()`)
+  await cdp.eval(`(() => {
+    const btn = [...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent.trim() === '解析')
+    if (!btn) return false
+    btn.click()
+    return true
+  })()`)
+  await waitFor(
+    cdp,
+    `document.body.innerText.includes('要的 3 张') && document.body.innerText.includes('要修 1 张') && document.body.innerText.includes('不要 1 张') && document.body.innerText.includes('同时挂到原片与成片：额外 3 张') && document.body.innerText.includes('补修队列 1 张原片（要修 1 · 成片加选反查 0）')`,
+    '回传预览卡文案'
+  )
+  await waitStableText(cdp, 300, 4000)
+  await cdp.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: VIEWPORT.width / 2,
+    y: 8
+  })
+  await settle(cdp, 300)
+  if (!onlyScene || onlyScene === '16-reply-preview') {
+    captured.set('16-reply-preview', await screenshot(cdp, '16-reply-preview'))
+  }
+  step('场景 16-reply-preview 完成，退出 Electron')
 
   await quit(proc, cdp)
   proc = null

@@ -169,7 +169,9 @@ export default function DeliverMode({
             onNotify(
               `浏览页已选 ${result.keep + result.fix} 张（要修 ${result.fix} 张）${
                 result.unmatched.length ? ` · ${result.unmatched.length} 个编号对不上` : ''
-              }${result.replyCount > 1 ? ` · 第 ${result.replyCount} 次回传` : ''}`
+              }${result.replyCount > 1 ? ` · 第 ${result.replyCount} 次回传` : ''}${
+                result.paired && result.paired > 0 ? ` · 同时挂到原片与成片 ${result.paired} 张` : ''
+              }${result.fixQueue && result.fixQueue.total > 0 ? ` · 补修队列 ${result.fixQueue.total} 张` : ''}`
             )
             onBump()
           }}

@@ -836,7 +836,7 @@ export function registerIpc(): void {
     applyPickReply(Number(sessionId), {
       keep: Array.isArray(preview?.keep) ? preview.keep : [],
       fix: Array.isArray(preview?.fix) ? preview.fix : [],
-      unmatched: Array.isArray(preview?.unmatched) ? preview.unmatched : [],
+      reject: Array.isArray(preview?.reject) ? preview.reject : [], unmatched: Array.isArray(preview?.unmatched) ? preview.unmatched : [],
       rejectRest: Boolean(preview?.rejectRest),
       note: String(preview?.note ?? ''),
       total: Number(preview?.total) || 0

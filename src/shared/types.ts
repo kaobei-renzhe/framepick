@@ -470,9 +470,12 @@ export interface PickExportProgress {
   phase?: 'render' | 'compose' | 'write'
 }
 
+export interface PickFixQueueSummary { total: number; fix: number; keepRetouched: number }
+
 export interface PickReplyPreview {
   keep: number[]
   fix: number[]
+  reject: number[]
   /** 回复里出现、但这次会话没有的编号 */
   unmatched: number[]
   /** 回复里明确写了「不要的：其余」，才把剩下的照片标成不要 */
@@ -481,6 +484,9 @@ export interface PickReplyPreview {
   note: string
   /** 这次会话一共多少张 */
   total: number
+  /** 配对带出的额外照片数（原片 ↔ 成片） */
+  paired?: number
+  fixQueue?: PickFixQueueSummary
 }
 
 export interface PickApplyResult {
@@ -492,6 +498,7 @@ export interface PickApplyResult {
   note: string
   /** 这一单累计回传次数 */
   replyCount: number
+  paired?: number; fixQueue?: PickFixQueueSummary
 }
 
 export interface PickDefaults {
@@ -916,8 +923,7 @@ export interface Api {
   /** 清空回收站，返回删除的条数 */
   purgeAllTrashed: () => Promise<number>; copyImage: (id: number) => Promise<boolean>; stackItems: (ids: number[]) => Promise<number>; unstack: (stackId: number) => Promise<void>; rescan: () => Promise<{ missing: number; restored: number }>; stats: () => Promise<Stats>; listTags: () => Promise<Tag[]>
   /** 人像工作台：维度与取值 */
-  listFacets: () => Promise<Facet[]>; createFacet: (name: string) => Promise<Facet>; renameFacet: (id: string, name: string) => Promise<void>; deleteFacet: (id: string) => Promise<void>
-  createFacetValue: (facetId: string, name: string) => Promise<FacetValue>; setItemFacet: (itemId: number, facetId: string, tagIds: number[]) => Promise<void>; bulkSetFacetValue: (itemIds: number[], facetId: string, tagId: number, add: boolean) => Promise<void>; createTag: (name: string, color?: string, parentId?: number | null) => Promise<Tag>
+  listFacets: () => Promise<Facet[]>; createFacet: (name: string) => Promise<Facet>; renameFacet: (id: string, name: string) => Promise<void>; deleteFacet: (id: string) => Promise<void>; createFacetValue: (facetId: string, name: string) => Promise<FacetValue>; setItemFacet: (itemId: number, facetId: string, tagIds: number[]) => Promise<void>; bulkSetFacetValue: (itemIds: number[], facetId: string, tagId: number, add: boolean) => Promise<void>; createTag: (name: string, color?: string, parentId?: number | null) => Promise<Tag>
   deleteTag: (id: number) => Promise<void>
   /** 调整标签层级：parentId 为 null 时移回顶层 */
   setTagParent: (id: number, parentId: number | null) => Promise<void>; setTag: (itemIds: number[], tagId: number, add: boolean) => Promise<void>
@@ -929,8 +935,7 @@ export interface Api {
   /** 移动到 parentId 下；index 是在目标同级里的位置 */
   moveFolder: (id: number, parentId: number | null, index: number) => Promise<void>
   /** itemId 为 null 时清掉自定义封面，回到第一张图兜底 */
-  setFolderCover: (id: number, itemId: number | null) => Promise<void>; deleteFolder: (id: number) => Promise<void>; addToFolder: (itemIds: number[], folderId: number) => Promise<void>; removeFromFolder: (itemIds: number[], folderId: number) => Promise<void>
-  listSmart: () => Promise<SmartFolder[]>; saveSmart: (name: string, filter: FilterState) => Promise<SmartFolder>; deleteSmart: (id: number) => Promise<void>
+  setFolderCover: (id: number, itemId: number | null) => Promise<void>; deleteFolder: (id: number) => Promise<void>; addToFolder: (itemIds: number[], folderId: number) => Promise<void>; removeFromFolder: (itemIds: number[], folderId: number) => Promise<void>; listSmart: () => Promise<SmartFolder[]>; saveSmart: (name: string, filter: FilterState) => Promise<SmartFolder>; deleteSmart: (id: number) => Promise<void>
   /** 客户选片：上次的输出目录与客户名 */
   pickDefaults: () => Promise<PickDefaults>
   /** 生成自包含选片页；用户取消保存时返回 null */
@@ -952,14 +957,10 @@ export interface Api {
   /** 选一个 logo 文件，返回路径；取消返回 null */
   pickPickLogo: () => Promise<string | null>
   /** 解析客户回传的文本，先预览再落库 */
-  pickReplyPreview: (sessionId: number, text: string) => Promise<PickReplyPreview>; pickApplyReply: (sessionId: number, preview: PickReplyPreview) => Promise<PickApplyResult>; onPickProgress: (cb: (progress: PickExportProgress) => void) => () => void; projectsList: () => Promise<ProjectListResult>
-  projectsGet: (projectId: number) => Promise<ProjectSummary>; projectsCreate: (input: ProjectCreateInput) => Promise<ProjectSummary>; projectsCreateFromFolder: (input: ProjectFolderInput) => Promise<ProjectFolderCreateResult>; projectsUpdate: (input: ProjectUpdateInput) => Promise<ProjectSummary>
-  projectsDelete: (projectId: number) => Promise<void>; projectsRemovePhoto: (input: { projectId: number; itemId: number }) => Promise<ProjectSummary>
-  projectsPhotos: (input: { projectId: number; chip: ProjectChip }) => Promise<ProjectPhoto[]>; projectsSetDelivered: (input: { projectId: number; delivered: boolean }) => Promise<ProjectSummary>
-  projectsBackfill: (input: BackfillInput) => Promise<BackfillReport>
-  projectsCandidates: (input: { projectId: number; retouchedId: number }) => Promise<PairCandidate[]>
-  projectsPair: (input: PairInput) => Promise<ProjectSummary>
-  projectsUnpair: (input: UnpairInput) => Promise<ProjectSummary>
+  pickReplyPreview: (sessionId: number, text: string) => Promise<PickReplyPreview>; pickApplyReply: (sessionId: number, preview: PickReplyPreview) => Promise<PickApplyResult>; onPickProgress: (cb: (progress: PickExportProgress) => void) => () => void; projectsList: () => Promise<ProjectListResult>; projectsGet: (projectId: number) => Promise<ProjectSummary>; projectsCreate: (input: ProjectCreateInput) => Promise<ProjectSummary>; projectsCreateFromFolder: (input: ProjectFolderInput) => Promise<ProjectFolderCreateResult>; projectsUpdate: (input: ProjectUpdateInput) => Promise<ProjectSummary>
+  projectsDelete: (projectId: number) => Promise<void>; projectsRemovePhoto: (input: { projectId: number; itemId: number }) => Promise<ProjectSummary>; projectsPhotos: (input: { projectId: number; chip: ProjectChip }) => Promise<ProjectPhoto[]>; projectsSetDelivered: (input: { projectId: number; delivered: boolean }) => Promise<ProjectSummary>
+  projectsBackfill: (input: BackfillInput) => Promise<BackfillReport>; projectsCandidates: (input: { projectId: number; retouchedId: number }) => Promise<PairCandidate[]>
+  projectsPair: (input: PairInput) => Promise<ProjectSummary>; projectsUnpair: (input: UnpairInput) => Promise<ProjectSummary>
   /** 导出成品：上次的目录与参数 */
   finalsDefaults: () => Promise<FinalsDefaults>
   /** 导出成品到用户选的文件夹；取消时返回 null */
