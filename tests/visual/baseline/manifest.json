@@ -115,6 +115,12 @@
       "file": "18-about-metrics.png",
       "description": "设置 → 关于页「本地使用统计」（批次 5-B 新增）",
       "state": "启动前写 userData/metrics.json 种子（launches 11 / days 今天-10、-9、-3、今天 / startupSamples 50×900 / imports 2·1·24 / cull 2·1 / pickbook 3·[11,12,13]·[11] / palette 7·4）；应用启动后 launches=12、中位仍 900；05-settings 截完后切到「关于」tab，断言 6 行 [data-metrics-line]：启动 12 次 · 使用 4 天 · 回访 D1 是 · D7 是 / 启动耗时：首次 900 ms · 中位 900 ms / 回传率 33% + 导出 JSON… / 导出 CSV… / 清空统计三个按钮"
+    },
+    {
+      "id": "19-agent-write-confirm",
+      "file": "19-agent-write-confirm.png",
+      "description": "AI 助手接入页写权限二次确认弹窗（批次 5-C 新增）",
+      "state": "18-about-metrics 后（设置弹层仍开着）→ 点「AI 助手接入」tab → 开总开关（等生效）→ 点「允许整理照片信息」写开关 → 弹「允许 AI 助手整理照片信息？」Modal：正文含 标签 / 星级 / 旗标 / 文件夹归属 / 备注 / 智能文件夹 与「不动磁盘原图、不写 XMP、不进撤销栈」+ 取消 / 确认开启；截图后点取消断言弹窗关闭且写开关 aria-pressed=false"
     }
   ]
 }

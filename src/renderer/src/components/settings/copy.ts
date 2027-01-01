@@ -76,6 +76,16 @@ export const AGENT_PORT_TOKEN_NOTE =
   '端口与 token 每次启动都会重新生成，客户端配置不用改；token 不显示在界面上。'
 export const AGENT_SWITCH_MACHINE_NOTE =
   '片段里包含本机应用安装路径；把配置复制到另一台电脑前，需要在那台电脑上重新打开本页复制片段，路径不能照抄。'
+export const AGENT_WRITE_CONFIRM_TITLE = '允许 AI 助手整理照片信息？'
+export const AGENT_WRITE_CONFIRM_BODY =
+  '开启后外部 AI 助手可以修改 6 类图库信息。只改图库索引，不动磁盘原图、不写 XMP、不进撤销栈；每次调用记审计。移除标签 / 覆盖备注 / 保存或覆盖智能文件夹这类破坏性操作还会每次在应用内单独确认。'
+export const AGENT_WRITE_CONFIRM_LIST = ['标签', '星级', '旗标', '文件夹归属', '备注', '智能文件夹']
+export const AGENT_WRITE_CONFIRM_CANCEL = '取消'
+export const AGENT_WRITE_CONFIRM_OK = '确认开启'
+export const AGENT_AUDIT_EXPORT = '导出审计日志…'
+export const AGENT_AUDIT_EXPORTED = (path: string, size: string, count: number): string =>
+  `已导出到 ${path}（${size} · ${count} 条）`
+export const AGENT_AUDIT_EXPORT_FAILED = (message: string): string => `导出失败：${message}`
 export const AGENT_ERROR_CODES = [
   'disabled',
   'forbidden',
@@ -83,7 +93,8 @@ export const AGENT_ERROR_CODES = [
   'invalid_params',
   'not_found',
   'timeout',
-  'internal'
+  'internal',
+  'confirm_denied'
 ]
 export const AGENT_ERROR_LABELS: Record<string, string> = {
   disabled: '接入总开关没有开启',
@@ -92,7 +103,8 @@ export const AGENT_ERROR_LABELS: Record<string, string> = {
   invalid_params: '参数不符合工具要求',
   not_found: '找不到对应的照片、标签或文件夹',
   timeout: '工具执行超时',
-  internal: '拾帧内部处理出错'
+  internal: '拾帧内部处理出错',
+  confirm_denied: '破坏性操作没有在应用内确认（被拒绝、超时或未打开窗口）'
 }
 
 export const SEMANTIC_PURPOSE = '管理本机语义模型、人像检测与自动归类范围。'

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { AgentAccessSettings, AgentAuditEntry } from '@shared/types'
+import { formatBytes } from '../../lib/format'
 import { explainError } from '../../lib/errorHint'
+import { AGENT_AUDIT_EXPORTED, AGENT_AUDIT_EXPORT_FAILED } from './copy'
 
 interface AgentParams {
   /** 当前是否停在 AI 助手接入页：只有进入该页才刷新最近调用（与原实现一致） */
@@ -17,6 +19,9 @@ export function useAgentAccess({ active, onNotify }: AgentParams) {
   const [agentMsg, setAgentMsg] = useState('')
   const [agentError, setAgentError] = useState(false)
   const [agentCopied, setAgentCopied] = useState(false)
+  const [agentAuditBusy, setAgentAuditBusy] = useState(false)
+  const [agentAuditMsg, setAgentAuditMsg] = useState<string | null>(null)
+  const [agentAuditError, setAgentAuditError] = useState(false)
 
   useEffect(() => {
     void window.api
@@ -82,6 +87,24 @@ export function useAgentAccess({ active, onNotify }: AgentParams) {
     }
   }
 
+  /** 独立导出审计日志；用户取消保存时不提示 */
+  const exportAgentAudit = async (): Promise<void> => {
+    if (agentAuditBusy) return
+    setAgentAuditBusy(true)
+    setAgentAuditMsg(null)
+    setAgentAuditError(false)
+    try {
+      const result = await window.api.agentAuditExport()
+      if (!result) return
+      setAgentAuditMsg(AGENT_AUDIT_EXPORTED(result.path, formatBytes(result.bytes), result.count))
+    } catch (error) {
+      setAgentAuditError(true)
+      setAgentAuditMsg(AGENT_AUDIT_EXPORT_FAILED(explainError(error)))
+    } finally {
+      setAgentAuditBusy(false)
+    }
+  }
+
   return {
     agentAccess,
     agentSnippet,
@@ -91,6 +114,10 @@ export function useAgentAccess({ active, onNotify }: AgentParams) {
     agentError,
     agentCopied,
     changeAgentAccess,
-    copyAgentSnippet
+    copyAgentSnippet,
+    agentAuditBusy,
+    agentAuditMsg,
+    agentAuditError,
+    exportAgentAudit
   }
 }

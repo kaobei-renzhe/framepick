@@ -3,6 +3,7 @@ import TitleBar from '../../components/TitleBar'
 import { isMac } from '../../lib/platform'
 import { CommandPaletteButton, ModeTabs } from './ModeTabs'
 import UpdatePill from '../update/UpdatePill'
+import AgentConfirmHost from '../agent/AgentConfirmHost'
 import type { ShellMode } from './useShellMode'
 
 interface TitleBarWithModesProps {
@@ -46,6 +47,7 @@ export default function TitleBarWithModes({
           <CommandPaletteButton onOpen={onOpenPalette} />
         </div>
       </div>
+      <AgentConfirmHost />
     </div>
   )
 }

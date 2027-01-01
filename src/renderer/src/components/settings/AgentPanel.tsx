@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { Check, Copy } from 'lucide-react'
-import { Button, SwitchRow } from '../ui'
+import { Button, Modal, SwitchRow } from '../ui'
 import type { useAgentAccess } from './useAgentAccess'
 import { deriveAgentConnection } from './agentConnection'
 import { AgentAuditSection } from './AgentAuditSection'
@@ -17,6 +18,11 @@ import {
   AGENT_PAGE_TITLE,
   AGENT_PORT_TOKEN_NOTE,
   AGENT_SWITCH_MACHINE_NOTE,
+  AGENT_WRITE_CONFIRM_BODY,
+  AGENT_WRITE_CONFIRM_CANCEL,
+  AGENT_WRITE_CONFIRM_LIST,
+  AGENT_WRITE_CONFIRM_OK,
+  AGENT_WRITE_CONFIRM_TITLE,
   AGENT_WRITE_DESC,
   AGENT_WRITE_LABEL,
   AGENT_WRITE_OFF_NOTICE
@@ -38,14 +44,25 @@ export function AgentPanel({ library, state }: AgentPanelProps) {
     agentError,
     agentCopied,
     changeAgentAccess,
-    copyAgentSnippet
+    copyAgentSnippet,
+    agentAuditBusy,
+    agentAuditMsg,
+    agentAuditError,
+    exportAgentAudit
   } = state
+  const [writeConfirmOpen, setWriteConfirmOpen] = useState(false)
 
   const connection = deriveAgentConnection(
     agentAccess?.enabled ?? false,
     library,
     agentAudit
   )
+
+  const confirmWrite = (): void => {
+    if (agentBusy) return
+    setWriteConfirmOpen(false)
+    void changeAgentAccess({ allowWrite: true })
+  }
 
   return (
     <>
@@ -85,7 +102,13 @@ export function AgentPanel({ library, state }: AgentPanelProps) {
                 description={AGENT_WRITE_DESC}
                 checked={agentAccess.allowWrite}
                 disabled={agentBusy || !agentAccess.enabled}
-                onChange={(next) => void changeAgentAccess({ allowWrite: next })}
+                onChange={(next) => {
+                  if (next) {
+                    setWriteConfirmOpen(true)
+                    return
+                  }
+                  void changeAgentAccess({ allowWrite: false })
+                }}
                 toggleTitle={
                   agentAccess.allowWrite ? '改为只读' : '允许整理照片信息（会改图库索引）'
                 }
@@ -174,7 +197,44 @@ export function AgentPanel({ library, state }: AgentPanelProps) {
         </div>
       </Collapsible>
 
-      <AgentAuditSection entries={agentAudit} />
+      <AgentAuditSection
+        entries={agentAudit}
+        busy={agentAuditBusy}
+        msg={agentAuditMsg}
+        error={agentAuditError}
+        onExport={() => void exportAgentAudit()}
+      />
+
+      <Modal
+        open={writeConfirmOpen}
+        title={AGENT_WRITE_CONFIRM_TITLE}
+        onClose={() => setWriteConfirmOpen(false)}
+      >
+        <div className="space-y-3">
+          <div className="fs-2 leading-[1.55] text-[var(--muted)]">{AGENT_WRITE_CONFIRM_BODY}</div>
+          <ul className="grid grid-cols-2 gap-1.5 fs-2 text-[var(--text)]">
+            {AGENT_WRITE_CONFIRM_LIST.map((item) => (
+              <li key={item} className="flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--muted)]" />
+                {item}
+              </li>
+            ))}
+          </ul>
+          <div className="flex items-center justify-end gap-1.5 pt-1">
+            <Button
+              size="sm"
+              variant="ghost"
+              className="px-2.5"
+              onClick={() => setWriteConfirmOpen(false)}
+            >
+              {AGENT_WRITE_CONFIRM_CANCEL}
+            </Button>
+            <Button size="sm" className="px-2.5" disabled={agentBusy} onClick={confirmWrite}>
+              {AGENT_WRITE_CONFIRM_OK}
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </>
   )
 }

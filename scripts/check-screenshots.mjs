@@ -150,6 +150,13 @@ const SCENES = [
     description: '设置 → 关于页「本地使用统计」（批次 5-B 新增）',
     state:
       '启动前写 userData/metrics.json 种子（launches 11 / days 今天-10、-9、-3、今天 / startupSamples 50×900 / imports 2·1·24 / cull 2·1 / pickbook 3·[11,12,13]·[11] / palette 7·4）；应用启动后 launches=12、中位仍 900；05-settings 截完后切到「关于」tab，断言 6 行 [data-metrics-line]：启动 12 次 · 使用 4 天 · 回访 D1 是 · D7 是 / 启动耗时：首次 900 ms · 中位 900 ms / 回传率 33% + 导出 JSON… / 导出 CSV… / 清空统计三个按钮'
+  },
+  {
+    id: '19-agent-write-confirm',
+    file: '19-agent-write-confirm.png',
+    description: 'AI 助手接入页写权限二次确认弹窗（批次 5-C 新增）',
+    state:
+      '18-about-metrics 后（设置弹层仍开着）→ 点「AI 助手接入」tab → 开总开关（等生效）→ 点「允许整理照片信息」写开关 → 弹「允许 AI 助手整理照片信息？」Modal：正文含 标签 / 星级 / 旗标 / 文件夹归属 / 备注 / 智能文件夹 与「不动磁盘原图、不写 XMP、不进撤销栈」+ 取消 / 确认开启；截图后点取消断言弹窗关闭且写开关 aria-pressed=false'
   }
 ]
 const sceneIds = new Set(SCENES.map((scene) => scene.id))
@@ -890,7 +897,81 @@ try {
   if (!onlyScene || onlyScene === '18-about-metrics') {
     captured.set('18-about-metrics', await screenshot(cdp, '18-about-metrics'))
   }
-  step('场景 18-about-metrics 完成，打开选片交付')
+  step('场景 18-about-metrics 完成，切到 AI 助手接入截取 19-agent-write-confirm')
+
+  // 19：设置弹层仍开着（当前关于 tab）→ AI 助手接入 → 开总开关 → 点写开关 → 写确认弹窗
+  await cdp.eval(`(() => {
+    const dialog = document.querySelector('#settings-title')?.closest('[role="dialog"]')
+    const btn = dialog ? [...dialog.querySelectorAll('nav button')].find((b) => b.textContent.includes('AI 助手接入')) : null
+    if (btn) btn.click()
+    const scroller = dialog?.querySelector('.flex-1.min-w-0.overflow-y-auto')
+    if (scroller) scroller.scrollTop = 0
+    return !!btn
+  })()`)
+  await waitFor(
+    cdp,
+    `[...document.querySelectorAll('button')].some((b) => b.getAttribute('title') === '开启 AI 助手接入')`,
+    'AI 助手接入页与总开关'
+  )
+  await cdp.eval(`(() => {
+    const btn = [...document.querySelectorAll('button')].find((b) => b.getAttribute('title') === '开启 AI 助手接入')
+    if (!btn) return false
+    btn.click()
+    return true
+  })()`)
+  await waitFor(
+    cdp,
+    `(() => {
+      const total = [...document.querySelectorAll('button')].find((b) => b.getAttribute('title') === '关闭 AI 助手接入')
+      const write = [...document.querySelectorAll('button')].find((b) => b.getAttribute('title') === '允许整理照片信息（会改图库索引）')
+      return !!total && total.getAttribute('aria-pressed') === 'true' && !!write && write.disabled === false
+    })()`,
+    '总开关打开生效且写开关可点'
+  )
+  await waitStableText(cdp, 300, 4000)
+  await cdp.eval(`(() => {
+    const btn = [...document.querySelectorAll('button')].find((b) => b.getAttribute('title') === '允许整理照片信息（会改图库索引）')
+    if (!btn) return false
+    btn.click()
+    return true
+  })()`)
+  await waitFor(
+    cdp,
+    `(() => {
+      const text = document.body.innerText
+      return text.includes('允许 AI 助手整理照片信息？') &&
+        text.includes('确认开启') &&
+        ['标签', '星级', '旗标', '文件夹归属', '备注', '智能文件夹'].every((word) => text.includes(word)) &&
+        text.includes('不动磁盘原图、不写 XMP、不进撤销栈')
+    })()`,
+    '写权限二次确认弹窗与 6 类写能力'
+  )
+  await waitStableText(cdp, 300, 4000)
+  await cdp.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: VIEWPORT.width / 2,
+    y: 8
+  })
+  await settle(cdp, 300)
+  if (!onlyScene || onlyScene === '19-agent-write-confirm') {
+    captured.set('19-agent-write-confirm', await screenshot(cdp, '19-agent-write-confirm'))
+  }
+  await cdp.eval(`(() => {
+    const btn = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === '取消')
+    if (!btn) return false
+    btn.click()
+    return true
+  })()`)
+  await waitFor(
+    cdp,
+    `(() => {
+      const text = document.body.innerText
+      const write = [...document.querySelectorAll('button')].find((b) => b.getAttribute('title') === '允许整理照片信息（会改图库索引）')
+      return !text.includes('允许 AI 助手整理照片信息？') && !!write && write.getAttribute('aria-pressed') === 'false'
+    })()`,
+    '取消后弹窗关闭且写开关保持关'
+  )
+  step('场景 19-agent-write-confirm 完成，打开选片交付')
 
   // 关闭设置 → 侧栏「选片交付」（空态：0 条选片单）
   step('关闭设置弹层')

@@ -1,6 +1,6 @@
-import { readFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 export const AGENT_DISCOVERY_FILE = 'agent-gateway.json'
 
@@ -29,6 +29,17 @@ export function resolveUserDataDir(
   }
   const configRoot = env.XDG_CONFIG_HOME || join(home, '.config')
   return join(configRoot, 'framepick')
+}
+
+/** 写 discovery 文件（含 token）：目录自动创建；mode 0o600 只对新建生效，再 chmod 复核收紧旧文件 */
+export function writeDiscoveryFile(file: string, data: AgentGatewayDiscovery): void {
+  mkdirSync(dirname(file), { recursive: true })
+  writeFileSync(file, JSON.stringify(data, null, 2), { encoding: 'utf8', mode: 0o600 })
+  try {
+    chmodSync(file, 0o600)
+  } catch {
+    /* Windows 无 POSIX 权限位，忽略 */
+  }
 }
 
 /** 读 discovery 文件；不存在或内容不合法返回 null */

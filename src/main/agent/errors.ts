@@ -7,6 +7,8 @@ export type AgentToolErrorCode =
   | 'disabled'
   | 'timeout'
   | 'internal'
+  /** 文案契约：confirm_denied: 破坏性操作需要在拾帧应用内确认，未获允许 */
+  | 'confirm_denied'
 
 export class AgentToolError extends Error {
   readonly code: AgentToolErrorCode

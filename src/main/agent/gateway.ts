@@ -1,20 +1,22 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto'
-import { mkdirSync, unlinkSync, writeFileSync } from 'node:fs'
+import { unlinkSync } from 'node:fs'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import { BrowserWindow, app } from 'electron'
 import { getLibraryPath } from '../db'
 import { log } from '../logger'
 import { invalidateItemTotals } from '../repo'
 import { getAgentAccess } from '../settings'
 import { appendAudit, summarizeArgs } from './audit'
-import { AGENT_DISCOVERY_FILE, type AgentGatewayDiscovery } from './discovery'
+import { AGENT_CONFIRM_TIMEOUT_MS, cancelPendingAgentConfirms, requestAgentConfirm } from './confirm'
+import { AGENT_DISCOVERY_FILE, writeDiscoveryFile, type AgentGatewayDiscovery } from './discovery'
 import { AgentToolError, errorText } from './errors'
-import { authorize } from './policy'
+import { authorize, isDestructiveWrite } from './policy'
 import { callAgentTool, findAgentTool, listAgentTools } from './tools'
 
 /** 工具实际执行器；默认 `callAgentTool`，仅测试注入慢/替身实现用（见 T14 超时用例） */
 type AgentToolCaller = (name: string, args: unknown) => Promise<unknown>
+type AgentConfirmWrite = (req: { tool: string; args: unknown }) => Promise<boolean>
 
 const MAX_BODY_BYTES = 64 * 1024
 const DEFAULT_TOOL_TIMEOUT_MS = 30_000
@@ -24,6 +26,7 @@ const ERROR_STATUS: Record<string, number> = {
   not_found: 400,
   forbidden: 403,
   disabled: 403,
+  confirm_denied: 403,
   unknown_tool: 404,
   timeout: 504,
   internal: 500
@@ -127,7 +130,8 @@ interface ToolCallParams {
 async function runToolCall(
   rawParams: unknown,
   timeoutMs: number,
-  callTool: AgentToolCaller = callAgentTool
+  callTool: AgentToolCaller,
+  confirm: AgentConfirmWrite
 ): Promise<{ status: number; body: unknown }> {
   const started = Date.now()
   const params =
@@ -155,7 +159,18 @@ async function runToolCall(
     }
     authorize(tool, getAgentAccess())
     const result = await withTimeout(
-      Promise.resolve().then(() => callTool(toolName, args)),
+      Promise.resolve().then(async () => {
+        if (tool.level === 'write' && isDestructiveWrite(toolName, args)) {
+          const allowed = await confirm({ tool: toolName, args })
+          if (!allowed) {
+            throw new AgentToolError(
+              'confirm_denied',
+              'confirm_denied: 破坏性操作需要在拾帧应用内确认，未获允许'
+            )
+          }
+        }
+        return callTool(toolName, args)
+      }),
       timeoutMs,
       toolName
     )
@@ -174,7 +189,8 @@ async function handleRpc(
   req: IncomingMessage,
   res: ServerResponse,
   timeoutMs: number,
-  callTool: AgentToolCaller
+  callTool: AgentToolCaller,
+  confirm: AgentConfirmWrite
 ): Promise<void> {
   const body = await readBody(req)
   if (!body.ok) {
@@ -201,7 +217,7 @@ async function handleRpc(
     return
   }
   if (payload.method === 'tools/call') {
-    const outcome = await runToolCall(payload.params, timeoutMs, callTool)
+    const outcome = await runToolCall(payload.params, timeoutMs, callTool, confirm)
     sendJson(res, outcome.status, outcome.body)
     return
   }
@@ -216,7 +232,8 @@ async function handleRequest(
   token: string,
   port: number,
   timeoutMs: number,
-  callTool: AgentToolCaller
+  callTool: AgentToolCaller,
+  confirm: AgentConfirmWrite
 ): Promise<void> {
   try {
     const host = String(req.headers.host ?? '').toLowerCase()
@@ -234,7 +251,7 @@ async function handleRequest(
       return
     }
     if (req.method === 'POST' && url.pathname === '/rpc') {
-      await handleRpc(req, res, timeoutMs, callTool)
+      await handleRpc(req, res, timeoutMs, callTool, confirm)
       return
     }
     sendJson(res, 404, { error: { code: 'not_found', message: 'not found' } })
@@ -248,15 +265,27 @@ async function handleRequest(
 }
 
 export async function startAgentGateway(
-  options: { timeoutMs?: number; callTool?: AgentToolCaller } = {}
+  options: {
+    timeoutMs?: number
+    callTool?: AgentToolCaller
+    confirmTimeoutMs?: number
+    confirmWrite?: AgentConfirmWrite
+  } = {}
 ): Promise<AgentGatewayDiscovery> {
   if (running) await stopAgentGateway()
   const token = randomBytes(32).toString('hex')
   const timeoutMs = options.timeoutMs ?? DEFAULT_TOOL_TIMEOUT_MS
   const callTool = options.callTool ?? callAgentTool
+  const confirm: AgentConfirmWrite =
+    options.confirmWrite ??
+    ((req) =>
+      requestAgentConfirm(
+        { tool: req.tool, summary: summarizeArgs(req.args) },
+        options.confirmTimeoutMs ?? AGENT_CONFIRM_TIMEOUT_MS
+      ))
   let boundPort = 0
   const server = createServer((req, res) => {
-    void handleRequest(req, res, token, boundPort, timeoutMs, callTool)
+    void handleRequest(req, res, token, boundPort, timeoutMs, callTool, confirm)
   })
   await new Promise<void>((resolve, reject) => {
     const onError = (error: Error): void => {
@@ -279,18 +308,14 @@ export async function startAgentGateway(
   boundPort = address.port
   running = { server, port: boundPort, token }
 
-  const file = agentDiscoveryPath()
-  mkdirSync(dirname(file), { recursive: true })
-  writeFileSync(file, JSON.stringify({ port: boundPort, token }, null, 2), {
-    encoding: 'utf8',
-    mode: 0o600
-  })
+  writeDiscoveryFile(agentDiscoveryPath(), { port: boundPort, token })
   // 只记端口，不记 token
   void log.info('agent', '外部 Agent 网关已启动', { port: boundPort })
   return { port: boundPort, token }
 }
 
 export function stopAgentGateway(): Promise<void> {
+  cancelPendingAgentConfirms()
   // 先同步删 discovery 文件：before-quit 里没时间等异步完成
   try {
     unlinkSync(agentDiscoveryPath())

@@ -1,4 +1,4 @@
-import { appendFileSync, mkdirSync, readFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { app } from 'electron'
 import type { AgentAuditEntry } from '../../shared/types'
@@ -45,6 +45,21 @@ export function appendAudit(entry: AgentAuditEntry): void {
     appendFileSync(file, `${JSON.stringify(entry)}\n`, 'utf8')
   } catch (error) {
     void log.warn('agent', '写审计日志失败', { error: String((error as Error)?.message ?? error) })
+  }
+}
+
+/** 独立导出审计日志：原样复制（逐字节一致），写失败抛出；count 为非空行数 */
+export function exportAudit(target: string): { bytes: number; count: number } {
+  let raw = ''
+  try {
+    raw = readFileSync(auditFile(), 'utf8')
+  } catch {
+    raw = ''
+  }
+  writeFileSync(target, raw, 'utf8')
+  return {
+    bytes: Buffer.byteLength(raw, 'utf8'),
+    count: raw.split(/\r?\n/).filter((line) => line.trim()).length
   }
 }
 

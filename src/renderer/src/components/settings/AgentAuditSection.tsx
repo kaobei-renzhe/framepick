@@ -1,6 +1,8 @@
+import { FileText } from 'lucide-react'
 import type { AgentAuditEntry } from '@shared/types'
+import { Button } from '../ui'
 import { explainAgentError } from './agentConnection'
-import { AGENT_EMPTY_AUDIT } from './copy'
+import { AGENT_AUDIT_EXPORT, AGENT_EMPTY_AUDIT } from './copy'
 import { Note, Section } from './shared'
 
 function formatAuditTime(ts: number): string {
@@ -11,12 +13,35 @@ function formatAuditTime(ts: number): string {
 
 interface AgentAuditSectionProps {
   entries: AgentAuditEntry[] | null
+  busy: boolean
+  msg: string | null
+  error: boolean
+  onExport: () => void
 }
 
 /** 最近调用：字段与原实现一致；错误码翻成 human 文案，原始错误放 tooltip */
-export function AgentAuditSection({ entries }: AgentAuditSectionProps) {
+export function AgentAuditSection({ entries, busy, msg, error, onExport }: AgentAuditSectionProps) {
   return (
     <Section title="最近调用">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          size="sm"
+          className="px-2"
+          icon={<FileText size={14} />}
+          disabled={busy}
+          onClick={onExport}
+        >
+          {AGENT_AUDIT_EXPORT}
+        </Button>
+        {msg && (
+          <div
+            className="break-all fs-2 leading-[1.55] select-text"
+            style={{ color: error ? 'var(--danger-text)' : 'var(--accent-text)' }}
+          >
+            {msg}
+          </div>
+        )}
+      </div>
       <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--panel-2)]">
         {entries === null ? (
           <div className="px-3 py-2.5">

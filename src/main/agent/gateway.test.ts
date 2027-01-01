@@ -28,6 +28,7 @@ vi.mock('../logger', () => ({
 const { closeLibrary, getDb, openLibrary } = await import('../db')
 const { getAgentAccess, saveAgentAccess } = await import('../settings')
 const { startAgentGateway, stopAgentGateway, refreshAgentGateway } = await import('./gateway')
+const { resolveAgentConfirm } = await import('./confirm')
 const { forwardToGateway } = await import('../mcp/stdio')
 
 const M1_TOOLS = [
@@ -285,15 +286,15 @@ describe('网关 /rpc', () => {
     })
 
     const failure = await rpc('tools/call', {
-      name: 'set_note',
-      arguments: { id: 404, note: 'x' }
+      name: 'set_rating',
+      arguments: { ids: [404], rating: 5 }
     })
     expect(failure.status).toBe(400)
     expect((failure.body.error as { code: string }).code).toBe('not_found')
 
     const entries = readAudit()
     expect(entries).toHaveLength(2)
-    expect(entries[1]).toMatchObject({ tool: 'set_note', ok: false })
+    expect(entries[1]).toMatchObject({ tool: 'set_rating', ok: false })
     expect(String(entries[1].error)).toContain('404')
   })
 
@@ -319,6 +320,156 @@ describe('网关 /rpc', () => {
     await expect(
       forwardToGateway({ port: info.port, token: 'wrong-token' }, 'list_tags', {})
     ).rejects.toThrow(/认证失败/)
+  })
+})
+
+async function waitConfirmRequest(): Promise<{ id: string; tool: string; summary: string }> {
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const hit = state.sent.find((item) => item.channel === 'agent:confirm-request')
+    if (hit) return hit.payload as { id: string; tool: string; summary: string }
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+  throw new Error('未收到 agent:confirm-request')
+}
+
+function noteOf(id = 1): string {
+  return (getDb().prepare('SELECT note FROM items WHERE id = ?').get(id) as { note: string }).note
+}
+
+const CONFIRM_DENIED_MESSAGE = 'confirm_denied: 破坏性操作需要在拾帧应用内确认，未获允许'
+
+describe('破坏性写操作逐次确认', () => {
+  it('set_note：先发确认请求且未确认前不落库；允许这一次后成功并写审计', async () => {
+    saveAgentAccess({ enabled: true, allowWrite: true })
+    state.sent.length = 0
+    const pending = rpc('tools/call', {
+      name: 'set_note',
+      arguments: { id: 1, note: '新备注' }
+    })
+    const request = await waitConfirmRequest()
+    expect(request.tool).toBe('set_note')
+    expect(request.summary).toContain('新备注')
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    expect(noteOf()).toBe('')
+    expect(resolveAgentConfirm(request.id, true)).toBe(true)
+    const response = await pending
+    expect(response.status).toBe(200)
+    expect(response.body.result).toEqual({ id: 1, updated: 1 })
+    expect(noteOf()).toBe('新备注')
+    expect(readAudit().at(-1)).toMatchObject({ tool: 'set_note', ok: true })
+  })
+
+  it('set_note：拒绝确认 → 403 confirm_denied，备注不变，审计 ok:false', async () => {
+    saveAgentAccess({ enabled: true, allowWrite: true })
+    state.sent.length = 0
+    const pending = rpc('tools/call', {
+      name: 'set_note',
+      arguments: { id: 1, note: '拒绝的备注' }
+    })
+    const request = await waitConfirmRequest()
+    expect(resolveAgentConfirm(request.id, false)).toBe(true)
+    expect(resolveAgentConfirm(request.id, true)).toBe(false)
+    const response = await pending
+    expect(response.status).toBe(403)
+    const error = response.body.error as { code: string; message: string }
+    expect(error).toEqual({ code: 'confirm_denied', message: CONFIRM_DENIED_MESSAGE })
+    expect(noteOf()).toBe('')
+    const last = readAudit().at(-1)
+    expect(last).toMatchObject({ tool: 'set_note', ok: false, error: CONFIRM_DENIED_MESSAGE })
+  })
+
+  it('确认超时（confirmTimeoutMs 缩短）→ 403 confirm_denied 且不落库', async () => {
+    saveAgentAccess({ enabled: true, allowWrite: true })
+    state.sent.length = 0
+    info = await startAgentGateway({ confirmTimeoutMs: 60 })
+    const response = await rpc('tools/call', {
+      name: 'set_note',
+      arguments: { id: 1, note: '超时不落库' }
+    })
+    expect(response.status).toBe(403)
+    expect((response.body.error as { code: string }).code).toBe('confirm_denied')
+    expect(noteOf()).toBe('')
+    expect(readAudit().at(-1)).toMatchObject({ tool: 'set_note', ok: false })
+  })
+
+  it('tag_photos add 不发确认直接成功', async () => {
+    saveAgentAccess({ enabled: true, allowWrite: true })
+    state.sent.length = 0
+    const response = await rpc('tools/call', {
+      name: 'tag_photos',
+      arguments: { ids: [1], tag: '走查标签', action: 'add', create: true }
+    })
+    expect(response.status).toBe(200)
+    expect(state.sent.some((item) => item.channel === 'agent:confirm-request')).toBe(false)
+    const result = response.body.result as { tag: string; action: string }
+    expect(result).toMatchObject({ tag: '走查标签', action: 'add' })
+  })
+
+  it('tag_photos remove 发确认，允许后执行', async () => {
+    saveAgentAccess({ enabled: true, allowWrite: true })
+    const added = await rpc('tools/call', {
+      name: 'tag_photos',
+      arguments: { ids: [1], tag: '待移除标签', action: 'add', create: true }
+    })
+    expect(added.status).toBe(200)
+    state.sent.length = 0
+    const pending = rpc('tools/call', {
+      name: 'tag_photos',
+      arguments: { ids: [1], tag: '待移除标签', action: 'remove' }
+    })
+    const request = await waitConfirmRequest()
+    expect(request.tool).toBe('tag_photos')
+    expect(request.summary).toContain('remove')
+    expect(resolveAgentConfirm(request.id, true)).toBe(true)
+    const response = await pending
+    expect(response.status).toBe(200)
+    expect((response.body.result as { action: string }).action).toBe('remove')
+  })
+
+  it('save_smart_folder 发确认，允许后保存成功', async () => {
+    saveAgentAccess({ enabled: true, allowWrite: true })
+    state.sent.length = 0
+    const pending = rpc('tools/call', {
+      name: 'save_smart_folder',
+      arguments: { name: '走查智能文件夹', filter: {} }
+    })
+    const request = await waitConfirmRequest()
+    expect(request.tool).toBe('save_smart_folder')
+    expect(request.summary).toContain('走查智能文件夹')
+    expect(resolveAgentConfirm(request.id, true)).toBe(true)
+    const response = await pending
+    expect(response.status).toBe(200)
+    expect((response.body.result as { name: string }).name).toBe('走查智能文件夹')
+  })
+
+  it('未开写权限时 set_note 直接 forbidden，不发送确认请求', async () => {
+    saveAgentAccess({ enabled: true, allowWrite: false })
+    state.sent.length = 0
+    const response = await rpc('tools/call', {
+      name: 'set_note',
+      arguments: { id: 1, note: 'x' }
+    })
+    expect(response.status).toBe(403)
+    expect((response.body.error as { code: string }).code).toBe('forbidden')
+    expect((response.body.error as { message: string }).message).toBe('forbidden: write disabled')
+    expect(state.sent.some((item) => item.channel === 'agent:confirm-request')).toBe(false)
+  })
+
+  it('stopAgentGateway 取消在途确认：审计记 confirm_denied 且不落库', async () => {
+    saveAgentAccess({ enabled: true, allowWrite: true })
+    state.sent.length = 0
+    const pending = rpc('tools/call', {
+      name: 'set_note',
+      arguments: { id: 1, note: '停止网关时取消' }
+    })
+    const request = await waitConfirmRequest()
+    await stopAgentGateway()
+    await pending.catch(() => null)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(resolveAgentConfirm(request.id, true)).toBe(false)
+    expect(noteOf()).toBe('')
+    const last = readAudit().at(-1)
+    expect(last).toMatchObject({ tool: 'set_note', ok: false, error: CONFIRM_DENIED_MESSAGE })
   })
 })
 

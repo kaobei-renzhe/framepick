@@ -18,3 +18,14 @@ export function authorize(tool: AgentPolicyTarget, settings: AgentAccessSettings
     throw new AgentToolError('forbidden', 'forbidden: write disabled')
   }
 }
+
+/** 破坏性写操作：覆盖备注、保存或覆盖智能文件夹、移除标签；其余写工具与读工具返回 false */
+export function isDestructiveWrite(toolName: string, args: unknown): boolean {
+  if (toolName === 'set_note' || toolName === 'save_smart_folder') return true
+  if (toolName === 'tag_photos') {
+    return Boolean(
+      args && typeof args === 'object' && (args as { action?: unknown }).action === 'remove'
+    )
+  }
+  return false
+}

@@ -856,7 +856,7 @@ export interface Api {
   /** 用过即常驻的摄影功能 */
   getGrownFeatures: () => Promise<GrownFeature[]>; saveGrownFeatures: (features: GrownFeature[]) => Promise<GrownFeature[]>
   /** 外部 Agent 接入（MCP 网关）：设置读写、审计与配置片段 */
-  agentAccessGet: () => Promise<AgentAccessSettings>; agentAccessSet: (settings: AgentAccessSettings) => Promise<AgentAccessSettings>; agentAuditRecent: () => Promise<AgentAuditEntry[]>; agentMcpSnippet: () => Promise<string>
+  agentAccessGet: () => Promise<AgentAccessSettings>; agentAccessSet: (settings: AgentAccessSettings) => Promise<AgentAccessSettings>; agentAuditRecent: () => Promise<AgentAuditEntry[]>; agentMcpSnippet: () => Promise<string>; agentAuditExport: () => Promise<AgentAuditExportResult | null>; agentConfirmResponse: (id: string, allow: boolean) => Promise<boolean>; onAgentConfirmRequest: (cb: (request: AgentConfirmRequest) => void) => () => void
   /** 关于页：版本与数据目录 */
   appInfo: () => Promise<AppInfo>
   /** 导出脱敏诊断包（日志 + 环境信息）；取消保存时返回 null */
@@ -1146,9 +1146,7 @@ export interface AppDialogOptions {
   checkboxChecked?: boolean
 }
 
-export interface AppDialogRequest extends AppDialogOptions {
-  id: number
-}
+export interface AppDialogRequest extends AppDialogOptions { id: number }
 
 export interface AppDialogResult {
   confirmed: boolean
@@ -1180,6 +1178,9 @@ export interface AgentAuditEntry {
   durationMs: number
   error?: string
 }
+
+export interface AgentConfirmRequest { id: string; tool: string; summary: string }
+export interface AgentAuditExportResult { path: string; bytes: number; count: number }
 
 /** 暴露给 MCP 的工具元信息 */
 export interface AgentToolInfo {

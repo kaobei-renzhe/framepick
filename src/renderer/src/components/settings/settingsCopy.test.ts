@@ -46,7 +46,7 @@ describe('设置页关键文案与边界', () => {
       'Codex',
       '其他支持 MCP 的客户端'
     ])
-    expect(AGENT_ERROR_CODES).toHaveLength(7)
+    expect(AGENT_ERROR_CODES).toHaveLength(8)
     for (const code of AGENT_ERROR_CODES) expect(AGENT_ERROR_LABELS[code]).toBeTruthy()
   })
 
@@ -73,5 +73,18 @@ describe('设置页关键文案与边界', () => {
     expect(copy.ABOUT_METRICS_CLEAR_CONFIRM).toBe('确认清空？')
     expect(copy.ABOUT_METRICS_EXPORTED('/tmp/a.json', '1 KB')).toBe('已导出到 /tmp/a.json（1 KB）')
     expect(copy.ABOUT_METRICS_CLEARED).toBe('已清空本地统计')
+  })
+
+  it('写权限二次确认与审计导出文案齐全，confirm_denied 有明确说明', () => {
+    expect(copy.AGENT_WRITE_CONFIRM_TITLE).toBe('允许 AI 助手整理照片信息？')
+    expect(copy.AGENT_WRITE_CONFIRM_TITLE).toContain('允许')
+    expect(copy.AGENT_WRITE_CONFIRM_BODY).toContain('不动磁盘原图、不写 XMP、不进撤销栈')
+    expect(copy.AGENT_WRITE_CONFIRM_LIST).toEqual(['标签', '星级', '旗标', '文件夹归属', '备注', '智能文件夹'])
+    expect(copy.AGENT_WRITE_CONFIRM_CANCEL).toBe('取消')
+    expect(copy.AGENT_WRITE_CONFIRM_OK).toBe('确认开启')
+    expect(copy.AGENT_AUDIT_EXPORT).toBe('导出审计日志…')
+    expect(copy.AGENT_AUDIT_EXPORTED('/tmp/a.jsonl', '2 KB', 3)).toBe('已导出到 /tmp/a.jsonl（2 KB · 3 条）')
+    expect(AGENT_ERROR_CODES).toContain('confirm_denied')
+    expect(AGENT_ERROR_LABELS.confirm_denied).toContain('应用内确认')
   })
 })

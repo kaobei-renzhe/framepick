@@ -13,7 +13,7 @@ import type {
   LibraryChange,
   FinalsExportProgress,
   PickExportProgress,
-  UpdateStatus, HealBackupInfo, HealRestoreReport, HealRebuildReport, HealProgress,
+  UpdateStatus, HealBackupInfo, HealRestoreReport, HealRebuildReport, HealProgress, AgentConfirmRequest,
   VolumeStatus,
   XmpProgress,
   CullProgress
@@ -21,11 +21,11 @@ import type {
 
 const api: Api = {
   pickLibraryDir: () => ipcRenderer.invoke('library:pick'), createLibrary: (dir: string) => ipcRenderer.invoke('library:create', dir), openLibrary: (dir: string) => ipcRenderer.invoke('library:open', dir), lastLibrary: () => ipcRenderer.invoke('library:last'), getLibraryStorage: () => ipcRenderer.invoke('library:storage'), exportSettings: () => ipcRenderer.invoke('settings:export'), importSettings: () => ipcRenderer.invoke('settings:import'), getUseCase: () => ipcRenderer.invoke('settings:useCase:get'),
-  saveUseCase: (value) => ipcRenderer.invoke('settings:useCase:save', value), getGrownFeatures: () => ipcRenderer.invoke('settings:grownFeatures:get'), saveGrownFeatures: (features) => ipcRenderer.invoke('settings:grownFeatures:save', features), agentAccessGet: () => ipcRenderer.invoke('agent:access:get'), agentAccessSet: (settings) => ipcRenderer.invoke('agent:access:set', settings), agentAuditRecent: () => ipcRenderer.invoke('agent:audit:recent'), agentMcpSnippet: () => ipcRenderer.invoke('agent:mcp:snippet'), appInfo: () => ipcRenderer.invoke('app:info'),
+  saveUseCase: (value) => ipcRenderer.invoke('settings:useCase:save', value), getGrownFeatures: () => ipcRenderer.invoke('settings:grownFeatures:get'), saveGrownFeatures: (features) => ipcRenderer.invoke('settings:grownFeatures:save', features), agentAccessGet: () => ipcRenderer.invoke('agent:access:get'), agentAccessSet: (settings) => ipcRenderer.invoke('agent:access:set', settings), agentAuditRecent: () => ipcRenderer.invoke('agent:audit:recent'), agentMcpSnippet: () => ipcRenderer.invoke('agent:mcp:snippet'), agentAuditExport: () => ipcRenderer.invoke('agent:audit:export'), agentConfirmResponse: (id, allow) => ipcRenderer.invoke('agent:confirm-response', id, allow), appInfo: () => ipcRenderer.invoke('app:info'),
+  onAgentConfirmRequest: (cb) => { const handler = (_e: unknown, payload: AgentConfirmRequest): void => cb(payload); ipcRenderer.on('agent:confirm-request', handler); return () => ipcRenderer.removeListener('agent:confirm-request', handler) },
   exportDiagnostic: () => ipcRenderer.invoke('diag:export'), openLogDir: () => ipcRenderer.invoke('diag:openLogDir'), reportRendererError: (payload) => ipcRenderer.invoke('diag:rendererError', payload),
   updateStatus: () => ipcRenderer.invoke('update:status'), updateEnabled: () => ipcRenderer.invoke('update:enabled'),
-  updateCheck: () => ipcRenderer.invoke('update:check'),
-  updateInstall: () => ipcRenderer.invoke('update:install'),
+  updateCheck: () => ipcRenderer.invoke('update:check'), updateInstall: () => ipcRenderer.invoke('update:install'),
   onUpdateStatus: (cb) => {
     const handler = (_e: unknown, payload: UpdateStatus): void => cb(payload)
     ipcRenderer.on('update:status', handler); return () => ipcRenderer.removeListener('update:status', handler)
