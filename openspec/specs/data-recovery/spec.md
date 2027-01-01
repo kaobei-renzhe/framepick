@@ -22,6 +22,8 @@
 - 校验项：文件存在；zip 可读；含 `library.db` 与 `meta.json`；meta 为合法 JSON；`app` ∈ `COMPAT_BACKUP_APPS`（`photocoffer` / `lunaris` / `image-nest` / `framepick`）；`format === 1`；`userVersion` 为数字且 `≤ CURRENT_SCHEMA`；把 `library.db` 解到系统临时目录后 `quick_check(1)` 通过（临时目录 `finally` 清理）。失败返回 `{ ok:false, reason }`。
 - 接入：`scheduler.ts` 自动备份 `createBackup` 后立即验证——失败则删除该 zip、`log.warn('autobackup', …)` 并抛错 → **不执行 `prune`、不更新 `lastRunAt`**（旧备份原样保留）；`backup.ts::restoreBackup` 开头验证，失败抛「备份文件校验失败：…」且不写目标目录（兼容 app 判断新增 `framepick`）。
 
+- **备份创建失败清理（2027-01-02 批次 5-D，`backup.ts` 199 非空）**：`createBackup` 把 `writer` 的 `addFile` / `finish` 包 try/catch——中途 `writeSync` 抛错（如磁盘满 `ENOSPC`）时 `writer.abort()`（关闭 fd，`ZipWriter.abort` 见 `reliability` 域）→ `try { rmSync(targetZip, { force: true }) }`（清理失败不掩盖原始错误）→ 原样重新抛出；成功 `return { path, size: statSync(targetZip).size }` 与 `finally` 删 `tempDb` 不变；`scheduler.ts` 不改（`createBackup` 抛错时仍 `{ ok:false, error }`、`lastRunAt` 不更新、不 prune）。磁盘满重复重试不再在备份目录堆积半截 `image-nest-auto-*.zip`。
+
 ### 从备份恢复索引（`restoreIndexFromBackup(zipPath, libraryDir)`）
 
 `verifyBackupArchive` 通过 → `closeIfCurrent(libraryDir)`（当前打开的正是该库时 `closeLibrary`）→ `keepCorruptFiles(indexDir)`：把 `library.db` / `library.db-wal` / `library.db-shm` 改名为 `library.db.corrupt-<YYYYMMDD-HHmmss>[-n]`（重名加序号）→ 解出 zip 的 `library.db` 写临时文件再 rename → `checkSqliteFile` 再确认 → 返回 `HealRestoreReport { ok: true, keptFiles, source }`。任一步失败：清临时文件、删除新索引、旧文件改回原名、抛错。不还原 `thumbnails/`、`previews/`（按需生成）；不触碰原图。
@@ -59,7 +61,7 @@
 2. **旧索引保留 + 失败回滚**：任何替换前把 `library.db` / `-wal` / `-shm` 改名为 `library.db.corrupt-<stamp>`；失败必须回滚（旧文件改回原名、清掉半成品）。
 3. `CURRENT_SCHEMA` 保持 9、无迁移步骤、无新依赖、不联网；不改 `db.ts` / `importer.ts` / `xmp.ts` / `repo.ts` / `settings.ts` / `App.tsx`。
 4. 快照文件（`ipc.ts` / `preload/index.ts` / `types.ts` / `Welcome.tsx`）非空行不增；新文件 ≤350 非空行。
-5. 备份 zip 结构（`library.db` + `meta.json`、`app: 'photocoffer'` 兼容标记）不改；`createBackup` 语义不变；恢复前必须 `verifyBackupArchive`；自动备份验证失败不得 prune 旧备份。
+5. 备份 zip 结构（`library.db` + `meta.json`、`app: 'photocoffer'` 兼容标记）不改；`createBackup` 成功路径语义不变（**5-D 追加**：写失败时 `abort()` + `rmSync(targetZip)` 清理半截 zip 后重抛，`finally` 仍删 `tempDb`）；恢复前必须 `verifyBackupArchive`；自动备份验证失败不得 prune 旧备份。
 6. UI 文案不得承诺「恢复 AI 评分 / AI 建议 / 语义索引 / 缩略图」；不得出现旧品牌名（兼容常量 `photocoffer` / `lunaris` / `image-nest` / `framepick`、`image-nest-auto-` 前缀、`image-nest-backups` 目录除外）。
 7. 不改既有 IPC 语义；`heal:*` 只服务本机 UI，文件 / 文件夹选择全部走主进程 `dialog`。
 
@@ -77,3 +79,4 @@
 - [x] 行数：`ipc.ts` 1601、`preload/index.ts` 366、`types.ts` 1308 持平；`Welcome.tsx` 439 → 435（baseline 下调）；新文件最大 282；`check:architecture` 213 文件全绿、快照 30 条未超、R4 禁用词 0。
 - [x] `npm test` 59 文件 / 349 用例（+1 文件 / +10 用例，不删不跳过）；`typecheck` / `check:contrast` / `check:ui-guards` / `check:icon` / `check:screenshots`（6 场景 0 差异）/ `build` 全绿；未改 `db.ts` / `importer.ts` / `xmp.ts` / `repo.ts` / `settings.ts` / `App.tsx`；无 schema 变更、无新依赖（2026-12-31 批次 2-C）。
 - [x] 演练（建库 → 评级打标 → 备份 → 删 / 坏 `library.db` → 从备份恢复 / 从 XMP 重建）由 `selfheal.test.ts` 端到端用例覆盖并通过（真实 SQLite 库、真实 zip、真实 XMP 读写）。
+- [x] 批次 5-D（`harden-reliability`）：`createBackup` 写 zip 中途失败（`backup.test.ts` +1：spy `ZipWriter.prototype.addFile` 抛 `ENOSPC`）→ 半截 `targetZip` 与 `backup-temp.db` 均被清理、错误原样抛出；`backup.ts` 189 → **199** 非空；成功路径 / `verifyBackupArchive` / `restoreBackup` / `selfheal.test.ts` / `backup.test.ts` 既有用例不回归（2027-01-02）。
