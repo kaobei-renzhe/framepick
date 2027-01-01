@@ -322,26 +322,25 @@ This corresponds to the three `files` exclusions in `package.json`; re-verify af
 
 ### Auto-update
 
-The update feed is a generic static file server whose URL comes only from an environment variable:
+Packaged Windows builds check GitHub Releases by default using a generic feed at `https://github.com/kaobei-renzhe/framepick/releases/latest/download` (`latest.yml` and the installer live on the same published release). No environment variable is required:
 
-```bash
-FRAMEPICK_UPDATE_URL=https://your-update-host/framepick
-```
+- A silent check runs 10 seconds after launch; failures are only written to the log, never pop up a dialog, and never block offline use. Development builds (not packaged) never check for updates.
+- `FRAMEPICK_UPDATE_URL` can override the feed (legacy names `PHOTOCOFFER_UPDATE_URL` / `LUNARIS_UPDATE_URL` still work; the new name wins). HTTPS is required; HTTP is allowed only for localhost / 127.0.0.1 for pre-release testing.
+- `FRAMEPICK_UPDATE_URL=off` (or `none` / `0`) turns update checks off completely: no update network requests are made.
+- The title bar shows a small pill on the right: "发现新版本 vX.Y.Z，正在下载…" → "正在下载新版本 N%" → a **新版本 vX.Y.Z 已就绪 · 重启安装** button; the About page still offers a manual **Check for updates** and status details.
+- Draft releases are invisible to clients: `releases/latest/download/latest.yml` only points at a release after a maintainer clicks **Publish** on GitHub.
 
-- Empty: no network checks at all, no update UI anywhere.
-- URL must be HTTPS; HTTP is allowed only for localhost / 127.0.0.1 for pre-release testing.
-- A silent check runs 10 seconds after launch; failures are logged only, never pop up a dialog.
-- The About page has a manual **Check for updates**; after download, click **Restart and install** to switch versions.
+Release flow:
 
-Upload three files to the feed for each release:
+1. Bump the version and commit `docs/release/release-notes-<version>.md` — it **must** be bilingual (`## 中文` first, then `## English`, both sections non-empty). Check it with `node scripts/release-body.mjs --check docs/release/release-notes-<version>.md`; the template and rules live in `docs/release/`.
+2. Push a `v*` tag. CI builds the Windows installer (`exe` + `latest.yml` + `.exe.blockmap`), runs `node scripts/release-body.mjs` to compose `release/release-notes.md`, and attaches them to a **draft** release.
+3. Review the draft assets and bilingual body, then click **Publish** on GitHub. Clients see the new version on their next check.
 
-1. `framepick-<version>-win-x64.exe`
-2. `latest.yml`
-3. `framepick-<version>-win-x64.exe.blockmap`
+Rollback: publish a hotfix release whose `latest.yml` points back to the previous version (version and files); `allowDowngrade` is enabled, so clients install the older build on the next check. `npm run dist` keeps the last two installers, so the previous one is always available.
 
-Remember to update the version in `latest.yml` first. The `publish.url` in the packaging config is only a placeholder for electron-builder to generate `latest.yml`; at runtime `FRAMEPICK_UPDATE_URL` wins (legacy names `PHOTOCOFFER_UPDATE_URL` / `LUNARIS_UPDATE_URL` still work).
+The `publish.url` in `package.json` is only a placeholder for electron-builder to generate `latest.yml`; at runtime the app always overrides it via `setFeedURL` and never requests the placeholder domain.
 
-Rollback: point `latest.yml` back to the previous version (version and file); clients will download and reinstall the older build on the next check. `npm run dist` keeps the last two installers so the previous version is always available.
+**Unsigned build risk**: the Windows installer and the installer downloaded by auto-update are not code-signed. Manual installs hit Windows SmartScreen ("Windows protected your PC") → **More info** → **Run anyway**. electron-updater verifies the downloaded package against the `sha512` in `latest.yml`, which proves integrity and consistency with the feed, but it does **not** replace code-signing identity; SmartScreen may still warn, and a new publisher identity takes time to build reputation. macOS builds are ad-hoc signed and not notarized (allow once in System Settings → Privacy & Security → Open Anyway on first launch); **auto-update is not available on macOS** — download the dmg from Releases manually.
 
 ### Release checklist
 
@@ -350,14 +349,15 @@ Rollback: point `latest.yml` back to the previous version (version and file); cl
 - [ ] `npm run verify:dist` passes; no other-platform binaries in the package
 - [ ] Overwrite-install once and confirm the version in About
 - [ ] Click through semantic search, AI settings and library switching
-- [ ] Upload the three files to the update feed and bump `latest.yml`
-- [ ] Start once with `FRAMEPICK_UPDATE_URL` empty and confirm no update requests
+- [ ] `docs/release/release-notes-<version>.md` is committed (Chinese + English) and `node scripts/release-body.mjs` passes
+- [ ] Push the `v*` tag, review the draft release assets and bilingual body, then click **Publish**
+- [ ] Launch once with `FRAMEPICK_UPDATE_URL=off` and confirm no update requests
 
 ## Known limitations
 
 - Only Windows and macOS packaging are configured; Linux is not configured yet.
 - macOS builds use an ad-hoc signature (`build.mac.identity: "-"`) so native modules load on Apple Silicon, but they are not signed with an Apple Developer certificate and not notarized: on first launch, allow the app once in System Settings → Privacy & Security → Open Anyway (macOS 15 removed the right-click → Open workaround). Fully prompt-free launching requires an Apple Developer account (US$99/year) with Developer ID signing + notarization — not required for normal use.
-- Auto-update on macOS does not work under ad-hoc signing (Squirrel.Mac validates the update's signing identity, and ad-hoc has no Team ID). The `publish` URL is still a placeholder and updates are disabled by default anyway.
+- Auto-update is currently available on Windows only: macOS builds are ad-hoc signed (no Team ID), so Squirrel.Mac cannot validate update packages; macOS users download the dmg from Releases manually. The Windows installer and auto-update packages are unsigned; the `sha512` in `latest.yml` verifies consistency with the feed but is not a substitute for code signing.
 - macOS native modules (better-sqlite3 / sharp / onnxruntime) must be installed and packaged on macOS; Windows can only build Windows packages.
 - RAW is preview-only; in-app develop adjustments are not supported.
 - HEIC / HEIF relies on the system decoder: built into macOS; on Windows install the "HEIF Image Extensions" if images fail to load.

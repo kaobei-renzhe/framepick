@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import TitleBar from '../../components/TitleBar'
 import { isMac } from '../../lib/platform'
 import { CommandPaletteButton, ModeTabs } from './ModeTabs'
+import UpdatePill from '../update/UpdatePill'
 import type { ShellMode } from './useShellMode'
 
 interface TitleBarWithModesProps {
@@ -38,9 +39,10 @@ export default function TitleBarWithModes({
           <ModeTabs mode={mode} onChange={onModeChange} />
         </div>
         <div
-          className={`pointer-events-auto absolute ${isMac ? 'right-3' : 'right-[156px]'}`}
+          className={`pointer-events-auto absolute ${isMac ? 'right-3' : 'right-[156px]'} flex items-center gap-2`}
           style={noDrag}
         >
+          <UpdatePill />
           <CommandPaletteButton onOpen={onOpenPalette} />
         </div>
       </div>

@@ -322,26 +322,25 @@ Windows 包已去掉 onnxruntime 的 DirectML 运行库（`DirectML.dll` / `dxil
 
 ### 自动更新
 
-更新源用 generic 静态文件服务，地址只从环境变量读取：
+Windows 打包版默认从 GitHub Releases 读取更新：generic feed 地址为 `https://github.com/kaobei-renzhe/framepick/releases/latest/download`（`latest.yml` 与安装包在同一条已发布 release 上），不需要配置环境变量：
 
-```bash
-FRAMEPICK_UPDATE_URL=https://你的更新地址/framepick
-```
+- 启动 10 秒后静默检查；失败只写日志、不弹窗，也不阻塞离线使用。开发模式（未打包）永远不检查更新。
+- `FRAMEPICK_UPDATE_URL` 可覆盖更新源（旧名 `PHOTOCOFFER_UPDATE_URL` / `LUNARIS_UPDATE_URL` 仍兼容，新变量优先）；地址必须是 https，只对本机（localhost / 127.0.0.1）放行 http，方便发布前自测。
+- `FRAMEPICK_UPDATE_URL=off`（或 `none` / `0`）完全关闭更新检查：不会发出任何更新网络请求。
+- 标题栏右侧会出现更新胶囊：「发现新版本 vX.Y.Z，正在下载…」→「正在下载新版本 N%」→「新版本 vX.Y.Z 已就绪 · 重启安装」按钮；关于页仍可手动「检查更新」并查看状态。
+- draft release 对客户端不可见：维护者在 GitHub 点 **Publish** 后，`releases/latest/download/latest.yml` 才会指向新版本。
 
-- 留空：完全不联网检查，界面也不出现任何更新提示。
-- 地址必须是 https；只对本机（localhost / 127.0.0.1）放行 http，方便发布前自测。
-- 启动 10 秒后静默检查；失败只写日志，不弹窗。
-- 关于页可以手动「检查更新」，下载完成后点「重启安装」才会替换版本。
+发版流程：
 
-每次发版上传三个文件到该地址：
+1. 升级版本号，并提交 `docs/release/release-notes-<version>.md` —— **必须中英双语**（`## 中文` 在前、`## English` 在后，两段正文都非空）；用 `node scripts/release-body.mjs --check docs/release/release-notes-<version>.md` 自检，模板与约定见 `docs/release/`。
+2. 推 `v*` tag。CI 打包 Windows 安装包（`exe` + `latest.yml` + `.exe.blockmap`），执行 `node scripts/release-body.mjs` 合成 `release/release-notes.md`，并挂到 **draft** release。
+3. 人工复核 draft 产物与双语正文，在 GitHub 点 **Publish**；客户端下一次检查即可看到新版本。
 
-1. `framepick-<版本>-win-x64.exe`
-2. `latest.yml`
-3. `framepick-<版本>-win-x64.exe.blockmap`
+回滚：发布一个热修 release，把 `latest.yml` 的 `version` / `files` 指回上一版本（已开启 `allowDowngrade`，客户端下次检查会装回旧版）。`npm run dist` 会保留最近两个版本的安装包，上一版随时可以拿来回滚。
 
-记得先把 `latest.yml` 里的版本号改成新版本。打包配置里的 `publish.url` 只是让 electron-builder 生成 `latest.yml` 的占位地址，运行时以 `FRAMEPICK_UPDATE_URL` 为准（旧名 `PHOTOCOFFER_UPDATE_URL` / `LUNARIS_UPDATE_URL` 仍兼容）。
+打包配置里的 `publish.url` 只是让 electron-builder 生成 `latest.yml` 的占位地址；运行时一律由 `setFeedURL` 覆盖，不会请求占位域名。
 
-回滚：把 `latest.yml` 换回上一版（版本号与文件都指回旧版），客户端下次检查会重新下载旧版并覆盖。`npm run dist` 会保留最近两个版本的安装包，上一版随时可以拿来回滚。
+**未签名风险**：Windows 安装包与自动更新下载的安装包都没有做代码签名。手动安装时 SmartScreen 会提示「已保护你的电脑」→ 点「更多信息 → 仍要运行」。自动更新时 electron-updater 会按 `latest.yml` 的 `sha512` 校验下载完整性与 feed 一致性，但这只说明「与更新源一致」，**不能替代代码签名身份**；SmartScreen 仍可能拦截，新的发布者身份需要时间积累信誉。macOS 为 ad-hoc 签名、未公证，首次打开需在「系统设置 → 隐私与安全性 → 仍要打开」放行一次；**macOS 不提供自动更新**，请从 Releases 手动下载 dmg。
 
 ### 发布检查清单
 
@@ -350,14 +349,15 @@ FRAMEPICK_UPDATE_URL=https://你的更新地址/framepick
 - [ ] `npm run verify:dist` 通过，产物里没有其他平台的二进制
 - [ ] 覆盖安装一次，确认「关于」页版本号正确
 - [ ] 语义搜图、AI 配置、图库切换各点一次
-- [ ] 三个文件上传到更新源，并把 `latest.yml` 版本号改成新版
-- [ ] 留空 `FRAMEPICK_UPDATE_URL` 启动一次，确认没有任何更新请求
+- [ ] 已提交 `docs/release/release-notes-<version>.md`（中英双语）且 `node scripts/release-body.mjs` 校验通过
+- [ ] 推 `v*` tag → 复核 draft 产物与双语正文 → 在 GitHub 点 **Publish**
+- [ ] 以 `FRAMEPICK_UPDATE_URL=off` 启动一次，确认没有任何更新请求
 
 ## 已知限制
 
 - 只提供 Windows 与 macOS 的打包配置，Linux 尚未配置。
 - macOS 安装包使用 ad-hoc 临时签名（`build.mac.identity: "-"`），保证 Apple 芯片能正常加载，但没有 Apple 开发者证书、也未公证：首次打开需在「系统设置 → 隐私与安全性 → 仍要打开」手动放行一次（macOS 15 起右键「打开」的绕过方式已被 Apple 移除）。要做到下载即开、完全无提示，需要 Apple Developer 账号（99 美元/年）做 Developer ID 签名 + 公证 —— 非必需，不影响使用。
-- macOS 包的自动更新在 ad-hoc 签名下不可用（Squirrel.Mac 需要校验更新包的签名身份，ad-hoc 没有 Team ID）。当前 `publish` 地址仍是占位符，更新功能本未启用，不影响正常使用。
+- 自动更新目前仅 Windows 可用：macOS 为 ad-hoc 签名（没有 Team ID），Squirrel.Mac 无法校验更新包，需从 Releases 手动下载 dmg。Windows 安装包与自动更新包均未签名，`latest.yml` 的 `sha512` 只保证与更新源一致，不能替代代码签名。
 - macOS 原生模块（better-sqlite3 / sharp / onnxruntime）必须在 macOS 上安装与打包，Windows 上只能打 Windows 包。
 - RAW 只读内嵌预览，不支持在应用内调整显影参数。
 - HEIC / HEIF 依赖系统的 HEIF 解码器：macOS 自带，Windows 需要装「HEIF 图像扩展」，没装时可能读不出来。

@@ -21,6 +21,8 @@
 
 ## 发布
 
+- [发版说明模板](release/release-notes-template.md)
+- [发版说明约定（命名、双语与校验）](release/README.md)
 - [0.7.0 发布说明](release/release-notes-0.7.0.md)
 - [0.6.0 发布说明](release/release-notes-0.6.0.md)
 - [0.5.0 发布说明](release/release-notes-0.5.0.md)

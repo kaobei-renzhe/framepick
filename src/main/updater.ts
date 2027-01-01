@@ -4,19 +4,25 @@ import { log } from './logger'
 import type { UpdateStatus } from '../shared/types'
 
 /**
- * 自动更新：地址只从环境变量读，留空就完全不联网。
- * 打包配置里的 publish.url 只是占位，用来让 electron-builder 生成 latest.yml；
- * 真正的更新源在运行时由 FRAMEPICK_UPDATE_URL 覆盖（旧名 PHOTOCOFFER_UPDATE_URL / LUNARIS_UPDATE_URL 仍兼容）。
+ * 自动更新：默认从 GitHub Releases（releases/latest/download）读取 generic feed；
+ * FRAMEPICK_UPDATE_URL（旧名 PHOTOCOFFER_UPDATE_URL / LUNARIS_UPDATE_URL）可覆盖，
+ * 设为 off / none / 0 则彻底关闭更新检查。打包配置里的 publish.url 只是让
+ * electron-builder 生成 latest.yml 的占位，运行时一律由 setFeedURL 覆盖。
  */
+export const DEFAULT_FEED_URL = 'https://github.com/kaobei-renzhe/framepick/releases/latest/download'
 const FEED_ENVS = ['FRAMEPICK_UPDATE_URL', 'PHOTOCOFFER_UPDATE_URL', 'LUNARIS_UPDATE_URL'] as const
+const OFF_VALUES = new Set(['off', 'none', '0'])
 
 function feedUrl(): string {
-  // 优先级：新名 > 旧名 > 空；空字符串/空白视为没配，继续看下一个旧变量
+  // 优先级：新名 > 旧名；空白视为没配继续看下一个旧变量；命中 off / none / 0 视为显式关闭
   for (const name of FEED_ENVS) {
     const value = process.env[name]
-    if (typeof value === 'string' && value.trim()) return value.trim()
+    if (typeof value !== 'string' || !value.trim()) continue
+    const trimmed = value.trim()
+    if (OFF_VALUES.has(trimmed.toLowerCase())) return ''
+    return trimmed
   }
-  return ''
+  return DEFAULT_FEED_URL
 }
 
 /** 只信任 https；本机 mock 允许 http，方便发布前自测 */
@@ -36,6 +42,7 @@ const listeners = new Set<(next: UpdateStatus) => void>()
 let installed = false
 
 function setStatus(next: UpdateStatus): void {
+  const changed = next.state !== status.state
   status = next
   for (const listener of listeners) {
     try {
@@ -43,6 +50,10 @@ function setStatus(next: UpdateStatus): void {
     } catch {
       /* 渲染层监听出错不影响更新流程 */
     }
+  }
+  // 只在状态切换时记日志：下载进度变化不刷屏，也不把更新地址写进日志
+  if (changed) {
+    void log.info('update', '更新状态', { state: next.state, version: next.version ?? '' })
   }
 }
 
@@ -55,7 +66,7 @@ export function onUpdateStatus(listener: (next: UpdateStatus) => void): () => vo
   return () => listeners.delete(listener)
 }
 
-/** 只有正式包 + 配了合法地址才检查：开发模式和留空时一律静默 */
+/** 只有正式包且更新源可用才检查：开发模式与显式关闭时一律静默 */
 export function updatesEnabled(): boolean {
   return app.isPackaged && isAllowedFeed(feedUrl())
 }
@@ -100,7 +111,7 @@ export async function checkForUpdates(): Promise<UpdateStatus> {
   }
   const url = feedUrl()
   if (!url) {
-    setStatus({ state: 'disabled', message: '没有配置更新地址' })
+    setStatus({ state: 'disabled', message: '更新检查已关闭（FRAMEPICK_UPDATE_URL=off）' })
     return status
   }
   if (!isAllowedFeed(url)) {
