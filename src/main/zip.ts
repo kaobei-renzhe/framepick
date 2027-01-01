@@ -43,12 +43,14 @@ export class ZipWriter {
   private fd: number
   private offset = 0
   private entries: CentralEntry[] = []
+  private closed = false
 
   constructor(private readonly filePath: string) {
     this.fd = openSync(filePath, 'w')
   }
 
   addFile(name: string, data: Buffer, compress = true): void {
+    if (this.closed) throw new Error('zip 写入已中止')
     const crc = crc32(data)
     const compressed = compress ? deflateRawSync(data, { level: 6 }) : data
     const useDeflate = compress && compressed.length < data.length
@@ -88,46 +90,65 @@ export class ZipWriter {
   }
 
   finish(): void {
-    const cdStart = this.offset
-    for (const entry of this.entries) {
-      const nameBuf = Buffer.from(entry.name, 'utf8')
-      const header = Buffer.alloc(46)
-      header.writeUInt32LE(0x02014b50, 0)
-      header.writeUInt16LE(20, 4)
-      header.writeUInt16LE(20, 6)
-      header.writeUInt16LE(0x0800, 8)
-      header.writeUInt16LE(entry.method, 10)
-      header.writeUInt16LE(entry.time, 12)
-      header.writeUInt16LE(entry.date, 14)
-      header.writeUInt32LE(entry.crc, 16)
-      header.writeUInt32LE(entry.compressedSize, 20)
-      header.writeUInt32LE(entry.uncompressedSize, 24)
-      header.writeUInt16LE(nameBuf.length, 28)
-      header.writeUInt16LE(0, 30)
-      header.writeUInt16LE(0, 32)
-      header.writeUInt16LE(0, 34)
-      header.writeUInt16LE(0, 36)
-      header.writeUInt32LE(0, 38)
-      header.writeUInt32LE(entry.offset, 42)
-      writeSync(this.fd, header, 0, header.length)
-      writeSync(this.fd, nameBuf, 0, nameBuf.length)
-      this.offset += header.length + nameBuf.length
+    if (this.closed) throw new Error('zip 写入已中止')
+    try {
+      const cdStart = this.offset
+      for (const entry of this.entries) {
+        const nameBuf = Buffer.from(entry.name, 'utf8')
+        const header = Buffer.alloc(46)
+        header.writeUInt32LE(0x02014b50, 0)
+        header.writeUInt16LE(20, 4)
+        header.writeUInt16LE(20, 6)
+        header.writeUInt16LE(0x0800, 8)
+        header.writeUInt16LE(entry.method, 10)
+        header.writeUInt16LE(entry.time, 12)
+        header.writeUInt16LE(entry.date, 14)
+        header.writeUInt32LE(entry.crc, 16)
+        header.writeUInt32LE(entry.compressedSize, 20)
+        header.writeUInt32LE(entry.uncompressedSize, 24)
+        header.writeUInt16LE(nameBuf.length, 28)
+        header.writeUInt16LE(0, 30)
+        header.writeUInt16LE(0, 32)
+        header.writeUInt16LE(0, 34)
+        header.writeUInt16LE(0, 36)
+        header.writeUInt32LE(0, 38)
+        header.writeUInt32LE(entry.offset, 42)
+        writeSync(this.fd, header, 0, header.length)
+        writeSync(this.fd, nameBuf, 0, nameBuf.length)
+        this.offset += header.length + nameBuf.length
+      }
+
+      const cdSize = this.offset - cdStart
+      const eocd = Buffer.alloc(22)
+      eocd.writeUInt32LE(0x06054b50, 0)
+      eocd.writeUInt16LE(0, 4)
+      eocd.writeUInt16LE(0, 6)
+      eocd.writeUInt16LE(this.entries.length, 8)
+      eocd.writeUInt16LE(this.entries.length, 10)
+      eocd.writeUInt32LE(cdSize, 12)
+      eocd.writeUInt32LE(cdStart, 16)
+      eocd.writeUInt16LE(0, 20)
+
+      writeSync(this.fd, eocd, 0, eocd.length)
+      this.offset += eocd.length
+    } finally {
+      this.close()
     }
+  }
 
-    const cdSize = this.offset - cdStart
-    const eocd = Buffer.alloc(22)
-    eocd.writeUInt32LE(0x06054b50, 0)
-    eocd.writeUInt16LE(0, 4)
-    eocd.writeUInt16LE(0, 6)
-    eocd.writeUInt16LE(this.entries.length, 8)
-    eocd.writeUInt16LE(this.entries.length, 10)
-    eocd.writeUInt32LE(cdSize, 12)
-    eocd.writeUInt32LE(cdStart, 16)
-    eocd.writeUInt16LE(0, 20)
+  /** 写失败清理：只关句柄（幂等）；abort 后不得再 addFile / finish */
+  abort(): void {
+    this.close()
+  }
 
-    writeSync(this.fd, eocd, 0, eocd.length)
-    this.offset += eocd.length
-    closeSync(this.fd)
+  private close(): void {
+    if (this.closed) return
+    this.closed = true
+    try {
+      closeSync(this.fd)
+    } catch {
+      /* 已关闭 */
+    }
   }
 }
 

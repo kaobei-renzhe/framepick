@@ -83,6 +83,25 @@ export function manifestText(manifest: DeliveryManifest): string {
   return `${lines.join('\n')}\n`
 }
 
+/** 写后回读校验：txt 非空、JSON 可解析、files 是数组且张数与导出结果一致；全程不抛错 */
+export function verifyBundleManifest(
+  jsonText: string,
+  txt: string,
+  fileCount: number
+): { ok: boolean; reason: string | null } {
+  if (!txt.trim()) return { ok: false, reason: '交付清单.txt 为空' }
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(jsonText)
+  } catch {
+    return { ok: false, reason: '交付清单.json 无法解析' }
+  }
+  const files = (parsed as { files?: unknown } | null)?.files
+  if (!Array.isArray(files)) return { ok: false, reason: '交付清单.json 缺少文件列表' }
+  if (files.length !== fileCount) return { ok: false, reason: '交付清单.json 张数不一致' }
+  return { ok: true, reason: null }
+}
+
 export interface BuildManifestInput {
   project: { id: number; name: string; client: string; stats: ProjectStats }
   result: { files: FinalsExportFile[]; failed: FinalsExportFailure[]; bytes: number }

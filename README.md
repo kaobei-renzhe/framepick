@@ -271,6 +271,9 @@ Yes — re-import or rebuild next time; originals are unaffected. But ratings, t
 **Can I open the same library in two windows?**
 Not recommended — two processes will contend for SQLite locks. Use the multiple-libraries switcher to view another library.
 
+**What does "上次运行异常退出" (last run exited unexpectedly) mean on reopen?**
+It means the previous session did not shut down cleanly (a crash, a forced kill, or a power loss). Your library and photo data are still on disk — just keep using the app. **导出诊断包…** (Export diagnostic bundle) packages redacted runtime logs and environment info for the developer (no photos, library paths, API keys or database files, and nothing is uploaded automatically). After dismissing with **知道了**, you can still export a bundle or open the log folder later from Settings → About → Diagnostic logs.
+
 ## Upgrading from older versions
 
 Settings, gear library, logs and keys from the old "Cunzhao" (存照) or earlier "Moonnest" (月巢) installs migrate automatically on first launch; library paths and UI preferences do not need to be reconfigured, and downloaded semantic models are reused. Uninstall the old version once the new one works — running both against the same library causes SQLite lock contention.

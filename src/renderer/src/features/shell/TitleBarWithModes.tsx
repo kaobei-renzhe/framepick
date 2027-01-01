@@ -4,6 +4,7 @@ import { isMac } from '../../lib/platform'
 import { CommandPaletteButton, ModeTabs } from './ModeTabs'
 import UpdatePill from '../update/UpdatePill'
 import AgentConfirmHost from '../agent/AgentConfirmHost'
+import CrashGuide from '../reliability/CrashGuide'
 import type { ShellMode } from './useShellMode'
 
 interface TitleBarWithModesProps {
@@ -48,6 +49,7 @@ export default function TitleBarWithModes({
         </div>
       </div>
       <AgentConfirmHost />
+      <CrashGuide />
     </div>
   )
 }

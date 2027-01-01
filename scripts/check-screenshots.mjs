@@ -157,6 +157,13 @@ const SCENES = [
     description: 'AI 助手接入页写权限二次确认弹窗（批次 5-C 新增）',
     state:
       '18-about-metrics 后（设置弹层仍开着）→ 点「AI 助手接入」tab → 开总开关（等生效）→ 点「允许整理照片信息」写开关 → 弹「允许 AI 助手整理照片信息？」Modal：正文含 标签 / 星级 / 旗标 / 文件夹归属 / 备注 / 智能文件夹 与「不动磁盘原图、不写 XMP、不进撤销栈」+ 取消 / 确认开启；截图后点取消断言弹窗关闭且写开关 aria-pressed=false'
+  },
+  {
+    id: '20-crash-recovery',
+    file: '20-crash-recovery.png',
+    description: '崩溃后诊断包引导弹窗（批次 5-D 新增）',
+    state:
+      '启动前写 userData/session.json 种子 { pid: 424242, startedAt: 2027-01-01T00:00:00.000Z, fatal: true, summary: TypeError: Cannot read properties of undefined (reading "id") } → 欢迎页固定 dark/classic 后断言 [data-crash-guide] 含标题「上次运行异常退出」/「错误摘要」/ 固定摘要 / 导出诊断包… / 打开日志目录 / 知道了 → 截图 → 点「知道了」断言崩溃引导消失（crashAck）→ 继续 01–19 场景（后续 reload crashReport 返回 null，不再出现；背景欢迎页 dark classic 无引导条）'
   }
 ]
 const sceneIds = new Set(SCENES.map((scene) => scene.id))
@@ -548,6 +555,17 @@ writeFileSync(
   }),
   'utf8'
 )
+// 20-crash-recovery 种子：上次运行致命退出（fatal + 固定摘要）；须在启动 Electron 前写好
+writeFileSync(
+  join(userData, 'session.json'),
+  JSON.stringify({
+    pid: 424242,
+    startedAt: '2027-01-01T00:00:00.000Z',
+    fatal: true,
+    summary: 'TypeError: Cannot read properties of undefined (reading "id")'
+  }),
+  'utf8'
+)
 
 let proc = null
 let cdp = null
@@ -630,6 +648,44 @@ try {
     '主题与皮肤生效（引导已消费）'
   )
   await waitFor(cdp, `!document.querySelector('[data-onboarding]')`, '引导条已隐藏')
+
+  // 20：崩溃后诊断包引导（session.json 种子 fatal:true）——在 01-welcome 前截图并点「知道了」关闭
+  await waitFor(
+    cdp,
+    `!!document.querySelector('[data-crash-guide]') && document.body.innerText.includes('上次运行异常退出')`,
+    '崩溃恢复引导弹窗'
+  )
+  await waitFor(
+    cdp,
+    `(() => {
+      const text = document.body.innerText
+      return text.includes('错误摘要') &&
+        text.includes('TypeError: Cannot read properties of undefined (reading "id")') &&
+        text.includes('导出诊断包…') &&
+        text.includes('打开日志目录') &&
+        text.includes('知道了')
+    })()`,
+    '崩溃引导正文 / 错误摘要 / 三按钮'
+  )
+  await waitStableText(cdp, 300, 4000)
+  await cdp.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: VIEWPORT.width / 2,
+    y: 8
+  })
+  await settle(cdp, 300)
+  if (!onlyScene || onlyScene === '20-crash-recovery') {
+    captured.set('20-crash-recovery', await screenshot(cdp, '20-crash-recovery'))
+  }
+  await cdp.eval(`(() => {
+    const host = document.querySelector('[data-crash-guide]')
+    const btn = host ? [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === '知道了') : null
+    if (btn) btn.click()
+    return !!btn
+  })()`)
+  await waitFor(cdp, `!document.querySelector('[data-crash-guide]')`, '点「知道了」关闭崩溃引导')
+  step('场景 20-crash-recovery 完成，开始 01-welcome')
+
   await settle(cdp, 300)
   if (!onlyScene || onlyScene === '01-welcome') captured.set('01-welcome', await screenshot(cdp, '01-welcome'))
   step('场景 01-welcome 完成，清空首启引导并截取 08-onboarding-steps')

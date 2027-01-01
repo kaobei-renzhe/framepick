@@ -6,11 +6,28 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DeliveryManifest } from '../../shared/types'
 
 const state = vi.hoisted(() => ({ userData: '' }))
+const fsFault = vi.hoisted(() => ({ enospcManifestWrite: false, blankTxtRead: false }))
 vi.mock('electron', () => ({
   app: { getPath: () => state.userData },
   BrowserWindow: { getAllWindows: () => [] },
   nativeImage: { createFromPath: vi.fn() }
 }))
+vi.mock('node:fs', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs')>()
+  const writeFileSyncMock = ((...args: Parameters<typeof actual.writeFileSync>) => {
+    if (fsFault.enospcManifestWrite && String(args[0]).endsWith('交付清单.json')) {
+      const error = new Error('ENOSPC: no space left on device, write') as NodeJS.ErrnoException
+      error.code = 'ENOSPC'
+      throw error
+    }
+    return actual.writeFileSync(...args)
+  }) as typeof actual.writeFileSync
+  const readFileSyncMock = ((...args: Parameters<typeof actual.readFileSync>) => {
+    if (fsFault.blankTxtRead && String(args[0]).endsWith('交付清单.txt')) return '   '
+    return actual.readFileSync(...args)
+  }) as typeof actual.readFileSync
+  return { ...actual, writeFileSync: writeFileSyncMock, readFileSync: readFileSyncMock }
+})
 vi.mock('../logger', () => ({ log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
 
 const { closeLibrary, getDb, openLibrary } = await import('../db')
@@ -82,6 +99,8 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  fsFault.enospcManifestWrite = false
+  fsFault.blankTxtRead = false
   closeLibrary()
   rmSync(root, { recursive: true, force: true })
 })
@@ -253,6 +272,26 @@ describe('bundleProject 标记已交付 / 幂等 / 失败清理', () => {
       '所有照片都没能导出'
     )
     expect(readdirSync(parentDir)).toEqual([])
+    expect(getProject(projectId).deliveredAt).toBeNull()
+  })
+
+  it('清单写失败（磁盘满 ENOSPC）：抛中文原因、清理新建目录且不标记已交付', async () => {
+    const { projectId } = await scenario()
+    fsFault.enospcManifestWrite = true
+    await expect(bundleProject({ projectId, scope: 'selected' }, parentDir, { now: NOW })).rejects.toThrow(
+      '磁盘空间不足（ENOSPC）'
+    )
+    expect(readdirSync(parentDir).filter((name) => name.startsWith('拾帧交付_'))).toEqual([])
+    expect(getProject(projectId).deliveredAt).toBeNull()
+  })
+
+  it('清单写后回读失败（交付清单.txt 为空）：抛「写后回读失败：…」、清理目录且不标记已交付', async () => {
+    const { projectId } = await scenario()
+    fsFault.blankTxtRead = true
+    await expect(bundleProject({ projectId, scope: 'selected' }, parentDir, { now: NOW })).rejects.toThrow(
+      '写后回读失败：交付清单.txt 为空'
+    )
+    expect(readdirSync(parentDir).filter((name) => name.startsWith('拾帧交付_'))).toEqual([])
     expect(getProject(projectId).deliveredAt).toBeNull()
   })
 })

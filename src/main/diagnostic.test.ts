@@ -1,12 +1,28 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const state = vi.hoisted(() => ({ userData: '' }))
+const fsFault = vi.hoisted(() => ({ failWrite: false, count: 0 }))
 vi.mock('electron', () => ({
   app: { getPath: () => state.userData, getVersion: () => '0.7.0' }
 }))
+vi.mock('node:fs', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs')>()
+  const writeSyncMock = ((...args: Parameters<typeof actual.writeSync>) => {
+    if (fsFault.failWrite) {
+      fsFault.count += 1
+      if (fsFault.count >= 2) {
+        const error = new Error('ENOSPC: no space left on device, write') as NodeJS.ErrnoException
+        error.code = 'ENOSPC'
+        throw error
+      }
+    }
+    return actual.writeSync(...args)
+  }) as typeof actual.writeSync
+  return { ...actual, writeSync: writeSyncMock }
+})
 
 const { exportDiagnostic } = await import('./diagnostic')
 const { listZipEntries, readZipEntry } = await import('./zip')
@@ -14,6 +30,8 @@ const { listZipEntries, readZipEntry } = await import('./zip')
 let root = ''
 
 beforeEach(() => {
+  fsFault.failWrite = false
+  fsFault.count = 0
   root = mkdtempSync(join(tmpdir(), 'lunaris-diagnostic-'))
   state.userData = join(root, 'userData')
 })
@@ -85,5 +103,25 @@ describe('诊断日志导出', () => {
     expect(() => exportDiagnostic(target)).not.toThrow()
     const names = listZipEntries(target).map((entry) => entry.name)
     expect(names).toEqual(['diagnostic.json'])
+  })
+
+  it('写 zip 中途磁盘满（第 2 次 writeSync 抛 ENOSPC）：抛出、关闭句柄并清理半截 zip', () => {
+    writeLogs(['framepick.log'])
+    const target = join(root, 'full.zip')
+    fsFault.failWrite = true
+    fsFault.count = 0
+    expect(() => exportDiagnostic(target)).toThrow(/ENOSPC/)
+    expect(existsSync(target)).toBe(false)
+    expect(readdirSync(root).filter((name) => name.endsWith('.zip'))).toEqual([])
+  })
+
+  it('目标父目录不存在：抛出且不留任何文件', () => {
+    writeLogs(['framepick.log'])
+    const dir = join(root, 'missing-dir')
+    const target = join(dir, 'out.zip')
+    expect(() => exportDiagnostic(target)).toThrow()
+    expect(existsSync(target)).toBe(false)
+    expect(existsSync(dir)).toBe(false)
+    expect(readdirSync(root).filter((name) => name.endsWith('.zip'))).toEqual([])
   })
 })

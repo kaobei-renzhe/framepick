@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type {
   DeliveryBundleResult,
@@ -9,10 +9,11 @@ import type {
   FinalsExportResult
 } from '../../shared/types'
 import { exportFinalsTo, type FinalsSource } from '../finals'
+import { describeFsError } from '../fsErrors'
 import { getItemFile, getItemsByIds } from '../repo'
 import { getFinalsDefaults } from '../settings'
 import { getProject, projectPhotos, setDelivered } from '../projects/store'
-import { buildManifest, bundleDirName, manifestText } from './manifest'
+import { buildManifest, bundleDirName, manifestText, verifyBundleManifest } from './manifest'
 
 const MAX_DELIVERY_ITEMS = 2000
 
@@ -82,7 +83,7 @@ export async function bundleProject(
     result = await exportFinalsTo(exportInput, exportDir, sources, options.onProgress)
   } catch (error) {
     rmSync(dir, { recursive: true, force: true })
-    throw error
+    throw new Error(describeFsError(error))
   }
 
   const derivedIds = [
@@ -120,13 +121,19 @@ export async function bundleProject(
   try {
     writeFileSync(join(dir, '交付清单.json'), JSON.stringify(manifest, null, 2), 'utf8')
     writeFileSync(join(dir, '交付清单.txt'), manifestText(manifest), 'utf8')
+    const readback = verifyBundleManifest(
+      readFileSync(join(dir, '交付清单.json'), 'utf8'),
+      readFileSync(join(dir, '交付清单.txt'), 'utf8'),
+      manifest.files.length
+    )
+    if (!readback.ok) throw new Error(`写后回读失败：${readback.reason ?? '未知原因'}`)
     updated =
       input?.markDelivered !== false
         ? setDelivered({ projectId: project.id, delivered: true })
         : getProject(project.id)
   } catch (error) {
     rmSync(dir, { recursive: true, force: true })
-    throw error
+    throw new Error(describeFsError(error))
   }
 
   return {

@@ -121,6 +121,12 @@
       "file": "19-agent-write-confirm.png",
       "description": "AI 助手接入页写权限二次确认弹窗（批次 5-C 新增）",
       "state": "18-about-metrics 后（设置弹层仍开着）→ 点「AI 助手接入」tab → 开总开关（等生效）→ 点「允许整理照片信息」写开关 → 弹「允许 AI 助手整理照片信息？」Modal：正文含 标签 / 星级 / 旗标 / 文件夹归属 / 备注 / 智能文件夹 与「不动磁盘原图、不写 XMP、不进撤销栈」+ 取消 / 确认开启；截图后点取消断言弹窗关闭且写开关 aria-pressed=false"
+    },
+    {
+      "id": "20-crash-recovery",
+      "file": "20-crash-recovery.png",
+      "description": "崩溃后诊断包引导弹窗（批次 5-D 新增）",
+      "state": "启动前写 userData/session.json 种子 { pid: 424242, startedAt: 2027-01-01T00:00:00.000Z, fatal: true, summary: TypeError: Cannot read properties of undefined (reading \"id\") } → 欢迎页固定 dark/classic 后断言 [data-crash-guide] 含标题「上次运行异常退出」/「错误摘要」/ 固定摘要 / 导出诊断包… / 打开日志目录 / 知道了 → 截图 → 点「知道了」断言崩溃引导消失（crashAck）→ 继续 01–19 场景（后续 reload crashReport 返回 null，不再出现；背景欢迎页 dark classic 无引导条）"
     }
   ]
 }

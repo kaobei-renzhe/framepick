@@ -2,6 +2,7 @@ import { BrowserWindow, app, dialog } from 'electron'
 import type { RenderProcessGoneDetails } from 'electron'
 import { checkpoint } from './db'
 import { flushLogs, log } from './logger'
+import { markFatalExit } from './reliability/session'
 
 /** 把任意 throw 出来的东西转成可读描述，避免日志里只有 [object Object] */
 function describe(reason: unknown): Record<string, unknown> {
@@ -12,7 +13,9 @@ function describe(reason: unknown): Record<string, unknown> {
 }
 
 async function handleFatal(error: unknown): Promise<void> {
-  await log.error('crash', '主进程未捕获异常，即将退出', describe(error))
+  const info = describe(error)
+  await log.error('crash', '主进程未捕获异常，即将退出', info)
+  markFatalExit(typeof info.message === 'string' ? info.message : '未知错误')
   await flushLogs()
   // 进程状态已不可信：收尾数据库后直接退出，不做"继续运行"
   checkpoint()

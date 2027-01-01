@@ -60,7 +60,8 @@ export function exportDiagnostic(targetZip: string): DiagnosticExportResult {
     )
     writer.finish()
   } catch (error) {
-    // 半截 zip 发出去只会浪费排查时间，写失败就清掉
+    // 先关句柄再删：Windows 上 fd 未关时 rmSync 删不掉半截 zip
+    writer.abort()
     try {
       rmSync(targetZip, { force: true })
     } catch {

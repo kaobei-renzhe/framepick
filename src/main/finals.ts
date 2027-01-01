@@ -4,6 +4,7 @@ import { basename, extname, join } from 'node:path'
 import sharp from 'sharp'
 import { getItemFile, getItemsByIds } from './repo'
 import { log } from './logger'
+import { describeFsError } from './fsErrors'
 import { loadLogo, textWidth, watermarkBlockSvg, type LogoAsset } from './watermark'
 import { verifyWrittenFile } from './delivery/verify'
 import type {
@@ -225,8 +226,9 @@ export async function exportFinalsTo(
         })
       }
     } catch (error) {
-      failed.push({ id: source.id, name: source.name, message: (error as Error).message })
-      void log.warn('finals', '导出跳过一张', { id: source.id, error: (error as Error).message })
+      const message = describeFsError(error)
+      failed.push({ id: source.id, name: source.name, message })
+      void log.warn('finals', '导出跳过一张', { id: source.id, error: message })
     }
     done += 1
     onProgress?.({ done, total: sources.length, current: source.name })

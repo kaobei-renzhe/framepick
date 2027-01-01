@@ -8,7 +8,8 @@ import {
   formatDateTime,
   formatSize,
   manifestText,
-  safeName
+  safeName,
+  verifyBundleManifest
 } from './manifest'
 
 const stats: ProjectStats = {
@@ -146,6 +147,59 @@ describe('manifestText / buildManifest', () => {
       failed: [],
       totalBytes: 2560,
       stats
+    })
+  })
+})
+
+describe('verifyBundleManifest（写后回读纯函数）', () => {
+  const validJson = JSON.stringify({ files: [{ file: 'A.jpg' }, { file: 'B.jpg' }] })
+  const validTxt = '拾帧 · 交付清单\n项目：冬日街拍\n'
+
+  it('正常：txt 非空、JSON 合法且 files 张数一致 → ok', () => {
+    expect(verifyBundleManifest(validJson, validTxt, 2)).toEqual({ ok: true, reason: null })
+  })
+
+  it('交付清单.txt 为空或全空白 → 交付清单.txt 为空', () => {
+    expect(verifyBundleManifest(validJson, '', 2)).toEqual({
+      ok: false,
+      reason: '交付清单.txt 为空'
+    })
+    expect(verifyBundleManifest(validJson, '   \n\t ', 2)).toEqual({
+      ok: false,
+      reason: '交付清单.txt 为空'
+    })
+  })
+
+  it('JSON 解析失败 / 非对象 → 交付清单.json 无法解析', () => {
+    expect(verifyBundleManifest('{bad', validTxt, 2)).toEqual({
+      ok: false,
+      reason: '交付清单.json 无法解析'
+    })
+  })
+
+  it('缺少 files 或 files 非数组 → 交付清单.json 缺少文件列表', () => {
+    expect(verifyBundleManifest('{}', validTxt, 0)).toEqual({
+      ok: false,
+      reason: '交付清单.json 缺少文件列表'
+    })
+    expect(verifyBundleManifest('{"files":"x"}', validTxt, 0)).toEqual({
+      ok: false,
+      reason: '交付清单.json 缺少文件列表'
+    })
+    expect(verifyBundleManifest('null', validTxt, 0)).toEqual({
+      ok: false,
+      reason: '交付清单.json 缺少文件列表'
+    })
+  })
+
+  it('files.length 与导出张数不一致 → 交付清单.json 张数不一致', () => {
+    expect(verifyBundleManifest(validJson, validTxt, 1)).toEqual({
+      ok: false,
+      reason: '交付清单.json 张数不一致'
+    })
+    expect(verifyBundleManifest(validJson, validTxt, 3)).toEqual({
+      ok: false,
+      reason: '交付清单.json 张数不一致'
     })
   })
 })

@@ -311,10 +311,10 @@ export interface DiagnosticExportResult {
   path: string
   bytes: number
 }
+/** 上次运行异常退出报告：正常退出时 crashReport 返回 null */ export interface CrashReport { fatal: boolean; startedAt?: string; summary?: string }
 
 /** 渲染侧未捕获异常：只写主进程日志，不做界面提示 */
-export interface RendererErrorPayload {
-  message: string
+export interface RendererErrorPayload { message: string
   stack?: string
   /** 出错页面的 URL；本地 file:// 地址不含敏感信息 */
   url?: string
@@ -863,8 +863,8 @@ export interface Api {
   exportDiagnostic: () => Promise<DiagnosticExportResult | null>
   /** 打开日志目录；目录不存在时自动创建 */
   openLogDir: () => Promise<void>
-  /** 渲染侧异常写回主进程日志 */
-  reportRendererError: (payload: RendererErrorPayload) => Promise<void>
+  /** 渲染侧异常写回主进程日志；崩溃后引导读 / 确认上次异常退出 */
+  reportRendererError: (payload: RendererErrorPayload) => Promise<void>; crashReport: () => Promise<CrashReport | null>; crashAck: () => Promise<void>
   /** 自动更新：当前状态；没配更新地址时 state = disabled */
   updateStatus: () => Promise<UpdateStatus>
   /** 是否配置了可用的更新源；未配置时关于页隐藏更新入口 */

@@ -86,4 +86,20 @@ describe('备份与恢复', () => {
       expect(result.files).toBe(1)
     }
   })
+
+  it('写 zip 中途失败：清理半截备份包与临时库，错误原样抛出', async () => {
+    const zip = join(root, 'half-written.zip')
+    const spy = vi.spyOn(ZipWriter.prototype, 'addFile').mockImplementationOnce(() => {
+      const error = new Error('ENOSPC: no space left on device, write') as NodeJS.ErrnoException
+      error.code = 'ENOSPC'
+      throw error
+    })
+    try {
+      await expect(createBackup(zip, false)).rejects.toThrow(/ENOSPC/)
+      expect(existsSync(zip)).toBe(false)
+      expect(existsSync(join(root, 'Library', 'backup-temp.db'))).toBe(false)
+    } finally {
+      spy.mockRestore()
+    }
+  })
 })

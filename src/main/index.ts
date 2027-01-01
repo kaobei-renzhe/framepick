@@ -21,7 +21,7 @@ import { SKINS } from '../shared/skins'
 import { stopAgentGateway } from './agent/gateway'
 import { LEGACY_APP_DIRS, migrateLegacyUserDataInto } from './legacyUserData'
 import { disposePool } from './workerpool/pool'
-import { configureMetrics, recordLaunch, recordStartup } from './metrics/store'
+import { configureMetrics, recordLaunch, recordStartup } from './metrics/store'; import { configureReliability, initSession, markCleanExit } from './reliability/session'
 
 const bootAt = Date.now()
 let startupRecorded = false
@@ -205,6 +205,8 @@ function migrateLegacyUserData(): void {
 
 if (customUserData) app.setPath('userData', customUserData)
 else migrateLegacyUserData()
+configureReliability(app.getPath('userData'))
+initSession()
 
 /**
  * 改名时特意没搬 models 目录（183 MB 复制不划算），一直靠 candidates() 的遗留目录回退读。
@@ -343,6 +345,7 @@ app.whenReady().then(() => {
 
 app.on('before-quit', () => {
   void log.info('app', '准备退出，收尾数据库')
+  markCleanExit()
   // 先在退出前终止计算进程，避免留下孤儿 utilityProcess / 半写的任务
   void disposePool()
   // 关闭外部 Agent 网关并删 discovery 文件，端口释放、旧 token 不残留

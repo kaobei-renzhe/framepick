@@ -27,40 +27,50 @@ export async function createBackup(
   await getDb().backup(tempDb)
   try {
     const writer = new ZipWriter(targetZip)
-    writer.addFile('library.db', readFileSync(tempDb), true)
-    writer.addFile(
-      'meta.json',
-      Buffer.from(
-        JSON.stringify(
-          {
-            app: 'photocoffer',
-            format: 1,
-            // 恢复时用它拒绝「更新版本的备份装进旧版」
-            userVersion: CURRENT_SCHEMA,
-            createdAt: new Date().toISOString(),
-            library: basename(library),
-            stats: stats(),
-            includeCache
-          },
-          null,
-          2
+    try {
+      writer.addFile('library.db', readFileSync(tempDb), true)
+      writer.addFile(
+        'meta.json',
+        Buffer.from(
+          JSON.stringify(
+            {
+              app: 'photocoffer',
+              format: 1,
+              // 恢复时用它拒绝「更新版本的备份装进旧版」
+              userVersion: CURRENT_SCHEMA,
+              createdAt: new Date().toISOString(),
+              library: basename(library),
+              stats: stats(),
+              includeCache
+            },
+            null,
+            2
+          ),
+          'utf8'
         ),
-        'utf8'
-      ),
-      true
-    )
+        true
+      )
 
-    if (includeCache) {
-      for (const folder of ['thumbnails', 'previews']) {
-        walkFiles(join(indexDir, folder), (full) => {
-          const name = relative(indexDir, full).split(sep).join('/')
-          writer.addFile(name, readFileSync(full), true)
-        })
+      if (includeCache) {
+        for (const folder of ['thumbnails', 'previews']) {
+          walkFiles(join(indexDir, folder), (full) => {
+            const name = relative(indexDir, full).split(sep).join('/')
+            writer.addFile(name, readFileSync(full), true)
+          })
+        }
       }
-    }
 
-    writer.finish()
-    return { path: targetZip, size: statSync(targetZip).size }
+      writer.finish()
+      return { path: targetZip, size: statSync(targetZip).size }
+    } catch (error) {
+      writer.abort()
+      try {
+        rmSync(targetZip, { force: true })
+      } catch {
+        /* 清理失败不掩盖原始错误 */
+      }
+      throw error
+    }
   } finally {
     try {
       rmSync(tempDb, { force: true })
