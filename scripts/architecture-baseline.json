@@ -1,7 +1,7 @@
 {
   "version": 1,
   "metric": "nonblank-lines",
-  "generatedAtCommit": "b4dd8c3",
+  "generatedAtCommit": "80e4859",
   "defaultNewFileLimit": 350,
   "files": {
     "src/main/agent/tools.ts": 442,
@@ -26,7 +26,7 @@
     "src/renderer/src/components/inspector/InfoTab.tsx": 400,
     "src/renderer/src/components/inspector/StudyTab.tsx": 625,
     "src/renderer/src/components/Lightbox.tsx": 1061,
-    "src/renderer/src/components/PickDelivery.tsx": 601,
+    "src/renderer/src/components/PickDelivery.tsx": 600,
     "src/renderer/src/components/PickExportDialog.tsx": 394,
     "src/renderer/src/components/Sidebar.tsx": 1449,
     "src/renderer/src/components/Toolbar.tsx": 922,

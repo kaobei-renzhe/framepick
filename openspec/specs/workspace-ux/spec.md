@@ -96,10 +96,19 @@
 - 文案 key 化：新增文案全部 `features/pickbook/copy.ts`（`PICKBOOK_UI_COPY`），新 tsx 无裸中文字面量；格式 / 语言仅每次导出选项，不持久化、不新增设置项；弹层既有约束不变（`role="dialog"` + `aria-modal` + `useModalFocus` + Esc，导出中不可关）。
 - 截图：新增 `13-pick-export-pdf`（库内选 2 张 → 导出弹窗 → 切「选片册 PDF」）；其余 12 场景 0 差异；详见 `pickbook` 域。
 
+### 项目视图、交付子页签与未分组（2027-01-01 批次 4-A）
+
+- **交付模式子页签**：顶部一条「**项目**（默认）| 选片单」（`data-deliver-tab="projects" | "sessions"`、`aria-pressed`、`role="group"`；纯灰阶按钮组）；「项目」→ `ProjectList`（列表）/ `ProjectDetail`（详情）；「选片单」→ 既有 `PickDelivery` + 三弹层（`PickImportDialog` / `PickExportDialog` / `FinalsExportDialog`）原样保留、能力不减。无图库空态：「先打开图库」+ 说明 + 「回到图库」（删去「项目功能随批次 4 上线」旧文案）。
+- **项目列表**（`features/projects/ProjectList.tsx`）：标题「项目」+ 共 N 个项目 +「新建项目」；项目行（名称 / 客户 / 统计行「入围 N · 已修 M · 已选 K · 已交付 J」/ 已交付徽标，`[data-project-id]`）；空态「还没有项目」+「新建第一个项目」；**未分组行**「未分组 N 张」+ 说明（N>0 给「去图库看看」→ 切回图库；N=0 显示「照片都已归入项目」）。
+- **项目详情**（`ProjectDetail.tsx`）：返回「项目」、名称、客户、标记 / 取消已交付、编辑、删除（二次确认，说明只删项目不删照片）；**进度四步** 入围 / 已修 / 已选 / 已交付；**筛选 chips** 原片 / 成片 / 待修 / 已交付（`[data-project-chip]`，默认原片）；`ProjectPhotoGrid`（缩略图 + 文件名 + 缺失标记 + 移出项目 → toast「已移出项目，照片仍在图库」）；各 chip 空态；本批无「回填成片」按钮（4-B 加）。
+- **新建项目弹窗**（`NewProjectDialog.tsx`）：名称（必填 ≤120）/ 客户 / 备注（≤500）；来源二选一——「从图库选照片」（搜索 + 最近照片网格多选，已选 N 张）→ `projects:create`；「从文件夹导入」（`pickFolder` → 显示路径 → `projects:createFromFolder` + `onImportProgress` 进度）→ 成功后进入新项目详情；空名 / 未选照片 / 未选目录时提交禁用；失败显示错误不关弹窗；复用 `components/ui` 的 `Modal` / `Button` / `Field`。
+- **i18n 预留**：项目新文案全部 `features/projects/copy.ts`（`PROJECTS_COPY`），新 tsx 无裸中文字面量；`PickDelivery` 去「项目 · 即将上线」徽标与旧空态文案（601 → 600 非空，外层由 `fixed` 改 `relative flex h-full min-h-0` 适配子页签容器）；`App.tsx` 2431 **0 diff**。数据口径 / 存储 / IPC 见 `projects` 与 `data-schema` 域。
+- **截图**：更新 `06-pick-delivery`、`10-deliver-empty`（默认项目页签空态 + 子页签条 + 未分组 24 张）；新增 `14-project-detail`（直插 DB fixture：项目「冬日街拍」/ 客户「林小满」/ 6 张原片其中 3 张 `flag=1` → 入围 6 · 已修 0 · 已选 3 · 已交付 0 + 四 chips + 缩略图）；`13-pick-export-pdf.png` 一并重录（该场景含当天日期文案，见 `changes/add-projects/archive/README.md` 观察）。
+
 ### 视觉回归基线（2026-12-31）
 
 - 脚本：`scripts/check-screenshots.mjs`（`npm run check:screenshots` 校验 / `npm run update:screenshots` 重写），Electron + CDP 截图，sharp 逐像素 diff（通道差 >16 计差异像素；任一场景差异占比 >0.05% 判失败并产出 `.cache/screenshot-diff/report.json` 与 `*.diff.png`）。
-- 基线：`tests/visual/baseline/` **13 场景** 1480×920、DPR 1、classic 皮肤 + 深色主题 PNG + `manifest.json`：`01-welcome`、`02-empty-library`、`03-gallery`（24 张确定性 fixture 瀑布流）、`04-lightbox`（**方案 B 锁定常显态**：反引号切出沉浸后断言工具条 1 / 顶部信息 0.72 / 右箭头 0.45 再截）、`05-settings`（默认外观 tab）、`06-pick-delivery`（固定空态）、`07-command-palette`、`08-onboarding-steps`、`09-cull-placeholder`（挑片台空态）、`10-deliver-empty`、`11-cull-report`、`12-cull-compare`、`13-pick-export-pdf`（4-C 新增：导出弹窗切「选片册 PDF」）。
+- 基线：`tests/visual/baseline/` **14 场景** 1480×920、DPR 1、classic 皮肤 + 深色主题 PNG + `manifest.json`：`01-welcome`、`02-empty-library`、`03-gallery`（24 张确定性 fixture 瀑布流）、`04-lightbox`（**方案 B 锁定常显态**：反引号切出沉浸后断言工具条 1 / 顶部信息 0.72 / 右箭头 0.45 再截）、`05-settings`（默认外观 tab）、`06-pick-delivery`、`07-command-palette`、`08-onboarding-steps`、`09-cull-placeholder`（挑片台空态）、`10-deliver-empty`、`11-cull-report`、`12-cull-compare`、`13-pick-export-pdf`（4-C 新增：导出弹窗切「选片册 PDF」）、`14-project-detail`（4-A 新增：项目详情 进度四步 + chips + 网格）。
 - 确定性措施：临时 userData/图库；sharp 生成固定 24 张 fixture；固定主题/皮肤；`prefers-reduced-motion`；`--disable-features=OverlayScrollbar` + 会话内固定滚动容器；子进程 env 删除 `ELECTRON_RUN_AS_NODE`；`Page.bringToFront` + `Emulation.setFocusEmulationEnabled`。
 - 本批为**本地必跑**，未接入 CI（待批次 2 在真实 CI 稳定 2 次后再评估）；脚本为 Windows 路径，mac 未实机验证。
 
@@ -120,10 +129,11 @@
 11. 主图库卡片（`Gallery.tsx` `.card-thumb`）保持：无投影、默认 1px `--border`、悬停 1px `--accent-border` + `img scale(1.02)`、选中 / 选中+悬停 2px `--accent` inset（不叠加）、全局 `focus-visible` 焦点环保留；文件名保持图下常驻信息条（`FOOTER_H=24` 计入 `box.h`），不得恢复 42% 整图渐变遮罩或 hover-only 文件名；`hover: none` 下 `.card-actions` 常驻；不得改选择 / 拖拽 / 键盘 / aria 逻辑；`PortraitWorkspace` 例外不动。
 12. 侧栏行样式保持：`.side-item` 34 / `.section-title` 30 / 选中透明底 + 文字提亮 + 2px 竖条（`--accent-emphasis`）/ `.active .count` muted / 折叠箭头 8×8 且热区 ≥24×24；不改侧栏条目、排序、分组、拖放、折叠语义与信息架构（顶层三区归批次 3）；`Gallery.tsx` / `Sidebar.tsx` 非空行只许降。
 13. 欢迎页自愈入口保持：`index-missing` 的 notice 卡片含「从备份恢复…」「用 XMP 重建索引…」；`INDEX_CORRUPT` 错误显示损坏卡片 + 「修复索引…」；`SelfHealDialog` 保持 `role="dialog"` + `aria-modal` + `useModalFocus` + Esc 与三模式（备份恢复 / XMP 重建 / 新建空库）；不承诺恢复 AI 评分 / 语义索引 / 缩略图；`App.tsx` 不改；默认欢迎态不得新增可见元素（6 场景 0 差异）。
-14. 三模式外壳保持：顶栏 `nav[aria-label="主导航"]` 三项（`data-mode` / `aria-current="page"`）；非图库模式不渲染侧栏 / 详情面板；交付模式复用 `PickDelivery` 并保留全部能力（草稿 / 回传 / 导出 / 删除 / 返回图库）；「项目」只能是标「即将上线」的占位，不得假装可用；侧栏「选片交付」入口指向交付模式；`TitleBar.tsx` 不改（叠层组件方式，后续若改 TitleBar 布局需保证模式段与 ⌘K 按钮不重叠）。
+14. 三模式外壳保持：顶栏 `nav[aria-label="主导航"]` 三项（`data-mode` / `aria-current="page"`）；非图库模式不渲染侧栏 / 详情面板；交付模式默认「项目」子页签（子页签「项目 | 选片单」，`data-deliver-tab`），项目为真实功能（列表 / 详情 / 新建），不得出现「即将上线」「批次 4 上线」类占位文案；「选片单」页签保留 `PickDelivery` 全部能力（草稿 / 回传 / 导出 / 删除 / 返回图库）；侧栏「选片交付」入口指向交付模式；`TitleBar.tsx` 不改（叠层组件方式，后续若改 TitleBar 布局需保证模式段与 ⌘K 按钮不重叠）。
 15. 命令面板与首启三步保持：`mod+K` 在任何 tab（含输入框）可开、modal 打开时不响应；条目固定为 模式 3 + 动作 9 + 搜照片，不得引第三方命令面板库；面板 `role="dialog"` + `aria-modal` + `useModalFocus` + ↑↓/Enter/Esc；首启三步只由真实行为驱动、无自动消失计时、localStorage 键为 `lunaris:onboarding:v1`；新壳层代码进 `features/{shell,palette,onboarding}/`，`App.tsx` 非空行只降。
 16. 挑片台 / 报告卡保持：`mode === 'cull'` 由 `CullWorkspace` 接管（无侧栏 / 无 inspector）；键位由 `useCullKeys` 接管、`useShortcuts` 让位；报告卡只在库模式顶部且可关闭、本次会话不重复弹；实验开关 `localStorage['lunaris:cull:experimental']` 关闭后不显示疑似模糊项/角标；文案只用「建议保留」「疑似模糊」「相似组」「连拍组」，不得写「已删除」类结论；`features/cull/**` 每个文件 ≤350 非空行。
-17. 选片导出弹窗保持：HTML 为默认格式、行为与 4-A 之前一致（保存对话框 / 文件名 / 结果 / 会话）；PDF 选项含格式 / 语言 / 说明 / >300 张分册提示（不禁用）/ 阶段进度 / 取消 / 结果（页数）；导出中取消不报红；新增 UI 进 `features/pickbook/`（每文件 ≤350 非空），`PickExportDialog.tsx`（394）与 `App.tsx`（2431）非空行不增，新 tsx 无裸中文字面量；不改 `PickDelivery.tsx`。
+17. 选片导出弹窗保持：HTML 为默认格式、行为与 4-A 之前一致（保存对话框 / 文件名 / 结果 / 会话）；PDF 选项含格式 / 语言 / 说明 / >300 张分册提示（不禁用）/ 阶段进度 / 取消 / 结果（页数）；导出中取消不报红；新增 UI 进 `features/pickbook/`（每文件 ≤350 非空），`PickExportDialog.tsx`（394）与 `App.tsx`（2431）非空行不增，新 tsx 无裸中文字面量。
+18. 项目视图（交付模式）保持：默认「项目」子页签；`ProjectList`（统计行 + 已交付徽标 + 空态 + 未分组行）；`ProjectDetail`（进度四步 入围 / 已修 / 已选 / 已交付、四 chips 原片 / 成片 / 待修 / 已交付、网格移出、编辑、删除二次确认、标记 / 取消已交付）；`NewProjectDialog`（两来源 + 校验 + 导入进度）；弹层用 `components/ui` 原语（`role="dialog"` + `aria-modal` + `useModalFocus` + Esc）并合并进 `DeliverMode` 的 `onModalChange`；新代码进 `features/projects/`（每文件 ≤350 非空）；文案全部 `PROJECTS_COPY`（新 tsx 无裸中文字面量）；`App.tsx`（2431）0 diff、`PickDelivery.tsx`（600）非空行只减不增。
 
 ---
 
@@ -150,3 +160,5 @@
 - [x] 批次 3-C 视觉回归：`09-cull-placeholder` 更新为挑片台画面 + 新增 `11-cull-report` / `12-cull-compare`；其余 10 张 0 差异；复跑 **12 场景 0 差异**，`manifest.json` 更新（2026-12-31）。
 - [x] 批次 4-C（`add-pdf-pickbook`）：导出弹窗新增格式切换（浏览页 HTML 默认 / 选片册 PDF）、PDF 语言（中文 / English）、PDF 说明、>300 张分册提示、阶段进度、PDF 取消（`pickExportCancel`，取消不报红提示「已取消」）、PDF 结果（页数 / 分册提示）；`pickExportNotice` 区分 HTML / PDF；新增 `features/pickbook/` 6 文件（最大 94 非空）；`PickExportDialog` 409 → 394、`App` 2434 → 2431；新 tsx 无裸中文字面量（2026-12-31）。
 - [x] 批次 4-C 视觉回归：新增 `13-pick-export-pdf`（图库选 2 张 → 导出弹窗切「选片册 PDF」）；其余 12 场景 0 差异；复跑 **13 场景 0 差异**，`manifest.json` 更新（2026-12-31）。
+- [x] 批次 4-A（`add-projects`）：交付模式子页签「项目（默认）| 选片单」；`ProjectList` / `ProjectDetail` / `ProjectDialogs`（编辑 + 删除确认）/ `NewProjectDialog`（从图库选照片 / 从文件夹导入）/ `ProjectPhotoGrid`；`features/projects/` 9 文件（最大 `NewProjectDialog` 333 非空）+ `copy.ts` 全 key、新 tsx 无裸中文字面量；`PickDelivery` 去「即将上线」徽标 + 新空态（601 → 600）；`App.tsx` 0 diff（2431）；无图库空态「先打开图库」（2027-01-01）。
+- [x] 批次 4-A 视觉回归：`06-pick-delivery` / `10-deliver-empty` 更新为默认项目页签空态 + 子页签条 + 未分组 24 张；新增 `14-project-detail`（入围 6 · 已修 0 · 已选 3 · 已交付 0 + 四 chips + 网格）；`13-pick-export-pdf` 一并重录（日期文案，见观察）；复跑 **14 场景通过**，`manifest.json` 更新（2027-01-01）。
