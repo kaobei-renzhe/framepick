@@ -119,9 +119,9 @@ const SCENES = [
   {
     id: '14-project-detail',
     file: '14-project-detail.png',
-    description: '项目详情（批次 4-B 更新：回填后成片与来源徽标）',
+    description: '项目详情（批次 4-E 更新：头部新增打包交付按钮）',
     state:
-      '确定性 fixture：项目「冬日街拍」/ 客户「林小满」/ 6 张原片其中 3 张 flag=1；回填后 6 张成片（显式 1 / 基名 2 / EXIF 1 / 人工 1 / 待配对 1）；进度四步 入围 6 · 已修 4 · 已选 3 · 已交付 0，待配对提示条 1 张 + 成片 chip 的 6 张缩略图与来源徽标'
+      '确定性 fixture：项目「冬日街拍」/ 客户「林小满」/ 6 张原片其中 3 张 flag=1；回填后 6 张成片（显式 1 / 基名 2 / EXIF 1 / 人工 1 / 待配对 1）；进度四步 入围 6 · 已修 4 · 已选 3 · 已交付 0，待配对提示条 1 张 + 成片 chip 的 6 张缩略图与来源徽标；头部含回填成片 / 打包交付 / 取消已交付 / 编辑 / 删除'
   },
   {
     id: '15-pairing',
@@ -136,6 +136,13 @@ const SCENES = [
     description: '编号回传解析预览（批次 4-D 新增：新格式 + 配对同步 + 补修队列）',
     state:
       '选片单 6 张（seq 1..6，其中 1/3/5 各配 1 张成片）→ 交付「选片单」子页签 → 「粘贴反馈」→ 输入「要：1、3-4；要修：5；不要：6」→ 解析预览：要 3 张 / 要修 1 张 / 不要 1 张 / 同时挂到原片与成片：额外 3 张 / 补修队列 1 张原片（要修 1 · 成片加选反查 0）'
+  },
+  {
+    id: '17-delivery-bundle',
+    file: '17-delivery-bundle.png',
+    description: '项目打包交付弹窗（批次 4-E 新增）',
+    state:
+      '16 fixture 后 Esc 关回传弹窗，DB 把 2 张成片置 flag=1 → 交付「项目」→ 冬日街拍 → 点「打包交付」：交付范围 客户要的成片 · 2 张（默认选中）/ 全部成片 · 3 张 + 导出设置摘要 + 清单说明 + 标记已交付勾选'
   }
 ]
 const sceneIds = new Set(SCENES.map((scene) => scene.id))
@@ -1218,7 +1225,74 @@ try {
   if (!onlyScene || onlyScene === '16-reply-preview') {
     captured.set('16-reply-preview', await screenshot(cdp, '16-reply-preview'))
   }
-  step('场景 16-reply-preview 完成，退出 Electron')
+  step('场景 16-reply-preview 完成，Esc 关回传弹窗并截取 17-delivery-bundle')
+
+  await cdp.send('Input.dispatchKeyEvent', {
+    type: 'keyDown',
+    key: 'Escape',
+    code: 'Escape',
+    windowsVirtualKeyCode: 27,
+    nativeVirtualKeyCode: 27
+  })
+  await cdp.send('Input.dispatchKeyEvent', {
+    type: 'keyUp',
+    key: 'Escape',
+    code: 'Escape',
+    windowsVirtualKeyCode: 27,
+    nativeVirtualKeyCode: 27
+  })
+  await waitFor(cdp, `!document.querySelector('#pick-import-title')`, 'Esc 关闭回传弹窗')
+  {
+    const db = new Database(join(library, 'library.db'))
+    const retouchedIds = db
+      .prepare("SELECT item_id FROM project_items WHERE role = 'retouched' ORDER BY added_at, item_id LIMIT 2")
+      .all()
+      .map((row) => row.item_id)
+    const setFlag = db.prepare('UPDATE items SET flag = 1 WHERE id = ?')
+    for (const id of retouchedIds) setFlag.run(id)
+    db.close()
+  }
+  await cdp.eval(`document.querySelector('[data-deliver-tab="projects"]').click()`)
+  await waitFor(
+    cdp,
+    `!!document.querySelector('[data-project-id]') || [...document.querySelectorAll('header button')].some((b) => b.textContent.trim() === '项目')`,
+    '项目子页签就绪'
+  )
+  const alreadyOnList = await cdp.eval(`!!document.querySelector('[data-project-id]')`)
+  if (!alreadyOnList) {
+    await cdp.eval(`(() => {
+      const btn = [...document.querySelectorAll('header button')].find((b) => b.textContent.trim() === '项目')
+      if (btn) btn.click()
+      return true
+    })()`)
+    await waitFor(cdp, `!!document.querySelector('[data-project-id]')`, '回到项目列表')
+  }
+  await waitFor(cdp, `document.body.innerText.includes('冬日街拍')`, '项目列表出现冬日街拍')
+  await cdp.eval(`document.querySelector('[data-project-id]').click()`)
+  await waitFor(
+    cdp,
+    `!!document.querySelector('[data-project-action="bundle"]') && document.querySelectorAll('[data-project-chip]').length === 4`,
+    '项目详情与打包交付按钮'
+  )
+  await cdp.eval(`document.querySelector('[data-project-action="bundle"]').click()`)
+  await waitFor(cdp, `!!document.querySelector('#project-deliver-title')`, '打包交付弹窗')
+  await waitFor(
+    cdp,
+    `document.body.innerText.includes('客户要的成片 · 2 张') && document.body.innerText.includes('全部成片 · 3 张')`,
+    '交付范围选项'
+  )
+  await waitFor(cdp, `document.body.innerText.includes('JPEG · 原尺寸')`, '导出设置摘要加载')
+  await waitStableText(cdp, 300, 4000)
+  await cdp.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: VIEWPORT.width / 2,
+    y: 8
+  })
+  await settle(cdp, 300)
+  if (!onlyScene || onlyScene === '17-delivery-bundle') {
+    captured.set('17-delivery-bundle', await screenshot(cdp, '17-delivery-bundle'))
+  }
+  step('场景 17-delivery-bundle 完成，退出 Electron')
 
   await quit(proc, cdp)
   proc = null

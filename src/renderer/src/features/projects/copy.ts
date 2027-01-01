@@ -103,6 +103,8 @@ export const PROJECTS_COPY = {
   createdToast: (name: string) => `已创建项目「${name}」`,
   backfillAction: '回填成片',
   backfillNeedsOriginals: '先往项目里加原片',
+  bundleAction: '打包交付',
+  bundleNeedsRetouched: '先回填成片',
   backfillTitle: '回填成片',
   backfillHint: '保留原文件名或 EXIF 最省心；也可以拖入成片文件夹或图片。',
   pickRetouchedFolder: '选择成片文件夹…',

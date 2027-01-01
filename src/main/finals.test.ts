@@ -226,3 +226,70 @@ describe('exportFinalsTo', () => {
     expect(meta.orientation ?? 1).toBe(1)
   })
 })
+
+describe('exportFinalsTo · 写后回读与文件明细', () => {
+  it('成功结果带 files：字段齐全且 files.length === count', async () => {
+    const dir = join(root, 'files-basic')
+    const result = await exportFinalsTo(baseInput, dir, sources(source))
+    expect(result.files).toHaveLength(1)
+    expect(result.files.length).toBe(result.count)
+    expect(result.files[0]).toEqual({
+      id: 1,
+      name: 'A.jpg',
+      file: 'A.jpg',
+      bytes: result.bytes,
+      width: 1200,
+      height: 800
+    })
+  })
+
+  it('copy 模式 files 的 width / height 为 null，字节数与原件一致', async () => {
+    const dir = join(root, 'files-copy')
+    const result = await exportFinalsTo({ ...baseInput, mode: 'copy' }, dir, sources(source))
+    expect(result.files).toHaveLength(1)
+    expect(result.files[0]).toMatchObject({
+      id: 1,
+      name: 'A.jpg',
+      file: 'A.jpg',
+      width: null,
+      height: null
+    })
+    expect(result.files[0].bytes).toBe(readFileSync(source).length)
+    expect(result.files.length).toBe(result.count)
+  })
+
+  it('重名自动加序号后 files.file 反映实际落盘文件名，count 与 files 同步', async () => {
+    const dir = join(root, 'files-rename')
+    await exportFinalsTo(baseInput, dir, sources(source))
+    const second = await exportFinalsTo(baseInput, dir, sources(source))
+    expect(second.renamed).toBe(1)
+    expect(second.count).toBe(1)
+    expect(second.files).toHaveLength(1)
+    expect(second.files.length).toBe(second.count)
+    expect(second.files[0].name).toBe('A.jpg')
+    expect(second.files[0].file).toBe('A-2.jpg')
+  })
+
+  it('普通导出失败不带 verify stage，files 只含成功项', async () => {
+    const dir = join(root, 'files-partial')
+    const result = await exportFinalsTo(baseInput, dir, [
+      { id: 1, name: 'A.jpg', path: source, file: source },
+      { id: 2, name: 'B.jpg', path: join(root, 'missing.jpg'), file: join(root, 'missing.jpg') }
+    ])
+    expect(result.failed).toHaveLength(1)
+    expect(result.failed[0].stage === undefined || result.failed[0].stage === 'export').toBe(true)
+    expect(result.files).toHaveLength(1)
+    expect(result.files.length).toBe(result.count)
+    expect(result.files[0].id).toBe(1)
+  })
+
+  it('同名跳过时 files 为空且 length === count === 0', async () => {
+    const dir = join(root, 'files-skip')
+    await exportFinalsTo(baseInput, dir, sources(source))
+    const skipped = await exportFinalsTo({ ...baseInput, collision: 'skip' }, dir, sources(source))
+    expect(skipped.count).toBe(0)
+    expect(skipped.skipped).toBe(1)
+    expect(skipped.files).toEqual([])
+    expect(skipped.files.length).toBe(skipped.count)
+  })
+})

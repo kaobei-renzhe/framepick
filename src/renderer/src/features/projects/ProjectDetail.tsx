@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, Check, ImagePlus, Pencil, Trash2 } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import type { ProjectChip, ProjectPhoto, ProjectSummary } from '@shared/types'
 import { Button } from '../../components/ui'
 import { explainError } from '../../lib/errorHint'
@@ -7,8 +7,10 @@ import ProjectPhotoGrid from './ProjectPhotoGrid'
 import { ProjectDeleteDialog, ProjectEditDialog } from './ProjectDialogs'
 import RetouchedBackfillDialog from './RetouchedBackfillDialog'
 import PairingPage from './PairingPage'
+import ProjectHeaderActions from './ProjectHeaderActions'
+import ProjectDeliverDialog from '../delivery/ProjectDeliverDialog'
 import { PROJECTS_COPY } from './copy'
-import { canBackfill, projectChips, projectFlowSteps } from './projectView'
+import { projectChips, projectFlowSteps } from './projectView'
 import type { ProjectsController } from './useProjects'
 
 interface ProjectDetailProps {
@@ -46,6 +48,7 @@ export default function ProjectDetail({
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [backfillOpen, setBackfillOpen] = useState(false)
   const [pairingOpen, setPairingOpen] = useState(false)
+  const [bundleOpen, setBundleOpen] = useState(false)
   const [retouchedPhotos, setRetouchedPhotos] = useState<ProjectPhoto[] | null>(null)
 
   useEffect(() => {
@@ -103,9 +106,9 @@ export default function ProjectDetail({
   }, [projectId, photoTick, loadPhotos])
 
   useEffect(() => {
-    onModalOpenChange?.(editOpen || deleteOpen || backfillOpen || pairingOpen)
+    onModalOpenChange?.(editOpen || deleteOpen || backfillOpen || pairingOpen || bundleOpen)
     return () => onModalOpenChange?.(false)
-  }, [editOpen, deleteOpen, backfillOpen, pairingOpen, onModalOpenChange])
+  }, [editOpen, deleteOpen, backfillOpen, pairingOpen, bundleOpen, onModalOpenChange])
 
   const retouchedCounts = useMemo(() => {
     const map: Record<number, number> = {}
@@ -180,54 +183,15 @@ export default function ProjectDetail({
           )}
         </div>
         {summary && (
-          <div className="ml-auto flex items-center gap-1.5">
-            {!canBackfill(summary.stats.originals) && (
-              <span className="fs-1 text-[var(--faint)]">
-                {PROJECTS_COPY.backfillNeedsOriginals}
-              </span>
-            )}
-            <Button
-              size="sm"
-              variant="primary"
-              icon={<ImagePlus size={14} />}
-              disabled={!canBackfill(summary.stats.originals)}
-              title={
-                canBackfill(summary.stats.originals)
-                  ? PROJECTS_COPY.backfillAction
-                  : PROJECTS_COPY.backfillNeedsOriginals
-              }
-              onClick={() => setBackfillOpen(true)}
-            >
-              {PROJECTS_COPY.backfillAction}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              icon={summary.deliveredAt === null ? <Check size={14} /> : undefined}
-              disabled={updatingDelivery}
-              onClick={() => void toggleDelivered()}
-            >
-              {summary.deliveredAt === null
-                ? PROJECTS_COPY.markDelivered
-                : PROJECTS_COPY.unmarkDelivered}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              icon={<Pencil size={14} />}
-              onClick={() => setEditOpen(true)}
-            >
-              {PROJECTS_COPY.edit}
-            </Button>
-            <Button
-              size="sm"
-              variant="danger"
-              icon={<Trash2 size={14} />}
-              onClick={() => setDeleteOpen(true)}
-            >
-              {PROJECTS_COPY.delete}
-            </Button>
-          </div>
+          <ProjectHeaderActions
+            summary={summary}
+            updatingDelivery={updatingDelivery}
+            onBackfill={() => setBackfillOpen(true)}
+            onBundle={() => setBundleOpen(true)}
+            onToggleDelivered={() => void toggleDelivered()}
+            onEdit={() => setEditOpen(true)}
+            onDelete={() => setDeleteOpen(true)}
+          />
         )}
       </header>
 
@@ -330,6 +294,14 @@ export default function ProjectDetail({
           onClose={() => { setPairingOpen(false); void refreshDetail() }}
           onChanged={() => void refreshDetail()}
           onNotify={onNotify}
+        />
+      )}
+      {bundleOpen && summary && (
+        <ProjectDeliverDialog
+          project={summary}
+          retouched={retouchedPhotos ?? []}
+          onClose={() => setBundleOpen(false)}
+          onDelivered={() => void refreshDetail()}
         />
       )}
       {editOpen && summary && (

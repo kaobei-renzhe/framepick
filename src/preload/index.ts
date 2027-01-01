@@ -20,14 +20,10 @@ import type {
 } from '../shared/types'
 
 const api: Api = {
-  pickLibraryDir: () => ipcRenderer.invoke('library:pick'), createLibrary: (dir: string) => ipcRenderer.invoke('library:create', dir), openLibrary: (dir: string) => ipcRenderer.invoke('library:open', dir), lastLibrary: () => ipcRenderer.invoke('library:last'),
-  getLibraryStorage: () => ipcRenderer.invoke('library:storage'), exportSettings: () => ipcRenderer.invoke('settings:export'), importSettings: () => ipcRenderer.invoke('settings:import'), getUseCase: () => ipcRenderer.invoke('settings:useCase:get'),
-  saveUseCase: (value) => ipcRenderer.invoke('settings:useCase:save', value), getGrownFeatures: () => ipcRenderer.invoke('settings:grownFeatures:get'), saveGrownFeatures: (features) => ipcRenderer.invoke('settings:grownFeatures:save', features), agentAccessGet: () => ipcRenderer.invoke('agent:access:get'),
-  agentAccessSet: (settings) => ipcRenderer.invoke('agent:access:set', settings), agentAuditRecent: () => ipcRenderer.invoke('agent:audit:recent'), agentMcpSnippet: () => ipcRenderer.invoke('agent:mcp:snippet'), appInfo: () => ipcRenderer.invoke('app:info'),
-  exportDiagnostic: () => ipcRenderer.invoke('diag:export'), openLogDir: () => ipcRenderer.invoke('diag:openLogDir'),
-  reportRendererError: (payload) => ipcRenderer.invoke('diag:rendererError', payload),
-  updateStatus: () => ipcRenderer.invoke('update:status'),
-  updateEnabled: () => ipcRenderer.invoke('update:enabled'),
+  pickLibraryDir: () => ipcRenderer.invoke('library:pick'), createLibrary: (dir: string) => ipcRenderer.invoke('library:create', dir), openLibrary: (dir: string) => ipcRenderer.invoke('library:open', dir), lastLibrary: () => ipcRenderer.invoke('library:last'), getLibraryStorage: () => ipcRenderer.invoke('library:storage'), exportSettings: () => ipcRenderer.invoke('settings:export'), importSettings: () => ipcRenderer.invoke('settings:import'), getUseCase: () => ipcRenderer.invoke('settings:useCase:get'),
+  saveUseCase: (value) => ipcRenderer.invoke('settings:useCase:save', value), getGrownFeatures: () => ipcRenderer.invoke('settings:grownFeatures:get'), saveGrownFeatures: (features) => ipcRenderer.invoke('settings:grownFeatures:save', features), agentAccessGet: () => ipcRenderer.invoke('agent:access:get'), agentAccessSet: (settings) => ipcRenderer.invoke('agent:access:set', settings), agentAuditRecent: () => ipcRenderer.invoke('agent:audit:recent'), agentMcpSnippet: () => ipcRenderer.invoke('agent:mcp:snippet'), appInfo: () => ipcRenderer.invoke('app:info'),
+  exportDiagnostic: () => ipcRenderer.invoke('diag:export'), openLogDir: () => ipcRenderer.invoke('diag:openLogDir'), reportRendererError: (payload) => ipcRenderer.invoke('diag:rendererError', payload),
+  updateStatus: () => ipcRenderer.invoke('update:status'), updateEnabled: () => ipcRenderer.invoke('update:enabled'),
   updateCheck: () => ipcRenderer.invoke('update:check'),
   updateInstall: () => ipcRenderer.invoke('update:install'),
   onUpdateStatus: (cb) => {
@@ -143,6 +139,7 @@ const api: Api = {
 
   finalsDefaults: () => ipcRenderer.invoke('finals:defaults'),
   finalsExport: (input) => ipcRenderer.invoke('finals:export', input),
+  deliveryBundle: (input) => ipcRenderer.invoke('delivery:bundle', input),
 
   pickImages: () => ipcRenderer.invoke('import:pickImages'),
   pickFolder: () => ipcRenderer.invoke('import:pickFolder'),
@@ -343,9 +340,12 @@ const api: Api = {
     return () => ipcRenderer.removeListener('pick:export-progress', handler)
   },
   onFinalsProgress: (cb) => {
-    const handler = (_e: unknown, payload: FinalsExportProgress): void => cb(payload)
-    ipcRenderer.on('finals:progress', handler)
+    const handler = (_e: unknown, payload: FinalsExportProgress): void => cb(payload); ipcRenderer.on('finals:progress', handler)
     return () => ipcRenderer.removeListener('finals:progress', handler)
+  },
+  onDeliveryProgress: (cb) => {
+    const handler = (_e: unknown, payload: FinalsExportProgress): void => cb(payload); ipcRenderer.on('delivery:progress', handler)
+    return () => ipcRenderer.removeListener('delivery:progress', handler)
   }
 }
 

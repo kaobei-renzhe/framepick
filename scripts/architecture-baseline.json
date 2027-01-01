@@ -1,7 +1,7 @@
 {
   "version": 1,
   "metric": "nonblank-lines",
-  "generatedAtCommit": "80e4859",
+  "generatedAtCommit": "4c2c8fa",
   "defaultNewFileLimit": 350,
   "files": {
     "src/main/agent/tools.ts": 442,
@@ -21,7 +21,7 @@
     "src/renderer/src/App.tsx": 2431,
     "src/renderer/src/components/DraftPhotoPicker.tsx": 360,
     "src/renderer/src/components/EquipmentDialog.tsx": 891,
-    "src/renderer/src/components/FinalsExportDialog.tsx": 470,
+    "src/renderer/src/components/FinalsExportDialog.tsx": 440,
     "src/renderer/src/components/Gallery.tsx": 524,
     "src/renderer/src/components/inspector/InfoTab.tsx": 400,
     "src/renderer/src/components/inspector/StudyTab.tsx": 625,

@@ -568,20 +568,14 @@ export interface FinalsExportInput {
 }
 
 export interface FinalsExportFailure {
-  id: number
-  name: string
-  message: string
+  id: number; name: string; message: string; stage?: 'export' | 'verify'
 }
-
+export interface FinalsExportFile {
+  id: number; name: string; file: string; bytes: number; width: number | null; height: number | null
+}
 export interface FinalsExportResult {
-  dir: string
-  count: number
-  bytes: number
-  /** 因重名自动加序号的文件数 */
-  renamed: number
-  /** collision = skip 时因重名被跳过的文件数 */
-  skipped: number
-  failed: FinalsExportFailure[]
+  dir: string; count: number; bytes: number; renamed: number; skipped: number
+  failed: FinalsExportFailure[]; files: FinalsExportFile[]
 }
 
 export interface FinalsExportProgress {
@@ -601,6 +595,23 @@ export interface FinalsDefaults {
   watermarkStyle: PickWatermarkStyle
   keepMetadata: boolean
   collision: FinalsCollision
+}
+
+export type DeliveryScope = 'selected' | 'all'
+export interface DeliveryInput { projectId: number; scope: DeliveryScope; markDelivered?: boolean }
+export interface DeliveryFileEntry {
+  file: string; original: string | null; bytes: number; width: number | null; height: number | null
+}
+export interface DeliveryManifest {
+  version: 1; app: 'framepick'; project: { id: number; name: string; client: string }
+  exportedAt: number; scope: DeliveryScope; scopeTotal: number; mode: FinalsExportMode
+  files: DeliveryFileEntry[]; failed: FinalsExportFailure[]; totalBytes: number; stats: ProjectStats
+}
+export interface DeliveryBundleResult {
+  dir: string; count: number; bytes: number; skipped: number
+  failed: FinalsExportFailure[]; files: DeliveryFileEntry[]
+  scope: DeliveryScope; scopeTotal: number; mode: FinalsExportMode
+  deliveredAt: number | null; stats: ProjectStats
 }
 
 export interface Stats {
@@ -923,8 +934,7 @@ export interface Api {
   /** 清空回收站，返回删除的条数 */
   purgeAllTrashed: () => Promise<number>; copyImage: (id: number) => Promise<boolean>; stackItems: (ids: number[]) => Promise<number>; unstack: (stackId: number) => Promise<void>; rescan: () => Promise<{ missing: number; restored: number }>; stats: () => Promise<Stats>; listTags: () => Promise<Tag[]>
   /** 人像工作台：维度与取值 */
-  listFacets: () => Promise<Facet[]>; createFacet: (name: string) => Promise<Facet>; renameFacet: (id: string, name: string) => Promise<void>; deleteFacet: (id: string) => Promise<void>; createFacetValue: (facetId: string, name: string) => Promise<FacetValue>; setItemFacet: (itemId: number, facetId: string, tagIds: number[]) => Promise<void>; bulkSetFacetValue: (itemIds: number[], facetId: string, tagId: number, add: boolean) => Promise<void>; createTag: (name: string, color?: string, parentId?: number | null) => Promise<Tag>
-  deleteTag: (id: number) => Promise<void>
+  listFacets: () => Promise<Facet[]>; createFacet: (name: string) => Promise<Facet>; renameFacet: (id: string, name: string) => Promise<void>; deleteFacet: (id: string) => Promise<void>; createFacetValue: (facetId: string, name: string) => Promise<FacetValue>; setItemFacet: (itemId: number, facetId: string, tagIds: number[]) => Promise<void>; bulkSetFacetValue: (itemIds: number[], facetId: string, tagId: number, add: boolean) => Promise<void>; createTag: (name: string, color?: string, parentId?: number | null) => Promise<Tag>; deleteTag: (id: number) => Promise<void>
   /** 调整标签层级：parentId 为 null 时移回顶层 */
   setTagParent: (id: number, parentId: number | null) => Promise<void>; setTag: (itemIds: number[], tagId: number, add: boolean) => Promise<void>
   /** 照片研读笔记 */
@@ -957,33 +967,23 @@ export interface Api {
   /** 选一个 logo 文件，返回路径；取消返回 null */
   pickPickLogo: () => Promise<string | null>
   /** 解析客户回传的文本，先预览再落库 */
-  pickReplyPreview: (sessionId: number, text: string) => Promise<PickReplyPreview>; pickApplyReply: (sessionId: number, preview: PickReplyPreview) => Promise<PickApplyResult>; onPickProgress: (cb: (progress: PickExportProgress) => void) => () => void; projectsList: () => Promise<ProjectListResult>; projectsGet: (projectId: number) => Promise<ProjectSummary>; projectsCreate: (input: ProjectCreateInput) => Promise<ProjectSummary>; projectsCreateFromFolder: (input: ProjectFolderInput) => Promise<ProjectFolderCreateResult>; projectsUpdate: (input: ProjectUpdateInput) => Promise<ProjectSummary>
-  projectsDelete: (projectId: number) => Promise<void>; projectsRemovePhoto: (input: { projectId: number; itemId: number }) => Promise<ProjectSummary>; projectsPhotos: (input: { projectId: number; chip: ProjectChip }) => Promise<ProjectPhoto[]>; projectsSetDelivered: (input: { projectId: number; delivered: boolean }) => Promise<ProjectSummary>
-  projectsBackfill: (input: BackfillInput) => Promise<BackfillReport>; projectsCandidates: (input: { projectId: number; retouchedId: number }) => Promise<PairCandidate[]>
-  projectsPair: (input: PairInput) => Promise<ProjectSummary>; projectsUnpair: (input: UnpairInput) => Promise<ProjectSummary>
+  pickReplyPreview: (sessionId: number, text: string) => Promise<PickReplyPreview>; pickApplyReply: (sessionId: number, preview: PickReplyPreview) => Promise<PickApplyResult>; onPickProgress: (cb: (progress: PickExportProgress) => void) => () => void; projectsList: () => Promise<ProjectListResult>; projectsGet: (projectId: number) => Promise<ProjectSummary>; projectsCreate: (input: ProjectCreateInput) => Promise<ProjectSummary>; projectsCreateFromFolder: (input: ProjectFolderInput) => Promise<ProjectFolderCreateResult>; projectsUpdate: (input: ProjectUpdateInput) => Promise<ProjectSummary>; projectsDelete: (projectId: number) => Promise<void>; projectsRemovePhoto: (input: { projectId: number; itemId: number }) => Promise<ProjectSummary>; projectsPhotos: (input: { projectId: number; chip: ProjectChip }) => Promise<ProjectPhoto[]>; projectsSetDelivered: (input: { projectId: number; delivered: boolean }) => Promise<ProjectSummary>; projectsBackfill: (input: BackfillInput) => Promise<BackfillReport>; projectsCandidates: (input: { projectId: number; retouchedId: number }) => Promise<PairCandidate[]>; projectsPair: (input: PairInput) => Promise<ProjectSummary>; projectsUnpair: (input: UnpairInput) => Promise<ProjectSummary>
   /** 导出成品：上次的目录与参数 */
   finalsDefaults: () => Promise<FinalsDefaults>
   /** 导出成品到用户选的文件夹；取消时返回 null */
-  finalsExport: (input: FinalsExportInput) => Promise<FinalsExportResult | null>
-  onFinalsProgress: (cb: (progress: FinalsExportProgress) => void) => () => void
-  pickImages: () => Promise<string[]>
-  pickFolder: () => Promise<string | null>
+  finalsExport: (input: FinalsExportInput) => Promise<FinalsExportResult | null>; onFinalsProgress: (cb: (progress: FinalsExportProgress) => void) => () => void; deliveryBundle: (input: DeliveryInput) => Promise<DeliveryBundleResult | null>; onDeliveryProgress: (cb: (progress: FinalsExportProgress) => void) => () => void
+  pickImages: () => Promise<string[]>; pickFolder: () => Promise<string | null>
   importPaths: (paths: string[], options?: Partial<ImportOptions>) => Promise<ImportResult>
   /** 把剪贴板里的图片存进图库（Ctrl+V） */
   pasteImage: () => Promise<PasteImageResult>
   /** 从 http(s) 网址下载一张图片存进图库（拖网址进来） */
   importUrl: (url: string) => Promise<ImportUrlResult>
   /** 重试所有导入失败的文件 */
-  retryFailedImports: () => Promise<RetryFailedResult>
-  pauseImport: () => Promise<void>
-  resumeImport: () => Promise<void>
-  cancelImport: () => Promise<void>
-  importStatus: () => Promise<ImportProgress | null>
-  getImportOptions: () => Promise<ImportOptions>
-  saveImportOptions: (options: Partial<ImportOptions>) => Promise<ImportOptions>
-  listDirTree: () => Promise<ImportDirNode[]>
-  syncLibrary: () => Promise<SyncResult>
-  pendingImport: () => Promise<PendingImport | null>
+  retryFailedImports: () => Promise<RetryFailedResult>; pauseImport: () => Promise<void>
+  resumeImport: () => Promise<void>; cancelImport: () => Promise<void>
+  importStatus: () => Promise<ImportProgress | null>; getImportOptions: () => Promise<ImportOptions>
+  saveImportOptions: (options: Partial<ImportOptions>) => Promise<ImportOptions>; listDirTree: () => Promise<ImportDirNode[]>
+  syncLibrary: () => Promise<SyncResult>; pendingImport: () => Promise<PendingImport | null>
   discardPendingImport: () => Promise<void>
   findDuplicates: () => Promise<DuplicateGroup[]>
   backupLibrary: () => Promise<{ path: string; size: number } | null>

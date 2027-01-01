@@ -5,8 +5,10 @@ import sharp from 'sharp'
 import { getItemFile, getItemsByIds } from './repo'
 import { log } from './logger'
 import { loadLogo, textWidth, watermarkBlockSvg, type LogoAsset } from './watermark'
+import { verifyWrittenFile } from './delivery/verify'
 import type {
   FinalsExportFailure,
+  FinalsExportFile,
   FinalsExportInput,
   FinalsExportMode,
   FinalsExportProgress,
@@ -140,6 +142,7 @@ export async function exportFinalsTo(
   const collision = input.collision === 'skip' ? 'skip' : 'rename'
 
   const failed: FinalsExportFailure[] = []
+  const files: FinalsExportFile[] = []
   let count = 0
   let bytes = 0
   let renamed = 0
@@ -191,9 +194,36 @@ export async function exportFinalsTo(
         await writeFile(temp, buffer)
       })
 
-      bytes += (await stat(target)).size
-      count += 1
-      if (targetRenamed) renamed += 1
+      const size = (await stat(target)).size
+      const readback = await verifyWrittenFile(target, {
+        mode,
+        sourcePath: mode === 'copy' ? source.path : file
+      })
+      if (!readback.ok) {
+        await unlink(target).catch(() => undefined)
+        failed.push({
+          id: source.id,
+          name: source.name,
+          message: `写后回读失败：${readback.reason ?? '未知原因'}`,
+          stage: 'verify'
+        })
+        void log.warn('finals', '写后回读失败，已移除', {
+          id: source.id,
+          reason: readback.reason
+        })
+      } else {
+        bytes += size
+        count += 1
+        if (targetRenamed) renamed += 1
+        files.push({
+          id: source.id,
+          name: source.name,
+          file: basename(target),
+          bytes: size,
+          width: readback.width,
+          height: readback.height
+        })
+      }
     } catch (error) {
       failed.push({ id: source.id, name: source.name, message: (error as Error).message })
       void log.warn('finals', '导出跳过一张', { id: source.id, error: (error as Error).message })
@@ -204,7 +234,7 @@ export async function exportFinalsTo(
 
   // 全部重名被跳过是正常结果，不算失败；真的全军覆没才报错
   if (count === 0 && skipped === 0) throw new Error('所有照片都没能导出')
-  return { dir, count, bytes, renamed, skipped, failed }
+  return { dir, count, bytes, renamed, skipped, failed, files }
 }
 
 /** 导出成品：从图库取照片清单，再交给 exportFinalsTo */
