@@ -15,7 +15,7 @@
 | 界面 | React 19 + TypeScript 7 + Tailwind CSS 4 |
 | 数据 | SQLite（`better-sqlite3` 13），结构化版本 `CURRENT_SCHEMA = 12`（`src/main/db.ts`） |
 | 检索 | FTS5 trigram 虚表 + 触发器；语义向量用本地 ONNX（CLIP） |
-| 测试 | Vitest；基线 **84 文件 / 575 测试全绿**（2027-01-01 核实） |
+| 测试 | Vitest；基线 **84 文件 / 584 测试全绿**（2027-01-01 核实） |
 | Node | `>=22`（见 `.nvmrc`） |
 
 **品牌标识**
@@ -64,7 +64,7 @@ WorkBuddy 出规范  →  Trae 施工  →  WorkBuddy 验证
 - `CURRENT_SCHEMA = 12`：1 基础表 / 2 数据安全与配对 / 3 文件夹与批次 / 4 人像检测缓存 / 5 人工纠错 override 三列 / 6 AI 评分物化 / 7 分类类目跟图库 / 8 `auto_tags(category)` 索引 / 9 `llm_cache` 结果缓存 / 10 `cull_*` 五表（`cull_groups` / `cull_group_items` / `cull_item_flags` / `cull_dismissals` / `cull_meta`）/ 11 项目 `projects` + `project_items` / 12 回传标记 `pick_reply_marks`。
 - 默认外观已定案为**纯灰阶**（2026-11-23），G 案暖金 `#FDC75D` 已被取代；施工说明：`docs/_internal/plans/施工说明-纯灰阶默认外观.md`。任何配色改动前先读 `specs/theme-token/spec.md`。
 - 人像模型的获取方式是**本地导入**，不提供下载入口。
-- 更新源运行时由 `FRAMEPICK_UPDATE_URL` 覆盖（旧名 `PHOTOCOFFER_UPDATE_URL` / `LUNARIS_UPDATE_URL` 仍兼容）；未配置时自动更新为 disabled。
+- 更新源默认 GitHub Releases `releases/latest/download`（generic feed，`DEFAULT_FEED_URL`）；`FRAMEPICK_UPDATE_URL`（旧名 `PHOTOCOFFER_UPDATE_URL` / `LUNARIS_UPDATE_URL` 仍兼容）可覆盖；`FRAMEPICK_UPDATE_URL=off`（或 `none` / `0`）完全关闭；开发模式不检查；发版说明必须中英双语（`docs/release/release-notes-<version>.md`，`scripts/release-body.mjs` 校验）。
 
 ---
 

@@ -129,6 +129,18 @@
 - **纯函数 / 文案**：`features/delivery/view.ts`（55 非空：`retouchedSelectedCount` / `defaultScope` / `scopeCount` / `canSubmitBundle` / `modeLabel` / `settingsSummary` / `scopeLabel` / `bundleScopeLine` / `verifyLine` / `finalsFileDims`）+ `copy.ts`（60 非空，`DELIVERY_COPY`）；新 tsx 无裸中文字面量；`view.test.ts` 10 用例。口径 / 存储 / IPC 见 `delivery` 与 `projects` 域。
 - **截图**：新增 `17-delivery-bundle`（16 场景后 Esc 关回传弹窗 → DB 将 2 张成片置 `flag = 1` → `[data-deliver-tab="projects"]` → 冬日街拍 → 点「打包交付」→ 初始态：默认选中「客户要的成片 · 2 张」/「全部成片 · 3 张」/ 设置摘要 / 已勾选标记已交付）；更新 `14-project-detail`（头部新增「打包交付」按钮）；`manifest.json` 17 场景。
 
+### 标题栏更新胶囊（2027-01-01 批次 5-A）
+
+- **`features/update/UpdatePill.tsx`**（60 非空）+ `copy.ts`（9 非空）：挂载读 `updateEnabled()` / `updateStatus()` + 订阅 `onUpdateStatus`（卸载退订）；`enabled !== true` 返回 `null`；三态：
+  - `available` → `<span data-update-pill="available" role="status" aria-live="polite">发现新版本 v{version}，正在下载…</span>`（缺 version：`发现新版本，正在下载…`）；
+  - `downloading` → `data-update-pill="downloading"` 同语义 `正在下载新版本 {percent}%`；
+  - `downloaded` → `<button type="button" data-update-pill="downloaded" title="重启并安装新版本">新版本 v{version} 已就绪 · 重启安装</button>`（点击 `window.api.updateInstall()`）；
+  - 其它（`idle` / `disabled` / `checking` / `latest` / `error`）→ `null`。
+  文案全部 `UPDATE_COPY`（新 tsx 无裸中文字面量）；胶囊 `h-6 max-w-[240px] rounded-full border bg-[var(--panel-2)] fs-1 text-[var(--muted)]` 纯灰阶。
+- **`features/shell/TitleBarWithModes.tsx`**（48 非空）：右侧集群 `flex items-center gap-2`，`<UpdatePill />` 在 `<CommandPaletteButton />` 左侧（同 `no-drag` + `pointer-events-auto` 容器，mac / win 偏移不变）；**`App.tsx`（2431）0 diff**；`AboutPanel` / `useAboutSettings` 0 diff（关于页「检查更新 / 重启安装」不变）。
+- 开发态 / `FRAMEPICK_UPDATE_URL=off` 时 `updateEnabled=false` → 胶囊不渲染 → 17 场景基线 0 差异；`titleBar` 由 App 的 `const titleBar = <TitleBarWithModes … />` 在欢迎页与主界面共用。
+- 更新源口径 / 状态日志 / 发版说明见 `platform-packaging` 域。
+
 ### 视觉回归基线（2026-12-31）
 
 - 脚本：`scripts/check-screenshots.mjs`（`npm run check:screenshots` 校验 / `npm run update:screenshots` 重写），Electron + CDP 截图，sharp 逐像素 diff（通道差 >16 计差异像素；任一场景差异占比 >0.05% 判失败并产出 `.cache/screenshot-diff/report.json` 与 `*.diff.png`）。
@@ -163,6 +175,7 @@
 21. 导出校验与结果面板：`exportFinalsTo` 每张写出后必须写后回读（失败即 unlink 并计入 `failed`，`stage: 'verify'`，message 以「写后回读失败：」开头；`count` / `bytes` / `renamed` 不含失败；`files.length === count`）；`FinalsExportDialog.tsx` 非空行只减不增（≤440），结果区由 `features/delivery/FinalsResultPanel.tsx` 承载且保留「已导出 N 张」「重名已加序号」「重名已跳过」「N 张没能导出」「打开文件夹」「完成」；新 tsx 无裸中文字面量、纯灰阶、弹层既有约束不变；`App.tsx` / `DeliverMode.tsx` 0 diff。
 22. 项目打包交付 UI：`ProjectDetail` 头部动作区抽至 `features/projects/ProjectHeaderActions.tsx`（新 ≤350），`ProjectDetail.tsx` 非空行只减不增（≤343，现 315）；「打包交付」按钮 `data-project-action="bundle"`、无成片禁用 + `title`「先回填成片」；`ProjectDeliverDialog` 保持 `role="dialog"` + `aria-modal` + `useModalFocus` + Esc（运行中不可关）、范围两选 `data-delivery-scope="selected|all"`（selected 为 0 时禁用且默认 all）、设置摘要只读（取自 `finalsDefaults`，命名固定原名 + 同名加序号）、「标记项目为已交付」默认勾选、进度（`delivery:progress`）、结果区（已交付 N 张 · 大小 · 目录 · 范围行 · 清单说明 · 交付状态行 · 写后回读行 · 失败列表）与「打开文件夹」；`features/delivery/**`、`ProjectHeaderActions.tsx` 每文件 ≤350；全部新文案进 `DELIVERY_COPY` / `PROJECTS_COPY`；`DeliverMode.tsx` / `useProjects.ts` / `PickDelivery.tsx` / `App.tsx` 0 diff。
 23. 截图 17 场景：新增 `17-delivery-bundle` + 更新 `14-project-detail`；其余 15 场景 0 差异；`manifest.json` 17 场景；`update:screenshots` 后复跑 17 场景通过；不得通过提高阈值 / 删场景绕过。
+24. 更新胶囊与默认更新源 UI 约束（批次 5-A）：`UpdatePill` 只读既有 `updateEnabled / updateStatus / onUpdateStatus / updateInstall`（**不新增 IPC**、不显示更新 URL / token）；`updateEnabled=false` 不渲染任何 DOM；三态 `data-update-pill` 与 `role="status"` / `aria-live="polite"`（非交互态）/ 按钮（`downloaded`）按上表；新代码进 `features/update/`（每文件 ≤350 非空）、文案全部 `UPDATE_COPY`（新 tsx 无裸中文字面量）、纯灰阶、无新动效；`TitleBarWithModes.tsx` ≤70（现 48）；`App.tsx`（2431）/ `ipc.ts`（1599）/ `preload`（366）/ `types.ts`（1307）0 diff；`AboutPanel` / `useAboutSettings` 0 diff；17 场景 0 差异（不得用 `update:screenshots` 掩盖）。
 
 ---
 
@@ -198,3 +211,5 @@
 - [x] 批次 4-E（`add-delivery-bundle`）：`FinalsResultPanel` 抽出（写后回读行 + 文件明细 ≤8 行 + `另有 N 张见文件夹` + 失败区保留）；`FinalsExportDialog.tsx` 470 → **440**（只减）且 `--snapshot` 下调；`App.tsx` 2431 / `DeliverMode.tsx` 201 **0 diff**（2027-01-01）。
 - [x] 批次 4-E：`ProjectHeaderActions.tsx`（回填成片 → 打包交付 → 标记 / 取消已交付 → 编辑 → 删除；`data-project-action="bundle"`，无成片禁用 + title「先回填成片」）；`ProjectDetail.tsx` 343 → **315**；`ProjectDeliverDialog`（260）/ `BundleResultPanel`（60）/ `view.ts`（55）/ `copy.ts`（60）（全部 ≤350）；`view.test.ts` 10 用例（`settingsSummary` 4 变体 / `verifyLine` 通过 + 回读失败 / `defaultScope` / `canSubmitBundle` / `scopeLabel` / `bundleScopeLine` / `finalsFileDims` / `retouchedSelectedCount`）（2027-01-01）。
 - [x] 批次 4-E 视觉回归：新增 `17-delivery-bundle`（基线图人工复核：范围默认选中「客户要的成片 · 2 张」+「全部成片 · 3 张」+ 设置摘要 `JPEG · 原尺寸 · 质量 90 · 无水印 · 去掉 EXIF/GPS` + 已勾选「打包完成后标记项目为已交付」+ 取消 / 选择位置并打包）+ 更新 `14-project-detail`（头部新增「打包交付」按钮）；复跑 **17 场景通过**（新基线 0 差异；`13-pick-export-pdf` 394 px / 0.0289% 属既有日期问题），`manifest.json` 更新（2027-01-01）。
+- [x] 批次 5-A（`enable-update-channel`）：`features/update/UpdatePill.tsx`（60）+ `copy.ts`（9）：`available` / `downloading` 为 `role="status"` + `aria-live="polite"` 文本胶囊、`downloaded` 为按钮（点击 `updateInstall`）、其它状态与 `updateEnabled=false` 返回 `null`；`data-update-pill` 三态；文案全走 `UPDATE_COPY`（新 tsx 无裸中文字面量）；`TitleBarWithModes.tsx` 48 非空（右侧 `flex items-center gap-2` 收容 `UpdatePill` + `CommandPaletteButton`）；`App.tsx` / `AboutPanel` / `useAboutSettings` 0 diff（2027-01-01）。
+- [x] 批次 5-A 视觉回归：17 场景 **0 差异**（`13-pick-export-pdf` 392 px / 0.0288% 属既有日期问题；其余 16 场景 0）；未改基线、未改场景（开发态胶囊不渲染）（2027-01-01）。
