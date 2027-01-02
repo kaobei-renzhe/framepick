@@ -15,7 +15,7 @@
 | 界面 | React 19 + TypeScript 7 + Tailwind CSS 4 |
 | 数据 | SQLite（`better-sqlite3` 13），结构化版本 `CURRENT_SCHEMA = 12`（`src/main/db.ts`） |
 | 检索 | FTS5 trigram 虚表 + 触发器；语义向量用本地 ONNX（CLIP） |
-| 测试 | Vitest；基线 **97 文件 / 712 测试全绿**（2027-01-02 核实） |
+| 测试 | Vitest；基线 **97 文件 / 717 测试全绿**（2027-01-02 核实） |
 | Node | `>=22`（见 `.nvmrc`） |
 
 **品牌标识**
@@ -67,7 +67,7 @@ WorkBuddy 出规范  →  Trae 施工  →  WorkBuddy 验证
 - 更新源默认 GitHub Releases `releases/latest/download`（generic feed，`DEFAULT_FEED_URL`）；`FRAMEPICK_UPDATE_URL`（旧名 `PHOTOCOFFER_UPDATE_URL` / `LUNARIS_UPDATE_URL` 仍兼容）可覆盖；`FRAMEPICK_UPDATE_URL=off`（或 `none` / `0`）完全关闭；开发模式不检查；发版说明必须中英双语（`docs/release/release-notes-<version>.md`，`scripts/release-body.mjs` 校验）。
 - 外部 AI 助手接入（MCP）默认只读（`enabled:false / allowWrite:false`）；写权限关→开须经应用内 `Modal` 二次确认（无「不再提示」）；破坏性写操作（`set_note` / `save_smart_folder` / `tag_photos action=remove`）每次调用都要应用内「允许这一次」确认（拒绝 / 20 秒超时 / 无窗口 / 网关停止 → `403 confirm_denied`，不落库）；审计日志可逐字节导出 `.jsonl`（不含 token）；`agent-gateway.json` 写入 0o600（POSIX）。
 - 可靠性（2027-01-02 批次 5-D）：会话标记 `<userData>/session.json`（`initSession` 启动判定 → `before-quit` `markCleanExit` 删除；主进程致命错误 `markFatalExit` 写摘要）→ 上次异常退出时启动弹 `CrashGuide`（导出诊断包 / 打开日志目录 / 知道了；不自动上传、不自动重启）；文件系统错误统一 `describeFsError` 中文原因；打包清单写后回读 `verifyBundleManifest`；`ZipWriter.abort()` + `finish()` finally 关句柄（诊断包 / 自动备份写失败不留半截 zip）。
-- 国际化（2027-01-02 批次 6-A · i18n P0 基础）：类型化字典 `src/shared/i18n/{zh-CN,en-US,index,intl}.ts`（`zh-CN` 是 `MessageKey` 唯一来源且无 import；`en-US: Record<MessageKey, string>` 编译期对齐；`translate` / `interpolate` 的 `{name}` 缺参保留；`resolveLocale`：`zh*` → zh-CN，其它 → en-US）；语言设置 `config.json.language`（`system` / `zh-CN` / `en-US`，默认 `system`；`settings:language:get/save` → `LanguageState`；随配置导出 / 导入）；渲染层 `lib/i18n.ts` + `hooks/useI18n.ts`（即时生效、`document.documentElement.lang` 跟随、首屏缓存 `lunaris:locale`）与设置 → 外观「语言」段；守卫 `npm run check:i18n`（I1 字典对齐 / I2 未使用 key / I3 裸中文 ratchet 基线 `scripts/i18n-baseline.json` 290 文件 / 4,706 行；`--update` 只降、`--self-test`；CI `I18n guard`）。**新界面文案必须进字典，不得在 ts / tsx 写裸中文；批次 6 全部完成（6-E）前不发版**。
+- 国际化（2027-01-02 批次 6-A 地基 ✅ + 6-B 首启迁移 ✅）：类型化字典 `src/shared/i18n/{zh-CN,en-US,index,intl}.ts`（**69 key**；`zh-CN` 是 `MessageKey` 唯一来源且无 import；`en-US: Record<MessageKey, string>` 编译期对齐；`translate` / `interpolate` 的 `{name}` 缺参保留；`resolveLocale`：`zh*` → zh-CN，其它 → en-US；可数名词成对 key `..._one` / `..._other`，调用方以字面量 key 选择）；语言设置 `config.json.language`（`system` / `zh-CN` / `en-US`，默认 `system`；`settings:language:get/save` → `LanguageState`；随配置导出 / 导入）；渲染层 `lib/i18n.ts` + `hooks/useI18n.ts`（即时生效、`document.documentElement.lang` 跟随、首屏缓存 `lunaris:locale`）与设置 → 外观「语言」段；6-B 已迁：欢迎页（`Welcome.tsx` 435 持平）/ 欢迎页自愈入口按钮（`SelfHealEntry.tsx`）/ 首启三步（`onboardingState.ts` 的 `ONBOARDING_STEPS` 改 `titleKey/hintKey`、`OnboardingSteps.tsx` 关闭按钮带 `data-onboarding-close`）/ 首启二选一（`FirstRunDialog.tsx`）/ `lib/format.ts` 的 `formatRelative(ms, locale = getLocale())`（`time.*` 复数对；阈值不变）；**zh 值与旧字面量逐字一致 → 中文 20 场景 0 差异**；截图脚本 `--locale zh|en`（`check:screenshots:en` / `update:screenshots:en`）与英文基线 `tests/visual/baseline-en/`（2 场景：`01-welcome` / `08-onboarding-steps`；manifest 顶层 `locale`）；守卫 `npm run check:i18n`（I1 字典对齐 / I2 未使用 key / I3 裸中文 ratchet 基线 `scripts/i18n-baseline.json` **285 文件 / 4,653 行**（6-A 时 290 / 4,706）；`--update` 只降、`--self-test`；CI `I18n guard`）。**新界面文案必须进字典，不得在 ts / tsx 写裸中文；批次 6 现行拆法 7 个 change：6-A ✅ → 6-B ✅ → 6-C `localize-settings` → 6-D `localize-shell-chrome` → 6-E `localize-main-flows` → 6-F `localize-content-data` → 6-G `i18n-acceptance`；6-G 前不发版**。
 
 ---
 
