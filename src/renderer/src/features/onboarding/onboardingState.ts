@@ -1,3 +1,5 @@
+import type { MessageKey } from '@shared/i18n'
+
 export const ONBOARDING_KEY = 'lunaris:onboarding:v1'
 
 export interface OnboardingState {
@@ -6,10 +8,10 @@ export interface OnboardingState {
 }
 
 export const ONBOARDING_STEPS = [
-  { title: '建库', hint: '新建或打开一个图库' },
-  { title: '拖入照片', hint: '把文件夹或照片拖进窗口' },
-  { title: '打第一颗星', hint: '选中照片按 1–5 或点星' }
-] as const
+  { titleKey: 'onboarding.step.build.title', hintKey: 'onboarding.step.build.hint' },
+  { titleKey: 'onboarding.step.import.title', hintKey: 'onboarding.step.import.hint' },
+  { titleKey: 'onboarding.step.rate.title', hintKey: 'onboarding.step.rate.hint' }
+] as const satisfies ReadonlyArray<{ titleKey: MessageKey; hintKey: MessageKey }>
 
 export function freshOnboarding(): OnboardingState {
   return { steps: [false, false, false], done: false }

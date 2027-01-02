@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
 import { Check, X } from 'lucide-react'
 import { ONBOARDING_STEPS, activeOnboardingStep, type OnboardingState } from './onboardingState'
+import { useI18n } from '../../hooks/useI18n'
 
 interface OnboardingStepsProps {
   state: OnboardingState
@@ -10,6 +11,7 @@ interface OnboardingStepsProps {
 /** 首启三步条：非模态、不抢焦点，显示位置由外层决定（欢迎页 / 图库主区域顶部） */
 export default function OnboardingSteps({ state, onDismiss }: OnboardingStepsProps) {
   const active = activeOnboardingStep(state)
+  const { t } = useI18n()
   return (
     <div
       data-onboarding
@@ -20,7 +22,7 @@ export default function OnboardingSteps({ state, onDismiss }: OnboardingStepsPro
           const complete = state.steps[index]
           const current = index === active
           return (
-            <Fragment key={step.title}>
+            <Fragment key={step.titleKey}>
               {index > 0 && <span className="fs-2 text-[var(--faint)]">→</span>}
               <div
                 className={`flex min-w-0 items-center gap-1.5 fs-2 ${
@@ -47,9 +49,9 @@ export default function OnboardingSteps({ state, onDismiss }: OnboardingStepsPro
                         : 'text-[var(--faint)]'
                   }
                 >
-                  {step.title}
+                  {t(step.titleKey)}
                 </span>
-                <span className="truncate fs-1 text-[var(--faint)]">{step.hint}</span>
+                <span className="truncate fs-1 text-[var(--faint)]">{t(step.hintKey)}</span>
               </div>
             </Fragment>
           )
@@ -59,8 +61,9 @@ export default function OnboardingSteps({ state, onDismiss }: OnboardingStepsPro
         type="button"
         className="btn btn-sm btn-ghost shrink-0 px-1.5 motion-reduce:transition-none"
         onClick={onDismiss}
-        title="关闭引导"
-        aria-label="关闭引导"
+        data-onboarding-close
+        title={t('onboarding.dismiss')}
+        aria-label={t('onboarding.dismiss')}
       >
         <X size={14} />
       </button>

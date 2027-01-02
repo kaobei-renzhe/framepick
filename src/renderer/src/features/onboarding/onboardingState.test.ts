@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { translate } from '@shared/i18n'
 import {
+  ONBOARDING_STEPS,
   activeOnboardingStep,
   completeOnboardingStep,
   dismissOnboarding,
@@ -79,5 +81,29 @@ describe('onboarding 步骤推导与合并', () => {
     state = completeOnboardingStep(state, 1)
     expect(state.done).toBe(true)
     expect(state.steps).toEqual([true, true, true])
+  })
+})
+
+describe('ONBOARDING_STEPS keys', () => {
+  it('maps every step to non-empty and distinct zh/en messages in order', () => {
+    expect(ONBOARDING_STEPS.map((step) => step.titleKey)).toEqual([
+      'onboarding.step.build.title',
+      'onboarding.step.import.title',
+      'onboarding.step.rate.title'
+    ])
+    expect(ONBOARDING_STEPS.map((step) => step.hintKey)).toEqual([
+      'onboarding.step.build.hint',
+      'onboarding.step.import.hint',
+      'onboarding.step.rate.hint'
+    ])
+    for (const step of ONBOARDING_STEPS) {
+      for (const key of [step.titleKey, step.hintKey]) {
+        const zh = translate('zh-CN', key)
+        const en = translate('en-US', key)
+        expect(zh.trim().length).toBeGreaterThan(0)
+        expect(en.trim().length).toBeGreaterThan(0)
+        expect(zh).not.toBe(en)
+      }
+    }
   })
 })

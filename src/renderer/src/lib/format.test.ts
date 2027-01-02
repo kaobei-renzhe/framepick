@@ -54,6 +54,29 @@ describe('formatRelative', () => {
     expect(formatRelative(Date.now() - 3 * 3600_000)).toBe('3 小时前')
     expect(formatRelative(Date.now() - 4 * 86400_000)).toBe('4 天前')
   })
+
+  it('formats English never-opened and just-now', () => {
+    expect(formatRelative(0, 'en-US')).toBe('Never opened')
+    expect(formatRelative(Date.now() - 10_000, 'en-US')).toBe('Just now')
+  })
+
+  it('uses English singular and plural for minutes and hours', () => {
+    expect(formatRelative(Date.now() - 60_000, 'en-US')).toBe('1 minute ago')
+    expect(formatRelative(Date.now() - 5 * 60_000, 'en-US')).toBe('5 minutes ago')
+    expect(formatRelative(Date.now() - 3600_000, 'en-US')).toBe('1 hour ago')
+    expect(formatRelative(Date.now() - 3 * 3600_000, 'en-US')).toBe('3 hours ago')
+  })
+
+  it('uses English singular and plural for days', () => {
+    expect(formatRelative(Date.now() - 86400_000, 'en-US')).toBe('1 day ago')
+    expect(formatRelative(Date.now() - 4 * 86400_000, 'en-US')).toBe('4 days ago')
+  })
+
+  it('uses English singular and plural for months and years', () => {
+    expect(formatRelative(Date.now() - 60 * 86400_000, 'en-US')).toBe('2 months ago')
+    expect(formatRelative(Date.now() - 365 * 86400_000, 'en-US')).toBe('1 year ago')
+    expect(formatRelative(Date.now() - 730 * 86400_000, 'en-US')).toBe('2 years ago')
+  })
 })
 
 describe('folderName', () => {

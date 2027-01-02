@@ -109,6 +109,8 @@
     "check:i18n": "node scripts/check-i18n.mjs",
     "check:screenshots": "node scripts/check-screenshots.mjs --check",
     "update:screenshots": "node scripts/check-screenshots.mjs --update",
+    "check:screenshots:en": "node scripts/check-screenshots.mjs --check --locale en",
+    "update:screenshots:en": "node scripts/check-screenshots.mjs --update --locale en",
     "perf:check": "node scripts/perf-check.mjs",
     "gen:icons": "node scripts/gen-final-icons.mjs",
     "verify:dist": "node scripts/verify-dist.mjs",

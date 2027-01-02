@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import type { LibrarySummary } from '@shared/types'
 import { formatRelative } from '../lib/format'
+import { useI18n } from '../hooks/useI18n'
 import Logo from './Logo'
 import SelfHealEntry from './SelfHealEntry'
 import { errorText, explainError } from '../lib/errorHint'
@@ -31,7 +32,7 @@ function coverStyle(id: string): CSSProperties {
   return { background: `linear-gradient(140deg, hsl(${hue} 38% 34%), hsl(${(hue + 28) % 360} 34% 22%))` }
 }
 
-const initial = (name: string): string => name.trim().charAt(0) || '库'
+const initial = (name: string, fallback: string): string => name.trim().charAt(0) || fallback
 
 export default function Welcome({ onReady, onBack, backLabel, notice }: WelcomeProps) {
   const [libraries, setLibraries] = useState<LibrarySummary[] | null>(null)
@@ -43,6 +44,7 @@ export default function Welcome({ onReady, onBack, backLabel, notice }: WelcomeP
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draftName, setDraftName] = useState('')
   const menuRef = useRef<HTMLDivElement | null>(null)
+  const { t, locale } = useI18n()
 
   const refresh = useCallback(async (): Promise<void> => {
     try { setLibraries(await window.api.listLibraries()) } catch (err) { setError(explainError(err)) }
@@ -144,7 +146,7 @@ export default function Welcome({ onReady, onBack, backLabel, notice }: WelcomeP
     setError(null)
     try {
       const result = await window.api.relocateLibrary(entry.id)
-      if (!result.ok && !result.cancelled) setError(result.message ?? '重新定位失败')
+      if (!result.ok && !result.cancelled) setError(result.message ?? t('welcome.relocateFailed'))
       if (result.ok) await refresh()
     } catch (err) {
       setError(explainError(err))
@@ -156,10 +158,10 @@ export default function Welcome({ onReady, onBack, backLabel, notice }: WelcomeP
   const forget = async (entry: LibrarySummary, alsoDeleteData: boolean): Promise<void> => {
     setMenuId(null)
     const ok = await window.api.confirm(
-      alsoDeleteData ? `删除「${entry.name}」的索引数据？` : `从列表移除「${entry.name}」？`,
       alsoDeleteData
-        ? '会删除索引、缩略图和预览缓存，原图一张都不会动。'
-        : '只从列表移除，磁盘上的图库、原图和标签都保持不变。'
+        ? t('welcome.deleteIndexConfirmTitle', { name: entry.name })
+        : t('welcome.removeConfirmTitle', { name: entry.name }),
+      alsoDeleteData ? t('welcome.deleteIndexConfirmBody') : t('welcome.removeConfirmBody')
     )
     if (!ok) return
     setError(null)
@@ -193,18 +195,17 @@ export default function Welcome({ onReady, onBack, backLabel, notice }: WelcomeP
   const backButton = onBack ? (
     <div className="flex justify-start mb-4">
       <button className="btn btn-sm btn-ghost px-2" onClick={onBack}>
-        <ArrowLeft size={14} /> 返回{backLabel ? `「${backLabel}」` : '当前图库'}
+        <ArrowLeft size={14} />{' '}
+        {backLabel ? t('welcome.backTo', { name: backLabel }) : t('welcome.backCurrent')}
       </button>
     </div>
   ) : null
 
   const noticeBlock = notice ? (
     <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-2.5 text-left fs-2 leading-5 text-[var(--danger-text)]">
-      找不到这个图库的数据文件：
+      {t('welcome.notice.title')}
       <span className="break-all">{notice}</span>
-      <div className="mt-1 text-[var(--muted)]">
-        索引可能被移动或删除了。原图都还在图库里——打开图库后点「刷新图库」就能重建索引，但标签、评分等元数据无法恢复。
-      </div>
+      <div className="mt-1 text-[var(--muted)]">{t('welcome.notice.body')}</div>
       <SelfHealEntry kind="notice" libraryDir={libraries?.[0]?.path ?? notice} onRecovered={onReady} />
     </div>
   ) : null
@@ -219,7 +220,7 @@ export default function Welcome({ onReady, onBack, backLabel, notice }: WelcomeP
     return (
       <div className="grid h-full place-items-center bg-[var(--bg)] fs-2 text-[var(--faint)]">
         <span className="flex items-center gap-2">
-          <Loader2 size={14} className="animate-spin" /> 正在读取图库…
+          <Loader2 size={14} className="animate-spin" /> {t('welcome.loading')}
         </span>
       </div>
     )
@@ -233,10 +234,8 @@ export default function Welcome({ onReady, onBack, backLabel, notice }: WelcomeP
           <div className="mx-auto mb-6 w-[64px] h-[64px]">
             <Logo size={64} decorative />
           </div>
-          <h1 className="fs-6 font-bold m-0">拾帧</h1>
-          <p className="fs-3 text-[var(--muted)] mt-2 mb-8">
-            本地优先的照片素材库 · 照片、相机与文字都归在这里
-          </p>
+          <h1 className="fs-6 font-bold m-0">{t('app.name')}</h1>
+          <p className="fs-3 text-[var(--muted)] mt-2 mb-8">{t('welcome.tagline')}</p>
 
           <div className="flex flex-col gap-2">
             <button
@@ -245,7 +244,7 @@ export default function Welcome({ onReady, onBack, backLabel, notice }: WelcomeP
               disabled={busy !== null}
             >
               {busy === 'new' ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
-              新建图库
+              {t('welcome.newLibrary')}
             </button>
             <button
               className="btn btn-lg justify-center"
@@ -257,7 +256,7 @@ export default function Welcome({ onReady, onBack, backLabel, notice }: WelcomeP
               ) : (
                 <FolderOpen size={16} />
               )}
-              打开已有图库
+              {t('welcome.openLibrary')}
             </button>
           </div>
 
@@ -265,9 +264,9 @@ export default function Welcome({ onReady, onBack, backLabel, notice }: WelcomeP
           {errorBlock}
 
           <p className="mt-8 fs-2 text-[var(--faint)] leading-5">
-            图库就是一个普通文件夹
+            {t('welcome.footnote.line1')}
             <br />
-            里面保存图库的数据文件与缩略图缓存，原图仍留在原位置
+            {t('welcome.footnote.line2')}
           </p>
         </div>
       </div>
@@ -283,8 +282,8 @@ export default function Welcome({ onReady, onBack, backLabel, notice }: WelcomeP
             <Logo size={44} decorative />
           </div>
           <div>
-            <div className="fs-5 font-bold text-[var(--text)]">拾帧</div>
-            <div className="mt-0.5 fs-2 text-[var(--muted)]">选择一个图库，或新建一个</div>
+            <div className="fs-5 font-bold text-[var(--text)]">{t('app.name')}</div>
+            <div className="mt-0.5 fs-2 text-[var(--muted)]">{t('welcome.pickOrCreate')}</div>
           </div>
         </div>
 
@@ -317,7 +316,7 @@ export default function Welcome({ onReady, onBack, backLabel, notice }: WelcomeP
                     </>
                   ) : (
                     <span className="absolute bottom-2 left-3 fs-6 font-bold text-white/90">
-                      {initial(entry.name)}
+                      {initial(entry.name, t('welcome.avatarFallback'))}
                     </span>
                   )}
                   {entry.status !== 'ok' && (
@@ -331,17 +330,20 @@ export default function Welcome({ onReady, onBack, backLabel, notice }: WelcomeP
                     {entry.name}
                   </div>
                   <div className="mt-0.5 fs-1 tabular-nums text-[var(--faint)]">
-                    {entry.itemCount} 张 · {formatRelative(entry.lastOpened)}
+                    {t(entry.itemCount === 1 ? 'welcome.count_one' : 'welcome.count_other', {
+                      n: entry.itemCount
+                    })}{' '}
+                    · {formatRelative(entry.lastOpened, locale)}
                   </div>
                   {entry.status === 'missing' && (
                     <div className="mt-1 flex items-center gap-1 fs-1 text-[var(--danger-text)]">
                       <AlertTriangle size={14} />{' '}
-                      {entry.driveMissing ? '所在磁盘未连接，接上后重试' : '目录不见了'}
+                      {entry.driveMissing ? t('welcome.missing.driveOffline') : t('welcome.missing.gone')}
                     </div>
                   )}
                   {entry.status === 'index-missing' && (
                     <div className="mt-1 flex items-center gap-1 fs-1 text-[var(--danger-text)]">
-                      <AlertTriangle size={14} /> 索引丢失（原图还在）
+                      <AlertTriangle size={14} /> {t('welcome.indexMissing')}
                     </div>
                   )}
                 </div>
@@ -353,7 +355,7 @@ export default function Welcome({ onReady, onBack, backLabel, notice }: WelcomeP
                     className="fs-1 text-[var(--accent-emphasis)] hover:underline"
                     onClick={() => void relocate(entry)}
                   >
-                    重新定位
+                    {t('welcome.relocate')}
                   </button>
                 </div>
               )}
@@ -364,7 +366,7 @@ export default function Welcome({ onReady, onBack, backLabel, notice }: WelcomeP
                   event.stopPropagation()
                   setMenuId(menuId === entry.id ? null : entry.id)
                 }}
-                title="图库操作"
+                title={t('welcome.actions')}
               >
                 {busy === entry.id ? (
                   <Loader2 size={14} className="animate-spin" />
@@ -398,26 +400,26 @@ export default function Welcome({ onReady, onBack, backLabel, notice }: WelcomeP
                     className="menu-item"
                     onClick={() => startRename(entry)}
                   >
-                    <Pencil size={14} /> 重命名
+                    <Pencil size={14} /> {t('welcome.rename')}
                   </button>
                   <button
                     className="menu-item"
                     onClick={() => void relocate(entry)}
                   >
-                    <MapPin size={14} /> 重新定位
+                    <MapPin size={14} /> {t('welcome.relocate')}
                   </button>
                   <button
                     className="menu-item"
                     onClick={() => void forget(entry, false)}
                   >
-                    <Trash2 size={14} /> 从列表移除
+                    <Trash2 size={14} /> {t('welcome.removeFromList')}
                   </button>
                   {entry.status === 'ok' && (
                     <button
                       className="menu-item menu-item-danger"
                       onClick={() => void forget(entry, true)}
                     >
-                      <Trash2 size={14} /> 删除索引数据
+                      <Trash2 size={14} /> {t('welcome.deleteIndex')}
                     </button>
                   )}
                 </div>
@@ -437,7 +439,7 @@ export default function Welcome({ onReady, onBack, backLabel, notice }: WelcomeP
                 ) : (
                   <Plus size={14} />
                 )}
-                新建图库
+                {t('welcome.newLibrary')}
               </button>
               <button
                 className="btn btn-sm btn-ghost justify-center"
@@ -449,7 +451,7 @@ export default function Welcome({ onReady, onBack, backLabel, notice }: WelcomeP
                 ) : (
                   <FolderOpen size={14} />
                 )}
-                打开已有
+                {t('welcome.openExistingShort')}
               </button>
             </div>
           </div>
@@ -458,9 +460,7 @@ export default function Welcome({ onReady, onBack, backLabel, notice }: WelcomeP
         {noticeBlock}
         {errorBlock}
 
-        <p className="mt-8 fs-2 leading-5 text-[var(--faint)]">
-          图库就是一个普通文件夹，里面保存图库的数据文件与缩略图缓存，原图仍留在原位置。
-        </p>
+        <p className="mt-8 fs-2 leading-5 text-[var(--faint)]">{t('welcome.footnote.inline')}</p>
       </div>
     </div>
   )

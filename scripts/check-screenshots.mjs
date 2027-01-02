@@ -1,21 +1,19 @@
 // 用法：
-//   npm run update:screenshots   重写 tests/visual/baseline 下的 12 张基线图与 manifest.json（需人工复核）
-//   npm run check:screenshots    截图并与基线做像素 diff（默认模式），有场景变化则非零退出
-// 可选参数：--theme dark|light（默认 dark）、--scene <id>（只处理单个场景）、--keep-temp（保留临时目录）
+//   npm run update:screenshots / npm run check:screenshots       中文基线（tests/visual/baseline）
+//   npm run update:screenshots:en / npm run check:screenshots:en 英文基线（tests/visual/baseline-en，只含 en: true 场景）
+// 可选参数：--locale zh|en（默认 zh）、--theme dark|light（默认 dark）、--scene <id>（只处理单个场景）、--keep-temp（保留临时目录）
 // 环境：Electron + CDP，临时 userData / 图库 / fixture 全部落在 .smoke/visual-<ts>/，不碰真实用户配置。
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import net from 'node:net'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import sharp from 'sharp'
 import Database from 'better-sqlite3'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const ELECTRON = join(ROOT, 'node_modules', 'electron', 'dist', 'electron.exe')
-const BASELINE_DIR = join(ROOT, 'tests', 'visual', 'baseline')
-const DIFF_DIR = join(ROOT, '.cache', 'screenshot-diff')
 const VIEWPORT = { width: 1480, height: 920, dpr: 1 }
 const CHANNEL_THRESHOLD = 16
 const RATIO_THRESHOLD = 0.0005
@@ -28,19 +26,36 @@ const argValue = (name, fallback) => {
 }
 const mode = args.includes('--update') ? 'update' : 'check'
 const theme = argValue('--theme', 'dark')
+const locale = argValue('--locale', 'zh')
 const onlyScene = argValue('--scene', null)
 const keepTemp = args.includes('--keep-temp')
 if (theme !== 'dark' && theme !== 'light') {
   console.error(`不支持的 --theme=${theme}（解释：只支持 dark / light）→ 改用 npm run check:screenshots`)
   process.exit(1)
 }
+if (locale !== 'zh' && locale !== 'en') {
+  console.error(
+    `不支持的 --locale=${locale}（解释：只支持 zh / en）→ 改用 --locale zh 或 --locale en（英文用 npm run check:screenshots:en）`
+  )
+  process.exit(1)
+}
+const LOCALE_ID = locale === 'en' ? 'en-US' : 'zh-CN'
+const BASELINE_REL = locale === 'en' ? 'tests/visual/baseline-en' : 'tests/visual/baseline'
+const DIFF_REL = locale === 'en' ? '.cache/screenshot-diff-en' : '.cache/screenshot-diff'
+const BASELINE_DIR = join(ROOT, BASELINE_REL)
+const DIFF_DIR = join(ROOT, DIFF_REL)
+const UPDATE_COMMAND = locale === 'en' ? 'npm run update:screenshots:en' : 'npm run update:screenshots'
+const zhMod = await import(pathToFileURL(join(ROOT, 'src', 'shared', 'i18n', 'zh-CN.ts')).href)
+const enMod = await import(pathToFileURL(join(ROOT, 'src', 'shared', 'i18n', 'en-US.ts')).href)
+const DICT = locale === 'en' ? enMod.enUS : zhMod.zhCN
 
 const SCENES = [
   {
     id: '01-welcome',
     file: '01-welcome.png',
     description: '全新 userData 启动后的欢迎页（尚无图库）',
-    state: '空态：尚未创建任何图库'
+    state: '空态：尚未创建任何图库',
+    en: true
   },
   {
     id: '02-empty-library',
@@ -83,7 +98,8 @@ const SCENES = [
     id: '08-onboarding-steps',
     file: '08-onboarding-steps.png',
     description: '清空 onboarding 本地键后的欢迎页首启三步引导',
-    state: '空态：尚未创建图库；三步都未完成，当前步「建库」高亮'
+    state: '空态：尚未创建图库；三步都未完成，当前步「建库」高亮',
+    en: true
   },
   {
     id: '09-cull-placeholder',
@@ -173,6 +189,15 @@ if (onlyScene && !sceneIds.has(onlyScene)) {
   )
   process.exit(1)
 }
+const EN_SCENE_IDS = new Set(SCENES.filter((scene) => scene.en).map((scene) => scene.id))
+if (onlyScene && locale === 'en' && !EN_SCENE_IDS.has(onlyScene)) {
+  console.error(
+    `场景 ${onlyScene} 没有英文基线（解释：--locale en 当前只支持 ${[...EN_SCENE_IDS].join(' / ')}）→ 去掉 --locale en 或改用上述场景`
+  )
+  process.exit(1)
+}
+const shouldCapture = (id) =>
+  (!onlyScene || onlyScene === id) && (locale === 'zh' || EN_SCENE_IDS.has(id))
 
 const js = (value) => JSON.stringify(value)
 
@@ -566,6 +591,12 @@ writeFileSync(
   }),
   'utf8'
 )
+// 语言确定性：en 模式写死 en-US；zh 模式保持 system（默认态）——写 zh-CN 会把 05-settings 的语言卡从「跟随系统」切到「中文」，破坏中文基线 0 差异；后续 saveTheme/saveSkin/saveUseCase 走 updateConfig 合并不会覆盖 language
+writeFileSync(
+  join(userData, 'config.json'),
+  JSON.stringify({ language: locale === 'en' ? 'en-US' : 'system' }, null, 2),
+  'utf8'
+)
 
 let proc = null
 let cdp = null
@@ -616,7 +647,7 @@ try {
   cdp = await connectWs(`http://127.0.0.1:${pagePort}/json`)
   step('CDP 已连接，设置视口与 reduced-motion')
   await applyEmulation(cdp)
-  await waitFor(cdp, `document.body.innerText.includes('新建图库')`, '欢迎页')
+  await waitFor(cdp, `document.body.innerText.includes(${js(DICT['welcome.newLibrary'])})`, '欢迎页')
   step('欢迎页就绪，固定外观（dark / classic / pro）并重载')
 
   // 固定外观与使用方式，reload 后确认主题/皮肤已按固定值生效（不跟随系统）
@@ -629,7 +660,7 @@ try {
   )
   await cdp.send('Page.reload')
   await applyEmulation(cdp)
-  await waitFor(cdp, `document.body.innerText.includes('新建图库')`, '欢迎页（固定外观后）')
+  await waitFor(cdp, `document.body.innerText.includes(${js(DICT['welcome.newLibrary'])})`, '欢迎页（固定外观后）')
   await waitFor(
     cdp,
     `document.documentElement.dataset.theme === ${js(theme)} && !document.documentElement.hasAttribute('data-skin')`,
@@ -641,7 +672,7 @@ try {
   )
   await cdp.send('Page.reload')
   await applyEmulation(cdp)
-  await waitFor(cdp, `document.body.innerText.includes('新建图库')`, '欢迎页（固定外观 + 引导已消费）')
+  await waitFor(cdp, `document.body.innerText.includes(${js(DICT['welcome.newLibrary'])})`, '欢迎页（固定外观 + 引导已消费）')
   await waitFor(
     cdp,
     `document.documentElement.dataset.theme === ${js(theme)} && !document.documentElement.hasAttribute('data-skin')`,
@@ -674,7 +705,7 @@ try {
     y: 8
   })
   await settle(cdp, 300)
-  if (!onlyScene || onlyScene === '20-crash-recovery') {
+  if (shouldCapture('20-crash-recovery')) {
     captured.set('20-crash-recovery', await screenshot(cdp, '20-crash-recovery'))
   }
   await cdp.eval(`(() => {
@@ -687,22 +718,22 @@ try {
   step('场景 20-crash-recovery 完成，开始 01-welcome')
 
   await settle(cdp, 300)
-  if (!onlyScene || onlyScene === '01-welcome') captured.set('01-welcome', await screenshot(cdp, '01-welcome'))
+  if (shouldCapture('01-welcome')) captured.set('01-welcome', await screenshot(cdp, '01-welcome'))
   step('场景 01-welcome 完成，清空首启引导并截取 08-onboarding-steps')
 
   // 08：清掉 onboarding 本地键回到欢迎页，三步引导应完整显示且不自动消失
   await cdp.eval(`localStorage.removeItem('lunaris:onboarding:v1')`)
   await cdp.send('Page.reload')
   await applyEmulation(cdp)
-  await waitFor(cdp, `document.body.innerText.includes('新建图库')`, '欢迎页（清空引导后）')
+  await waitFor(cdp, `document.body.innerText.includes(${js(DICT['welcome.newLibrary'])})`, '欢迎页（清空引导后）')
   await waitFor(cdp, `!!document.querySelector('[data-onboarding]')`, '首启三步引导出现')
   await settle(cdp, 300)
-  if (!onlyScene || onlyScene === '08-onboarding-steps') {
+  if (shouldCapture('08-onboarding-steps')) {
     captured.set('08-onboarding-steps', await screenshot(cdp, '08-onboarding-steps'))
   }
   // 点 × 关闭：写入 done，后续场景不再被引导条干扰
   await cdp.eval(`(() => {
-    const close = document.querySelector('[data-onboarding] button[aria-label="关闭引导"]')
+    const close = document.querySelector('[data-onboarding] [data-onboarding-close]')
     if (!close) return false
     close.click()
     return true
@@ -723,7 +754,7 @@ try {
   await stabilizeGalleryScroll(cdp)
   await waitFor(cdp, `document.body.innerText.includes('图库还是空的')`, '空图库空态')
   await settle(cdp, 300)
-  if (!onlyScene || onlyScene === '02-empty-library') {
+  if (shouldCapture('02-empty-library')) {
     captured.set('02-empty-library', await screenshot(cdp, '02-empty-library'))
   }
   step('场景 02-empty-library 完成，导入 24 张 fixture')
@@ -750,7 +781,7 @@ try {
     '缩略图加载完成'
   )
   await settle(cdp, 300)
-  if (!onlyScene || onlyScene === '03-gallery') captured.set('03-gallery', await screenshot(cdp, '03-gallery'))
+  if (shouldCapture('03-gallery')) captured.set('03-gallery', await screenshot(cdp, '03-gallery'))
   step('场景 03-gallery 完成，截取 13-pick-export-pdf（选 2 张 → 导出弹窗切 PDF）')
 
   // 13：选 2 张 → 导出弹窗 → 切到「选片册 PDF」→ 截图；随后关闭弹窗并清空选区，恢复干净状态给后续场景
@@ -787,7 +818,7 @@ try {
     y: 8
   })
   await settle(cdp, 300)
-  if (!onlyScene || onlyScene === '13-pick-export-pdf') {
+  if (shouldCapture('13-pick-export-pdf')) {
     captured.set('13-pick-export-pdf', await screenshot(cdp, '13-pick-export-pdf'))
   }
   await cdp.eval(`(() => {
@@ -864,7 +895,7 @@ try {
   }
   step('已断言灯箱锁定常显态：工具条 1 / 顶部 0.72 / 右箭头 0.45')
   await settle(cdp, 100)
-  if (!onlyScene || onlyScene === '04-lightbox') captured.set('04-lightbox', await screenshot(cdp, '04-lightbox'))
+  if (shouldCapture('04-lightbox')) captured.set('04-lightbox', await screenshot(cdp, '04-lightbox'))
   step('场景 04-lightbox 完成，Esc 退出灯箱并打开设置')
 
   // Esc 退出灯箱 → 侧栏「更多操作」→ 设置（默认外观 tab）
@@ -913,7 +944,7 @@ try {
   step('等待渲染静置')
   await settle(cdp, 300)
   step('截取 05-settings')
-  if (!onlyScene || onlyScene === '05-settings') captured.set('05-settings', await screenshot(cdp, '05-settings'))
+  if (shouldCapture('05-settings')) captured.set('05-settings', await screenshot(cdp, '05-settings'))
   step('场景 05-settings 完成，切到关于 tab 截取 18-about-metrics')
 
   // 18：设置弹层仍开着（外观 tab）→ 切「关于」tab → 等种子统计 6 行文案 → 截图；随后按既有流程关闭设置
@@ -966,7 +997,7 @@ try {
     y: 8
   })
   await settle(cdp, 300)
-  if (!onlyScene || onlyScene === '18-about-metrics') {
+  if (shouldCapture('18-about-metrics')) {
     captured.set('18-about-metrics', await screenshot(cdp, '18-about-metrics'))
   }
   step('场景 18-about-metrics 完成，切到 AI 助手接入截取 19-agent-write-confirm')
@@ -1025,7 +1056,7 @@ try {
     y: 8
   })
   await settle(cdp, 300)
-  if (!onlyScene || onlyScene === '19-agent-write-confirm') {
+  if (shouldCapture('19-agent-write-confirm')) {
     captured.set('19-agent-write-confirm', await screenshot(cdp, '19-agent-write-confirm'))
   }
   await cdp.eval(`(() => {
@@ -1069,7 +1100,7 @@ try {
   await waitStableText(cdp, 300, 4000)
   step('交付模式文字稳定')
   await settle(cdp, 300)
-  if (!onlyScene || onlyScene === '06-pick-delivery') {
+  if (shouldCapture('06-pick-delivery')) {
     captured.set('06-pick-delivery', await screenshot(cdp, '06-pick-delivery'))
   }
   step('场景 06-pick-delivery 完成，回图库并用 Ctrl+K 打开命令面板')
@@ -1097,7 +1128,7 @@ try {
     '命令面板输入框聚焦'
   )
   await settle(cdp, 300)
-  if (!onlyScene || onlyScene === '07-command-palette') {
+  if (shouldCapture('07-command-palette')) {
     captured.set('07-command-palette', await screenshot(cdp, '07-command-palette'))
   }
   step('场景 07-command-palette 完成，Esc 关闭并切到挑片台')
@@ -1118,7 +1149,7 @@ try {
     '挑片台空态'
   )
   await settle(cdp, 300)
-  if (!onlyScene || onlyScene === '09-cull-placeholder') {
+  if (shouldCapture('09-cull-placeholder')) {
     captured.set('09-cull-placeholder', await screenshot(cdp, '09-cull-placeholder'))
   }
   step('场景 09-cull-placeholder 完成，切到交付空态')
@@ -1138,7 +1169,7 @@ try {
   )
   await waitStableText(cdp, 300, 4000)
   await settle(cdp, 300)
-  if (!onlyScene || onlyScene === '10-deliver-empty') {
+  if (shouldCapture('10-deliver-empty')) {
     captured.set('10-deliver-empty', await screenshot(cdp, '10-deliver-empty'))
   }
   step('场景 10-deliver-empty 完成，回图库注入确定性 cull 结果并截取 11/12')
@@ -1183,7 +1214,7 @@ try {
   await waitFor(cdp, `document.body.innerText.includes('这 24 张里：')`, '报告卡汇总文案')
   await waitStableText(cdp, 300, 4000)
   await settle(cdp, 300)
-  if (!onlyScene || onlyScene === '11-cull-report') {
+  if (shouldCapture('11-cull-report')) {
     captured.set('11-cull-report', await screenshot(cdp, '11-cull-report'))
   }
   step('场景 11-cull-report 完成，进入挑片台并打开对比视图')
@@ -1223,7 +1254,7 @@ try {
     y: 8
   })
   await settle(cdp, 300)
-  if (!onlyScene || onlyScene === '12-cull-compare') {
+  if (shouldCapture('12-cull-compare')) {
     captured.set('12-cull-compare', await screenshot(cdp, '12-cull-compare'))
   }
   step('场景 12-cull-compare 完成，注入项目 fixture 并截取 14-project-detail / 15-pairing')
@@ -1315,7 +1346,7 @@ try {
   })
   await waitStableText(cdp, 300, 4000)
   await settle(cdp, 300)
-  if (!onlyScene || onlyScene === '14-project-detail') {
+  if (shouldCapture('14-project-detail')) {
     captured.set('14-project-detail', await screenshot(cdp, '14-project-detail'))
   }
   step('场景 14-project-detail 完成，打开配对页截取 15-pairing')
@@ -1353,7 +1384,7 @@ try {
   })
   await waitStableText(cdp, 300, 4000)
   await settle(cdp, 300)
-  if (!onlyScene || onlyScene === '15-pairing') {
+  if (shouldCapture('15-pairing')) {
     captured.set('15-pairing', await screenshot(cdp, '15-pairing'))
   }
   step('场景 15-pairing 完成，注入回传 fixture 并截取 16-reply-preview')
@@ -1445,7 +1476,7 @@ try {
     y: 8
   })
   await settle(cdp, 300)
-  if (!onlyScene || onlyScene === '16-reply-preview') {
+  if (shouldCapture('16-reply-preview')) {
     captured.set('16-reply-preview', await screenshot(cdp, '16-reply-preview'))
   }
   step('场景 16-reply-preview 完成，Esc 关回传弹窗并截取 17-delivery-bundle')
@@ -1512,7 +1543,7 @@ try {
     y: 8
   })
   await settle(cdp, 300)
-  if (!onlyScene || onlyScene === '17-delivery-bundle') {
+  if (shouldCapture('17-delivery-bundle')) {
     captured.set('17-delivery-bundle', await screenshot(cdp, '17-delivery-bundle'))
   }
   step('场景 17-delivery-bundle 完成，退出 Electron')
@@ -1521,12 +1552,19 @@ try {
   proc = null
 
   const sceneList = SCENES.filter((scene) => captured.has(scene.id))
+  const manifestScenes = locale === 'en' ? SCENES.filter((scene) => scene.en) : SCENES
   const manifest = {
     version: 1,
+    locale: LOCALE_ID,
     viewport: VIEWPORT,
     theme,
     skin: 'classic',
-    scenes: SCENES.map(({ id, file, description, state }) => ({ id, file, description, state }))
+    scenes: manifestScenes.map(({ id, file, description, state }) => ({
+      id,
+      file,
+      description,
+      state
+    }))
   }
 
   if (mode === 'update') {
@@ -1535,14 +1573,14 @@ try {
     }
     writeFileSync(join(BASELINE_DIR, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8')
     console.log(`已更新视觉基线：${sceneList.map((scene) => scene.id).join('、')}`)
-    console.log(`基线目录：tests/visual/baseline（${sceneList.length} 张 + manifest.json）`)
+    console.log(`基线目录：${BASELINE_REL}（${sceneList.length} 张 + manifest.json）`)
   } else {
     const currentDir = join(DIFF_DIR, 'current')
     mkdirSync(currentDir, { recursive: true })
     const manifestPath = join(BASELINE_DIR, 'manifest.json')
     if (!existsSync(manifestPath)) {
       throw new Error(
-        `找不到 ${manifestPath}（解释：--check 需要先有基线）→ 运行 npm run update:screenshots 生成基线`
+        `找不到 ${manifestPath}（解释：--check 需要先有基线）→ 运行 ${UPDATE_COMMAND} 生成基线`
       )
     }
     const results = []
@@ -1554,8 +1592,8 @@ try {
         results.push({
           id: scene.id,
           file: scene.file,
-          baseline: `tests/visual/baseline/${scene.file}`,
-          current: `.cache/screenshot-diff/current/${scene.file}`,
+          baseline: `${BASELINE_REL}/${scene.file}`,
+          current: `${DIFF_REL}/current/${scene.file}`,
           changed: true,
           diffPixels: -1,
           totalPixels: 0,
@@ -1573,8 +1611,8 @@ try {
       results.push({
         id: scene.id,
         file: scene.file,
-        baseline: `tests/visual/baseline/${scene.file}`,
-        current: `.cache/screenshot-diff/current/${scene.file}`,
+        baseline: `${BASELINE_REL}/${scene.file}`,
+        current: `${DIFF_REL}/current/${scene.file}`,
         ...result,
         threshold: RATIO_THRESHOLD
       })
@@ -1607,8 +1645,8 @@ try {
     }
     if (checkFailed) {
       console.error(`\n✗ 视觉回归未通过：${changedScenes.join('、')} 有变化`)
-      console.error('  → 报告：.cache/screenshot-diff/report.json；差异图：.cache/screenshot-diff/<scene>.diff.png')
-      console.error('  → 确认是预期改动后运行 npm run update:screenshots 重写基线并人工复核')
+      console.error(`  → 报告：${DIFF_REL}/report.json；差异图：${DIFF_REL}/<scene>.diff.png`)
+      console.error(`  → 确认是预期改动后运行 ${UPDATE_COMMAND} 重写基线并人工复核`)
       process.exitCode = 1
     } else {
       console.log(`\n视觉回归通过 ✓（${results.length} 个场景均与基线一致）`)

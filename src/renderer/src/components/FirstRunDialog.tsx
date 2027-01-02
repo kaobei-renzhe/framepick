@@ -1,6 +1,7 @@
 import { Camera, Images } from 'lucide-react'
 import type { AppUseCase } from '@shared/types'
 import { useModalFocus } from '../hooks/useModalFocus'
+import { useI18n } from '../hooks/useI18n'
 
 interface FirstRunDialogProps {
   onChoose: (value: AppUseCase) => void
@@ -12,6 +13,7 @@ interface FirstRunDialogProps {
  */
 export default function FirstRunDialog({ onChoose }: FirstRunDialogProps) {
   const modalRef = useModalFocus<HTMLDivElement>()
+  const { t } = useI18n()
   return (
     <div className="fixed inset-0 z-[70] grid place-items-center bg-[var(--overlay)] ">
       <div
@@ -22,10 +24,10 @@ export default function FirstRunDialog({ onChoose }: FirstRunDialogProps) {
         tabIndex={-1}
         className="w-[560px] max-w-[92vw] rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-6 shadow-[var(--shadow-3)] outline-none"
       >
-        <div id="first-run-title" className="fs-5 font-bold text-[var(--text)]">你主要用拾帧做什么？</div>
-        <div className="mt-1.5 fs-2 leading-5 text-[var(--muted)]">
-          这决定侧栏先露出哪些功能，不会限制你能用的东西，以后随时能改。
+        <div id="first-run-title" className="fs-5 font-bold text-[var(--text)]">
+          {t('firstRun.title')}
         </div>
+        <div className="mt-1.5 fs-2 leading-5 text-[var(--muted)]">{t('firstRun.body')}</div>
 
         <div className="mt-5 grid gap-3">
           <button
@@ -37,10 +39,10 @@ export default function FirstRunDialog({ onChoose }: FirstRunDialogProps) {
             </span>
             <span className="min-w-0">
               <span className="block fs-3 font-bold text-[var(--text)]">
-                整理自己的照片和灵感图
+                {t('firstRun.manage.title')}
               </span>
               <span className="mt-1 block fs-2 leading-5 text-[var(--faint)]">
-                导入、搜索、打标签、拖出去用。人像工作台和客户交付先收进「更多」。
+                {t('firstRun.manage.body')}
               </span>
             </span>
           </button>
@@ -54,18 +56,16 @@ export default function FirstRunDialog({ onChoose }: FirstRunDialogProps) {
             </span>
             <span className="min-w-0">
               <span className="block fs-3 font-bold text-[var(--text)]">
-                拍片接单，要交付给客户
+                {t('firstRun.pro.title')}
               </span>
               <span className="mt-1 block fs-2 leading-5 text-[var(--faint)]">
-                人像工作台、选片交付、客户反馈全部放出来。
+                {t('firstRun.pro.body')}
               </span>
             </span>
           </button>
         </div>
 
-        <div className="mt-4 text-center fs-1 text-[var(--faint)]">
-          以后可在 设置 → 外观 → 使用方式 里改
-        </div>
+        <div className="mt-4 text-center fs-1 text-[var(--faint)]">{t('firstRun.hint')}</div>
       </div>
     </div>
   )

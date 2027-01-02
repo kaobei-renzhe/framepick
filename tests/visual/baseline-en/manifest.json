@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "locale": "en-US",
+  "viewport": {
+    "width": 1480,
+    "height": 920,
+    "dpr": 1
+  },
+  "theme": "dark",
+  "skin": "classic",
+  "scenes": [
+    {
+      "id": "01-welcome",
+      "file": "01-welcome.png",
+      "description": "全新 userData 启动后的欢迎页（尚无图库）",
+      "state": "空态：尚未创建任何图库"
+    },
+    {
+      "id": "08-onboarding-steps",
+      "file": "08-onboarding-steps.png",
+      "description": "清空 onboarding 本地键后的欢迎页首启三步引导",
+      "state": "空态：尚未创建图库；三步都未完成，当前步「建库」高亮"
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import type { ColorFamily } from '@shared/types'
 import type { ThumbQuality } from '@shared/thumbs'
+import { translate, type Locale, type MessageKey } from '@shared/i18n'; import { getLocale } from './i18n'
 
 export function formatBytes(bytes: number): string {
   if (!bytes) return '0 B'
@@ -55,20 +56,32 @@ export function samePath(a: string, b: string): boolean {
   return normalize(a) === normalize(b)
 }
 
+function agoKey(unit: 'minute' | 'hour' | 'day' | 'month' | 'year', n: number): MessageKey {
+  const one = n === 1
+  switch (unit) {
+    case 'minute': return one ? 'time.minutesAgo_one' : 'time.minutesAgo_other'
+    case 'hour': return one ? 'time.hoursAgo_one' : 'time.hoursAgo_other'
+    case 'day': return one ? 'time.daysAgo_one' : 'time.daysAgo_other'
+    case 'month': return one ? 'time.monthsAgo_one' : 'time.monthsAgo_other'
+    default: return one ? 'time.yearsAgo_one' : 'time.yearsAgo_other'
+  }
+}
+
 /** 图库卡片的「最后打开」：刚刚 / N 分钟前 / N 天前 / N 个月前 */
-export function formatRelative(ms: number): string {
-  if (!ms) return '从未打开'
+export function formatRelative(ms: number, locale: Locale = getLocale()): string {
+  if (!ms) return translate(locale, 'time.neverOpened')
   const diff = Date.now() - ms
-  if (diff < 60_000) return '刚刚'
+  if (diff < 60_000) return translate(locale, 'time.justNow')
   const minutes = Math.floor(diff / 60_000)
-  if (minutes < 60) return `${minutes} 分钟前`
+  if (minutes < 60) return translate(locale, agoKey('minute', minutes), { n: minutes })
   const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours} 小时前`
+  if (hours < 24) return translate(locale, agoKey('hour', hours), { n: hours })
   const days = Math.floor(hours / 24)
-  if (days < 30) return `${days} 天前`
+  if (days < 30) return translate(locale, agoKey('day', days), { n: days })
   const months = Math.floor(days / 30)
-  if (months < 12) return `${months} 个月前`
-  return `${Math.floor(months / 12)} 年前`
+  if (months < 12) return translate(locale, agoKey('month', months), { n: months })
+  const years = Math.floor(months / 12)
+  return translate(locale, agoKey('year', years), { n: years })
 }
 
 /** AI 评分配色：80 以上绿、60 以上黄、其余红，卡片与详情共用一套标准 */
