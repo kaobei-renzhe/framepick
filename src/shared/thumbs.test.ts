@@ -4,6 +4,7 @@ import {
   isThumbQualityPref,
   pickThumbQuality,
   resolveThumbQuality,
+  THUMB_CACHE_LIMIT_OPTIONS,
   THUMB_QUALITY_OPTIONS,
   THUMB_SIZES,
   THUMB_SUFFIX,
@@ -88,6 +89,21 @@ describe('thumb quality text keys', () => {
         expect(zh.trim().length).toBeGreaterThan(0)
         expect(en.trim().length).toBeGreaterThan(0)
         expect(zh).not.toBe(en)
+      }
+    }
+  })
+
+  it('thumb cache limit option keys resolve in both locales', () => {
+    for (const option of THUMB_CACHE_LIMIT_OPTIONS) {
+      const zh = translate('zh-CN', option.labelKey)
+      const en = translate('en-US', option.labelKey)
+      expect(zh.trim().length).toBeGreaterThan(0)
+      expect(en.trim().length).toBeGreaterThan(0)
+      if (option.value === 0) {
+        expect(en).toBe('Unlimited')
+        expect(zh).not.toBe(en)
+      } else {
+        expect(zh).toBe(en)
       }
     }
   })

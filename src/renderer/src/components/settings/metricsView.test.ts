@@ -128,7 +128,38 @@ describe('metricsLines', () => {
     expect(metricsLines(report)[5]).toEqual({ key: 'palette', text: '命令面板：打开 9 次 · 执行 2 次' })
   })
 
-  it('metricsView.ts 不含裸中文字面量（文案全部来自 copy.ts）', () => {
+  it('localizes metrics lines for en-US', () => {
+    expect(metricsLines(baseReport(), 'en-US').map((line) => line.text)).toEqual([
+      'Launches 12 · active days 4 · D1 return Yes · D7 return Yes',
+      'Startup: first 900 ms · median 900 ms',
+      'First import: Started · Completed (24 photos in total)',
+      'Culling · started: 2 · completed: 1',
+      'Pickbook · generated: 3 · reply rate 33%',
+      'Command palette · opened: 7 · executed: 4'
+    ])
+    const report = baseReport()
+    report.launches.returnedD1 = null
+    report.launches.returnedD7 = null
+    report.startup = { firstMs: null, lastMs: null, medianMs: null, samples: 0 }
+    report.imports = {
+      started: 0,
+      completed: 0,
+      firstStarted: false,
+      firstCompleted: false,
+      itemsAdded: 0
+    }
+    report.pickbook.replyRate = null
+    expect(metricsLines(report, 'en-US').map((line) => line.text)).toEqual([
+      'Launches 12 · active days 4 · D1 return Pending · D7 return Pending',
+      'Startup: not recorded yet',
+      'First import: Not started · Not completed (0 photos in total)',
+      'Culling · started: 2 · completed: 1',
+      'Pickbook · generated: 3 · reply rate None yet',
+      'Command palette · opened: 7 · executed: 4'
+    ])
+  })
+
+  it('metricsView.ts 不含裸中文字面量（文案全部来自字典）', () => {
     const source = readFileSync(fileURLToPath(new URL('./metricsView.ts', import.meta.url)), 'utf8')
     expect(source).not.toMatch(/[\u4e00-\u9fff]/)
   })

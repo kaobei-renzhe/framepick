@@ -1,52 +1,44 @@
 import { useEffect, useState } from 'react'
 import { FileText, FolderOpen, RefreshCw } from 'lucide-react'
+import type { MessageKey } from '@shared/i18n'
 import type { LibraryStorage, UpdateStatus } from '@shared/types'
+import { useI18n } from '../../hooks/useI18n'
 import Progress from '../Progress'
 import { Button, IconButton } from '../ui'
 import type { useAboutSettings } from './useAboutSettings'
 import { Card, Collapsible, Note, PanelIntro, Section } from './shared'
 import { metricsLines } from './metricsView'
-import {
-  ABOUT_DIAG_DESC,
-  ABOUT_METRICS_CLEAR,
-  ABOUT_METRICS_CLEAR_CONFIRM,
-  ABOUT_METRICS_DESC,
-  ABOUT_METRICS_EXPORT_CSV,
-  ABOUT_METRICS_EXPORT_JSON,
-  ABOUT_METRICS_LOADING,
-  ABOUT_METRICS_TIP,
-  ABOUT_METRICS_TITLE,
-  ABOUT_PURPOSE,
-  ABOUT_UNINSTALL_NOTE
-} from './copy'
 
 /** 关于页的更新状态文案；null 表示这次不用提示 */
-function updateHintText(status: UpdateStatus | null): string | null {
+function updateHintText(
+  status: UpdateStatus | null,
+  t: (key: MessageKey, params?: Record<string, string | number>) => string
+): string | null {
   if (!status) return null
   switch (status.state) {
     case 'idle':
       return null
     case 'disabled':
-      return status.message ?? '没有配置更新地址'
+      return status.message ?? t('settings.about.updateDisabled')
     case 'checking':
-      return '正在检查更新…'
+      return t('settings.about.updateChecking')
     case 'available':
-      return `发现新版本 ${status.version ?? ''}，开始下载…`
+      return t('settings.about.updateAvailable', { version: status.version ?? '' })
     case 'downloading':
-      return `正在下载新版本 ${status.percent ?? 0}%`
+      return t('settings.about.updateDownloading', { percent: status.percent ?? 0 })
     case 'downloaded':
-      return `新版本 ${status.version ?? ''} 已下载，重启后生效`
+      return t('settings.about.updateDownloaded', { version: status.version ?? '' })
     case 'latest':
-      return '已是最新版本'
+      return t('settings.about.updateLatest')
     case 'error':
-      return '检查更新失败，稍后再试'
+      return t('settings.about.updateError')
   }
 }
 
 function PathRow({
   label,
   path,
-  emptyHint = '暂不可用',
+  emptyHint,
   onOpen
 }: {
   label: string
@@ -54,19 +46,20 @@ function PathRow({
   emptyHint?: string
   onOpen: (path: string) => void
 }) {
+  const { t } = useI18n()
   return (
     <div className="flex items-start gap-2 px-3 py-2.5">
       <div className="min-w-0 flex-1">
         <div className="fs-2 text-[var(--faint)]">{label}</div>
         <div className="break-all fs-2 leading-[1.55] text-[var(--text)] select-text">
-          {path ?? emptyHint}
+          {path ?? emptyHint ?? t('settings.about.pathUnavailable')}
         </div>
       </div>
       {path && (
         <IconButton
           size="sm"
-          aria-label="打开这个目录"
-          title="打开这个目录"
+          aria-label={t('settings.about.openFolder')}
+          title={t('settings.about.openFolder')}
           className="shrink-0"
           onClick={() => onOpen(path)}
         >
@@ -85,6 +78,7 @@ interface AboutPanelProps {
 
 /** 关于页：版本更新 + 诊断日志 + 本地统计 + 卸载提示；数据目录收进高级设置 */
 export function AboutPanel({ state, storage }: AboutPanelProps) {
+  const { t, locale } = useI18n()
   const {
     appInfo,
     update,
@@ -123,16 +117,20 @@ export function AboutPanel({ state, storage }: AboutPanelProps) {
     void resetMetrics()
   }
 
+  const updateHint = updateHintText(update, t)
+
   return (
     <>
-      <PanelIntro>{ABOUT_PURPOSE}</PanelIntro>
+      <PanelIntro>{t('settings.about.purpose')}</PanelIntro>
 
-      <Section title="版本与更新">
+      <Section title={t('settings.about.versionSection')}>
         <Card className="space-y-2">
           <div className="flex items-center gap-2">
-            <span className="fs-3 font-bold">拾帧</span>
+            <span className="fs-3 font-bold">{t('app.name')}</span>
             <span className="fs-2 text-[var(--faint)]">
-              {appInfo ? `版本 ${appInfo.version}` : '读取版本中…'}
+              {appInfo
+                ? t('settings.about.version', { version: appInfo.version })
+                : t('settings.about.loadingVersion')}
             </span>
             {updateEnabled &&
               (update?.state === 'downloaded' ? (
@@ -142,7 +140,7 @@ export function AboutPanel({ state, storage }: AboutPanelProps) {
                   icon={<RefreshCw size={14} />}
                   onClick={() => void window.api.updateInstall()}
                 >
-                  重启安装
+                  {t('settings.about.restartInstall')}
                 </Button>
               ) : (
                 <Button
@@ -150,7 +148,7 @@ export function AboutPanel({ state, storage }: AboutPanelProps) {
                   className="ml-auto px-2"
                   onClick={() => void checkUpdate()}
                   disabled={update?.state === 'checking' || update?.state === 'downloading'}
-                  title="检查有没有新版本"
+                  title={t('settings.about.checkUpdateTitle')}
                   icon={
                     <RefreshCw
                       size={14}
@@ -158,15 +156,17 @@ export function AboutPanel({ state, storage }: AboutPanelProps) {
                     />
                   }
                 >
-                  {update?.state === 'checking' ? '检查中…' : '检查更新'}
+                  {update?.state === 'checking'
+                    ? t('settings.about.checking')
+                    : t('settings.about.checkUpdate')}
                 </Button>
               ))}
           </div>
-          {updateEnabled && updateHintText(update) && <Note>{updateHintText(update)}</Note>}
+          {updateEnabled && updateHint && <Note>{updateHint}</Note>}
           {updateEnabled && update?.state === 'downloading' && (
             <Progress
               value={Math.min(100, Math.max(0, update.percent ?? 0))}
-              label="更新包下载进度"
+              label={t('settings.about.updateProgress')}
               trackClassName="h-1 overflow-hidden rounded-lg bg-[var(--border)]"
               barClassName="h-full rounded-lg bg-[var(--accent)] transition-[width]"
             />
@@ -174,9 +174,9 @@ export function AboutPanel({ state, storage }: AboutPanelProps) {
         </Card>
       </Section>
 
-      <Section title="诊断日志">
+      <Section title={t('settings.about.diagSection')}>
         <Card className="space-y-2">
-          <Note>{ABOUT_DIAG_DESC}</Note>
+          <Note>{t('settings.about.diagDesc')}</Note>
           <div className="flex flex-wrap items-center gap-1.5">
             <Button
               size="sm"
@@ -185,7 +185,7 @@ export function AboutPanel({ state, storage }: AboutPanelProps) {
               disabled={diagBusy}
               onClick={() => void exportDiagnosticLog()}
             >
-              {diagBusy ? '导出中…' : '导出诊断日志'}
+              {diagBusy ? t('settings.about.exporting') : t('settings.about.exportDiag')}
             </Button>
             <Button
               size="sm"
@@ -194,7 +194,7 @@ export function AboutPanel({ state, storage }: AboutPanelProps) {
               icon={<FolderOpen size={14} />}
               onClick={() => void openDiagnosticLogDir()}
             >
-              打开日志目录
+              {t('settings.about.openLogDir')}
             </Button>
           </div>
           {diagMsg && (
@@ -208,14 +208,14 @@ export function AboutPanel({ state, storage }: AboutPanelProps) {
         </Card>
       </Section>
 
-      <Section title={ABOUT_METRICS_TITLE}>
+      <Section title={t('settings.about.metricsTitle')}>
         <Card className="space-y-2">
-          <Note>{ABOUT_METRICS_DESC}</Note>
+          <Note>{t('settings.about.metricsDesc')}</Note>
           {metrics === null ? (
-            <div className="fs-2 text-[var(--muted)]">{ABOUT_METRICS_LOADING}</div>
+            <div className="fs-2 text-[var(--muted)]">{t('settings.about.metricsLoading')}</div>
           ) : (
             <div className="space-y-1">
-              {metricsLines(metrics).map((line) => (
+              {metricsLines(metrics, locale).map((line) => (
                 <div key={line.key} data-metrics-line={line.key} className="fs-2 text-[var(--text)]">
                   {line.text}
                 </div>
@@ -230,7 +230,7 @@ export function AboutPanel({ state, storage }: AboutPanelProps) {
               disabled={metricsBusy}
               onClick={() => void exportMetrics('json')}
             >
-              {ABOUT_METRICS_EXPORT_JSON}
+              {t('settings.about.metricsExportJson')}
             </Button>
             <Button
               size="sm"
@@ -239,7 +239,7 @@ export function AboutPanel({ state, storage }: AboutPanelProps) {
               disabled={metricsBusy}
               onClick={() => void exportMetrics('csv')}
             >
-              {ABOUT_METRICS_EXPORT_CSV}
+              {t('settings.about.metricsExportCsv')}
             </Button>
             <Button
               size="sm"
@@ -248,10 +248,12 @@ export function AboutPanel({ state, storage }: AboutPanelProps) {
               disabled={metricsBusy}
               onClick={handleClear}
             >
-              {confirmClear ? ABOUT_METRICS_CLEAR_CONFIRM : ABOUT_METRICS_CLEAR}
+              {confirmClear
+                ? t('settings.about.metricsClearConfirm')
+                : t('settings.about.metricsClear')}
             </Button>
           </div>
-          <Note>{ABOUT_METRICS_TIP}</Note>
+          <Note>{t('settings.about.metricsTip')}</Note>
           {metricsMsg && (
             <div
               className="break-all fs-2 leading-[1.55] select-text"
@@ -263,35 +265,35 @@ export function AboutPanel({ state, storage }: AboutPanelProps) {
         </Card>
       </Section>
 
-      <Note>{ABOUT_UNINSTALL_NOTE}</Note>
+      <Note>{t('settings.about.uninstallNote')}</Note>
 
       <Collapsible>
         <div>
-          <div className="fs-2 text-[var(--text)]">数据目录</div>
+          <div className="fs-2 text-[var(--text)]">{t('settings.about.dataDirTitle')}</div>
           <Card className="mt-1.5 py-0 divide-y divide-[var(--border)]">
             <PathRow
-              label="图库目录"
+              label={t('settings.about.dirLibrary')}
               path={storage?.library ?? null}
-              emptyHint="先打开一个图库"
+              emptyHint={t('settings.about.dirLibraryEmpty')}
               onOpen={(path) => void openDir(path)}
             />
             {storage && storage.indexDir !== storage.library && (
               <PathRow
-                label="索引与缩略图"
+                label={t('settings.about.dirIndex')}
                 path={storage.indexDir}
                 onOpen={(path) => void openDir(path)}
               />
             )}
             <PathRow
-              label="应用设置"
+              label={t('settings.about.dirAppSettings')}
               path={appInfo?.userData ?? null}
-              emptyHint="正在读取…"
+              emptyHint={t('settings.about.loadingDir')}
               onOpen={(path) => void openDir(path)}
             />
             <PathRow
-              label="AI 模型"
+              label={t('settings.about.dirAiModels')}
               path={appInfo?.modelsDir ?? null}
-              emptyHint="正在读取…"
+              emptyHint={t('settings.about.loadingDir')}
               onOpen={(path) => void openDir(path)}
             />
           </Card>

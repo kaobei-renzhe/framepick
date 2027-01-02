@@ -52,6 +52,54 @@ const WRITE_ITEM_TEXTS = ['tags', 'rating', 'flag', 'folder', 'note', 'smartFold
   (key) => DICT[`settings.agent.writeItem.${key}`]
 )
 
+/** 用当前语言的字典拼模板（{name} 占位符逐个替换） */
+const tpl = (key, params = {}) =>
+  Object.entries(params).reduce(
+    (text, [name, value]) => text.split(`{${name}}`).join(String(value)),
+    DICT[key]
+  )
+
+/** 切换设置弹层到指定 tab 并滚回顶部 */
+async function openSettingsTab(tab) {
+  await cdp.eval(`(() => {
+    const dialog = document.querySelector('#settings-title')?.closest('[role="dialog"]')
+    const btn = dialog?.querySelector('[data-settings-tab="${tab}"]') ?? null
+    if (btn) btn.click()
+    const scroller = dialog?.querySelector('.flex-1.min-w-0.overflow-y-auto')
+    if (scroller) scroller.scrollTop = 0
+    return !!btn
+  })()`)
+}
+
+/** 鼠标移到视口顶部，避免 hover 浮层进入截图 */
+async function moveMouseToTop() {
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: VIEWPORT.width / 2, y: 8 })
+}
+
+/** 设置弹层当前 tab 连滚三帧到底，并断言已到最大滚动位 */
+async function scrollSettingsToBottom(label) {
+  await cdp.eval(`(async () => {
+    const dialog = document.querySelector('#settings-title')?.closest('[role="dialog"]')
+    const scroller = dialog?.querySelector('.flex-1.min-w-0.overflow-y-auto')
+    if (!scroller) return false
+    const frame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    for (let i = 0; i < 3; i++) {
+      scroller.scrollTop = scroller.scrollHeight
+      await frame()
+    }
+    return true
+  })()`)
+  await waitFor(
+    cdp,
+    `(() => {
+      const dialog = document.querySelector('#settings-title')?.closest('[role="dialog"]')
+      const scroller = dialog?.querySelector('.flex-1.min-w-0.overflow-y-auto')
+      return !!scroller && Math.abs(scroller.scrollTop + scroller.clientHeight - scroller.scrollHeight) <= 1
+    })()`,
+    label
+  )
+}
+
 const SCENES = [
   {
     id: '01-welcome',
@@ -169,7 +217,8 @@ const SCENES = [
     file: '18-about-metrics.png',
     description: '设置 → 关于页「本地使用统计」（批次 5-B 新增）',
     state:
-      '启动前写 userData/metrics.json 种子（launches 11 / days 今天-10、-9、-3、今天 / startupSamples 50×900 / imports 2·1·24 / cull 2·1 / pickbook 3·[11,12,13]·[11] / palette 7·4）；应用启动后 launches=12、中位仍 900；05-settings 截完后切到「关于」tab，断言 6 行 [data-metrics-line]：启动 12 次 · 使用 4 天 · 回访 D1 是 · D7 是 / 启动耗时：首次 900 ms · 中位 900 ms / 回传率 33% + 导出 JSON… / 导出 CSV… / 清空统计三个按钮'
+      '启动前写 userData/metrics.json 种子（launches 11 / days 今天-10、-9、-3、今天 / startupSamples 50×900 / imports 2·1·24 / cull 2·1 / pickbook 3·[11,12,13]·[11] / palette 7·4）；应用启动后 launches=12、中位仍 900；25-settings-about 后滚到底，逐行比对 6 条 [data-metrics-line]（字典模板 + 种子值）+ 导出 JSON… / 导出 CSV… / 清空统计三个按钮',
+    en: true
   },
   {
     id: '19-agent-write-confirm',
@@ -200,6 +249,30 @@ const SCENES = [
     description: '设置弹层 · AI 助手接入页（未开放连接状态）',
     state:
       '21-settings-llm 后 → 切「AI 助手接入」tab 并滚到顶部 → 标题 / 说明 / 连接状态行（未开放外部连接）+ 两个开关（关）+ 边界说明 + 客户端入口 4 项 + 高级设置折叠 + 最近调用空态',
+    en: true
+  },
+  {
+    id: '23-settings-semantic',
+    file: '23-settings-semantic.png',
+    description: '设置弹层 · 语义搜图页（语义模型 / 人像检测模型）',
+    state:
+      '05-settings 后切「语义搜图」tab 并滚到顶部 → 语义模型 2 张卡片（Chinese-CLIP 使用中 · 182 MB · 512 维 · 中文 强 / 速度 快 / 适合 中文物体 / 场景 · 已索引 0/24；SigLIP 2 未下载 · 393 MB · 768 维 · 中文 弱 / 速度 中 / 适合 多语言 / 零样本分类 · 已索引 0/24 · 下载并使用）+ 人像检测模型（未导入 · 可选 · 约 43 MB · 选择文件 + .onnx · 43,102,531 字节）+ 视口底部可见的自动索引标题；模型说明 / 取舍标签 / 人像说明为字典文案',
+    en: true
+  },
+  {
+    id: '24-settings-storage',
+    file: '24-settings-storage.png',
+    description: '设置弹层 · 存储位置页（滚到底：写入 .xmp 尾部 / 数据管理与备份恢复 / 高级设置折叠）',
+    state:
+      '23-settings-semantic 后 → 切「存储位置」tab → 等存储 / 缩略图 / XMP / 数据管理数据读回并稳定 → 连滚三帧到底并断言最大滚动位（顶部「图库目录」含 .smoke/visual-<时间戳> 运行期路径，不纳入像素基线）→ 写入 .xmp 尾部（启用写入 .xmp / 忽略外部修改 / 导出全部 XMP / 检查外部修改 / 短注）+ 数据管理与备份恢复（自动备份 / 自动备份设置 / 导出配置 / 导入配置 / 边界说明）+ 折叠的高级设置',
+    en: true
+  },
+  {
+    id: '25-settings-about',
+    file: '25-settings-about.png',
+    description: '设置弹层 · 关于页顶部（版本与更新 / 诊断日志 / 本地使用统计开头）',
+    state:
+      '24-settings-storage 后 → 切「关于」tab 并滚到顶部 → 拾帧 / 版本 0.10.1 / 检查更新按钮 / 诊断日志（说明 + 导出诊断日志 / 打开日志目录）/ 本地使用统计（说明 + 6 行统计开头）；随后滚到底截取 18-about-metrics',
     en: true
   }
 ]
@@ -966,57 +1039,84 @@ try {
   await settle(cdp, 300)
   step('截取 05-settings')
   if (shouldCapture('05-settings')) captured.set('05-settings', await screenshot(cdp, '05-settings'))
-  step('场景 05-settings 完成，切到关于 tab 截取 18-about-metrics')
+  step('场景 05-settings 完成，切到语义搜图 tab 截取 23-settings-semantic')
 
-  // 18：设置弹层仍开着（外观 tab）→ 切「关于」tab → 等种子统计 6 行文案 → 截图；随后按既有流程关闭设置
-  await cdp.eval(`(() => {
-    const dialog = document.querySelector('#settings-title')?.closest('[role="dialog"]')
-    const btn = dialog?.querySelector('[data-settings-tab="about"]') ?? null
-    if (btn) btn.click()
-    return !!btn
-  })()`)
-  await waitFor(cdp, `!!document.querySelector('[data-metrics-line="launches"]')`, '关于页本地使用统计')
+  // 23：设置弹层仍开着（外观 tab）→ 切「语义搜图」tab 并滚到顶部 → 等模型与索引读回
+  await openSettingsTab('semantic')
   await waitFor(
     cdp,
     `(() => {
       const text = document.body.innerText
-      return document.querySelectorAll('[data-metrics-line]').length === 6 &&
-        text.includes('启动 12 次 · 使用 4 天 · 回访 D1 是 · D7 是') &&
-        text.includes('启动耗时：首次 900 ms · 中位 900 ms') &&
-        text.includes('回传率 33%') &&
-        !text.includes('回访率')
+      return text.includes(${js(DICT['settings.semantic.modelSection'])}) &&
+        text.includes(${js(DICT['settings.semantic.portraitSection'])}) &&
+        text.includes(${js(tpl('settings.semantic.indexedCount', { indexed: 0, total: 24 }))})
+    })()`,
+    '语义搜图页模型与索引读回'
+  )
+  await waitStableText(cdp, 400, 6000)
+  await moveMouseToTop()
+  await settle(cdp, 300)
+  if (shouldCapture('23-settings-semantic')) {
+    captured.set('23-settings-semantic', await screenshot(cdp, '23-settings-semantic'))
+  }
+  step('场景 23-settings-semantic 完成，切到存储位置 tab 截取 24-settings-storage')
+
+  // 24：切「存储位置」tab 并滚到顶部 → 等存储 / 缩略图 / XMP / 数据管理数据读回 → 滚到底截尾部
+  await openSettingsTab('storage')
+  await waitFor(
+    cdp,
+    `(() => {
+      const text = document.body.innerText
+      return text.includes(${js(DICT['settings.storage.changeLocation'])}) &&
+        text.includes(${js(DICT['settings.storage.highLimitLabel'])}) &&
+        text.includes(${js(DICT['settings.storage.xmpEnableLabel'])}) &&
+        text.includes(${js(DICT['settings.storage.dataSection'])})
+    })()`,
+    '存储位置页数据读回'
+  )
+  await waitStableText(cdp, 400, 6000)
+  await scrollSettingsToBottom('存储位置页滚到底')
+  await moveMouseToTop()
+  await settle(cdp, 300)
+  if (shouldCapture('24-settings-storage')) {
+    captured.set('24-settings-storage', await screenshot(cdp, '24-settings-storage'))
+  }
+  step('场景 24-settings-storage 完成，切到关于 tab 截取 25-settings-about')
+
+  // 25 / 18：切「关于」tab 并滚到顶部 → 等种子统计 6 行（字典模板逐行比对）→ 截顶部 → 再滚到底截 18
+  await openSettingsTab('about')
+  await waitFor(cdp, `!!document.querySelector('[data-metrics-line="launches"]')`, '关于页本地使用统计')
+  const metricLines = [
+    tpl('settings.about.metricsLaunches', { total: 12, activeDays: 4, d1: DICT['settings.about.metricsYes'], d7: DICT['settings.about.metricsYes'] }),
+    tpl('settings.about.metricsStartup', { firstMs: 900, medianMs: 900 }),
+    tpl('settings.about.metricsImports', { started: DICT['settings.about.metricsStarted'], completed: DICT['settings.about.metricsCompleted'], itemsAdded: 48 }),
+    tpl('settings.about.metricsCull', { started: 2, completed: 1 }),
+    tpl('settings.about.metricsPickbook', { exports: 3, replyRate: '33%' }),
+    tpl('settings.about.metricsPalette', { opened: 7, executed: 4 })
+  ]
+  await waitFor(
+    cdp,
+    `(() => {
+      const lines = [...document.querySelectorAll('[data-metrics-line]')].map((el) => el.textContent.trim())
+      const text = document.body.innerText
+      return lines.length === 6 &&
+        JSON.stringify(lines) === ${js(JSON.stringify(metricLines))} &&
+        text.includes(${js(DICT['settings.about.versionSection'])}) &&
+        text.includes(${js(DICT['settings.about.diagSection'])})
     })()`,
     '本地使用统计 6 行文案'
   )
   await waitStableText(cdp, 300, 4000)
-  // 关于页内容超过弹层高度：等布局稳定后再滚到底，并连滚三帧 + 断言已到最大滚动位。
-  // 不能只滚一次：统计 6 行加载前后内容高度会变，Chromium 滚动锚定可能留下 1px 偏差（批次 5-B 观察）；
-  // 固定为「布局稳定后的真实底部」后，18 场景在 check / update 两种跑法下逐像素一致。
-  await cdp.eval(`(async () => {
-    const dialog = document.querySelector('#settings-title')?.closest('[role="dialog"]')
-    const scroller = dialog?.querySelector('.flex-1.min-w-0.overflow-y-auto')
-    if (!scroller) return false
-    const frame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-    for (let i = 0; i < 3; i++) {
-      scroller.scrollTop = scroller.scrollHeight
-      await frame()
-    }
-    return true
-  })()`)
-  await waitFor(
-    cdp,
-    `(() => {
-      const dialog = document.querySelector('#settings-title')?.closest('[role="dialog"]')
-      const scroller = dialog?.querySelector('.flex-1.min-w-0.overflow-y-auto')
-      return !!scroller && Math.abs(scroller.scrollTop + scroller.clientHeight - scroller.scrollHeight) <= 1
-    })()`,
-    '关于页滚到底'
-  )
-  await cdp.send('Input.dispatchMouseEvent', {
-    type: 'mouseMoved',
-    x: VIEWPORT.width / 2,
-    y: 8
-  })
+  await moveMouseToTop()
+  await settle(cdp, 300)
+  if (shouldCapture('25-settings-about')) {
+    captured.set('25-settings-about', await screenshot(cdp, '25-settings-about'))
+  }
+  step('场景 25-settings-about 完成，滚到底截取 18-about-metrics')
+
+  // 关于页内容超过弹层高度：等布局稳定后再滚到底并连滚三帧（统计 6 行加载前后高度会变，Chromium 滚动锚定会留 1px 偏差）
+  await scrollSettingsToBottom('关于页滚到底')
+  await moveMouseToTop()
   await settle(cdp, 300)
   if (shouldCapture('18-about-metrics')) {
     captured.set('18-about-metrics', await screenshot(cdp, '18-about-metrics'))
@@ -1024,14 +1124,7 @@ try {
   step('场景 18-about-metrics 完成，切到大模型页截取 21-settings-llm')
 
   // 21：设置弹层仍开着 → 切「大模型」tab 并滚到顶部 → 等 AI 总开关出现
-  await cdp.eval(`(() => {
-    const dialog = document.querySelector('#settings-title')?.closest('[role="dialog"]')
-    const btn = dialog?.querySelector('[data-settings-tab="llm"]') ?? null
-    if (btn) btn.click()
-    const scroller = dialog?.querySelector('.flex-1.min-w-0.overflow-y-auto')
-    if (scroller) scroller.scrollTop = 0
-    return !!btn
-  })()`)
+  await openSettingsTab('llm')
   await waitFor(
     cdp,
     `document.body.innerText.includes(${js(DICT['settings.llm.enableLabel'])})`,
@@ -1050,14 +1143,7 @@ try {
   step('场景 21-settings-llm 完成，切到 AI 助手接入截取 22-settings-agent')
 
   // 22：切「AI 助手接入」tab 并滚到顶部 → 等标题与总开关出现
-  await cdp.eval(`(() => {
-    const dialog = document.querySelector('#settings-title')?.closest('[role="dialog"]')
-    const btn = dialog?.querySelector('[data-settings-tab="agent"]') ?? null
-    if (btn) btn.click()
-    const scroller = dialog?.querySelector('.flex-1.min-w-0.overflow-y-auto')
-    if (scroller) scroller.scrollTop = 0
-    return !!btn
-  })()`)
+  await openSettingsTab('agent')
   await waitFor(
     cdp,
     `(() => {

@@ -2,6 +2,12 @@ import type { AgentAuditEntry } from '@shared/types'
 import { translate, type Locale, type MessageKey } from '@shared/i18n'
 import { getLocale } from '../../lib/i18n'
 
+/** 设置页错误码对照表（原在 copy.ts；AgentPanel 错误码块与 settingsCopy 测试用） */
+export const AGENT_ERROR_CODES = [
+  'disabled', 'forbidden', 'unknown_tool', 'invalid_params',
+  'not_found', 'timeout', 'internal', 'confirm_denied'
+] as const
+
 const AGENT_ERROR_KEYS: Record<string, MessageKey> = {
   disabled: 'settings.agent.error.disabled',
   forbidden: 'settings.agent.error.forbidden',

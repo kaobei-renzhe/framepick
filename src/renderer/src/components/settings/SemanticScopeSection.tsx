@@ -1,11 +1,7 @@
 import type { Folder } from '@shared/types'
+import { useI18n } from '../../hooks/useI18n'
 import type { useAiScope } from './useAiScope'
 import { Note, Section } from './shared'
-import {
-  SEMANTIC_SCOPE_DESC,
-  SEMANTIC_SCOPE_FOLDER_DESC,
-  SEMANTIC_SCOPE_VISIBLE_DESC
-} from './copy'
 
 interface SemanticScopeSectionProps {
   folders: Folder[]
@@ -18,6 +14,7 @@ const CHIP_IDLE = 'border-[var(--border)] bg-[var(--panel)] text-[var(--faint)]'
 
 /** AI 作用的照片：星级范围、文件夹范围与范围计数；保存逻辑与原实现一致 */
 export function SemanticScopeSection({ folders, state }: SemanticScopeSectionProps) {
+  const { t } = useI18n()
   const {
     scoreMinRating,
     scoreCounts,
@@ -27,12 +24,23 @@ export function SemanticScopeSection({ folders, state }: SemanticScopeSectionPro
     changeScopeFolders,
     toggleFolder
   } = state
+  const count = scoreCounts
+    ? t('settings.semantic.scopeCount', { matched: scoreCounts.matched, total: scoreCounts.total })
+    : t('settings.semantic.loading')
+  const rating = scoreMinRating
+    ? t('settings.semantic.scopeRatingAtLeast', { n: scoreMinRating })
+    : t('settings.semantic.scopeRatingAny')
+  const folderCount = (scopeFolders ?? []).length
+  const foldersText =
+    folderCount > 0
+      ? t('settings.semantic.scopeFolderCount', { count: folderCount })
+      : t('settings.semantic.scopeFolderAll')
 
   return (
-    <Section title="AI 作用的照片">
+    <Section title={t('settings.semantic.scopeSection')}>
       <div className="rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-2.5 space-y-2">
         <div className="flex flex-wrap items-center gap-1.5">
-          {[{ value: 0, label: '全部照片' }]
+          {[{ value: 0, label: t('settings.semantic.scopeAllPhotos') }]
             .concat([1, 2, 3, 4, 5].map((n) => ({ value: n, label: '★'.repeat(n) })))
             .map((option) => {
               const active = (scoreMinRating ?? 0) === option.value
@@ -52,15 +60,13 @@ export function SemanticScopeSection({ folders, state }: SemanticScopeSectionPro
               )
             })}
         </div>
-        <Note>{SEMANTIC_SCOPE_DESC}</Note>
-        <Note>{SEMANTIC_SCOPE_VISIBLE_DESC}</Note>
+        <Note>{t('settings.semantic.scopeDesc')}</Note>
+        <Note>{t('settings.semantic.scopeVisibleDesc')}</Note>
         <Note>
-          当前有 {scoreCounts ? `${scoreCounts.matched} / ${scoreCounts.total} 张` : '正在读取…'}
-          在范围内（星级：{scoreMinRating ? `≥ ${scoreMinRating} 星` : '不限'}；文件夹：
-          {(scopeFolders ?? []).length > 0 ? `${(scopeFolders ?? []).length} 个` : '全部'}）
+          {t('settings.semantic.scopeSummary', { count, rating, folders: foldersText })}
         </Note>
 
-        <div className="mt-1 fs-2 text-[var(--faint)]">文件夹范围</div>
+        <div className="mt-1 fs-2 text-[var(--faint)]">{t('settings.semantic.scopeFolderSection')}</div>
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
@@ -70,7 +76,7 @@ export function SemanticScopeSection({ folders, state }: SemanticScopeSectionPro
             onClick={() => void changeScopeFolders([])}
             disabled={scopeFolders === null}
           >
-            全部文件夹
+            {t('settings.semantic.scopeAllFolders')}
           </button>
           {folders.map((folder) => {
             const active = (scopeFolders ?? []).includes(folder.id)
@@ -83,17 +89,18 @@ export function SemanticScopeSection({ folders, state }: SemanticScopeSectionPro
                 }`}
                 onClick={() => void changeScopeFolders(toggleFolder(folder.id))}
                 disabled={scopeFolders === null}
-                title={`${folder.name} · ${folder.count} 张`}
+                title={t('settings.semantic.folderChipTitle', {
+                  name: folder.name,
+                  count: folder.count
+                })}
               >
                 {folder.name}
               </button>
             )
           })}
-          {folders.length === 0 && (
-            <Note>还没有文件夹。先在左侧新建文件夹，就能在这里限定范围</Note>
-          )}
+          {folders.length === 0 && <Note>{t('settings.semantic.scopeNoFolders')}</Note>}
         </div>
-        <Note>{SEMANTIC_SCOPE_FOLDER_DESC}</Note>
+        <Note>{t('settings.semantic.scopeFolderDesc')}</Note>
       </div>
     </Section>
   )

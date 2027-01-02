@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { XmpProgress, XmpSettings } from '@shared/types'
 import { explainError } from '../../lib/errorHint'
+import { useI18n } from '../../hooks/useI18n'
 
 
 /** 写入照片信息（.xmp）：开关与全量导出 / 检查外部修改，逻辑与原实现一致 */
 export function useXmpSettings() {
+  const { t } = useI18n()
   const [xmp, setXmp] = useState<XmpSettings | null>(null)
   const [xmpBusy, setXmpBusy] = useState(false)
   const [xmpMsg, setXmpMsg] = useState<string | null>(null)
@@ -28,21 +30,21 @@ export function useXmpSettings() {
       setXmp(next)
       setXmpMsg(
         patch.enabled === false
-          ? '已关闭，已有 .xmp 文件不会删除'
+          ? t('settings.storage.msgXmpDisabled')
           : patch.enabled === true
-            ? '已开启，之后改星级/旗标/标签会自动写入'
-            : '设置已保存'
+            ? t('settings.storage.msgXmpEnabled')
+            : t('settings.storage.msgSettingsSaved')
       )
     } catch {
-      setXmpMsg('保存 XMP 设置失败')
+      setXmpMsg(t('settings.storage.msgXmpSaveFailed'))
     }
   }
 
   const exportAllXmp = async (): Promise<void> => {
     if (xmpBusy) return
     const ok = await window.api.confirm(
-      '为所有照片写入 .xmp 文件？',
-      '会在原图旁边生成 .xmp 文件，不改原图；RAW + JPEG 配对只写 RAW。图库很大时需要等一会儿。'
+      t('settings.storage.confirmExportXmpTitle'),
+      t('settings.storage.confirmExportXmpBody')
     )
     if (!ok) return
     setXmpBusy(true)
@@ -50,13 +52,23 @@ export function useXmpSettings() {
     setXmpProgress(null)
     try {
       const result = await window.api.xmpExportAll()
+      const skipped = result.skipped
+        ? t('settings.storage.msgXmpExportSkipped', { count: result.skipped })
+        : ''
+      const failed = result.failed
+        ? t('settings.storage.msgXmpExportPartFailed', { count: result.failed })
+        : ''
       setXmpMsg(
-        `已写 ${result.written} 张${result.skipped ? ` · 跳过 ${result.skipped} 张` : ''}${
-          result.failed ? ` · 失败 ${result.failed} 张（多为只读盘）` : ''
-        }`
+        t('settings.storage.msgXmpExported', {
+          written: result.written,
+          skipped,
+          failed
+        })
       )
     } catch (error) {
-      setXmpMsg(`导出 XMP 失败：${explainError(error)}`)
+      setXmpMsg(
+        t('settings.storage.msgXmpExportFailedWithReason', { message: explainError(error) })
+      )
     } finally {
       setXmpBusy(false)
       setXmpProgress(null)
@@ -71,29 +83,30 @@ export function useXmpSettings() {
     try {
       const result = await window.api.xmpCheckConflicts()
       if (result.ignored) {
-        setXmpMsg('已设置忽略外部修改，不再检查')
+        setXmpMsg(t('settings.storage.msgXmpIgnored'))
         return
       }
       if (result.conflicts.length === 0) {
-        setXmpMsg(`检查了 ${result.scanned} 张，没有发现外部修改`)
+        setXmpMsg(t('settings.storage.msgXmpChecked', { scanned: result.scanned }))
         return
       }
       const ok = await window.api.confirm(
-        `发现 ${result.conflicts.length} 张在别的软件里改过，要导入吗？`,
-        '会覆盖星级、旗标、备注，标签只增不减；不导入就保持拾帧现在的判断。'
+        t('settings.storage.confirmXmpImportTitle', { count: result.conflicts.length }),
+        t('settings.storage.confirmXmpImportBody')
       )
       if (!ok) {
-        setXmpMsg(`发现 ${result.conflicts.length} 张外部修改，已跳过`)
+        setXmpMsg(t('settings.storage.msgXmpSkippedImport', { count: result.conflicts.length }))
         return
       }
       const imported = await window.api.xmpImportConflicts(
         result.conflicts.map((item) => item.itemId)
       )
-      setXmpMsg(
-        `已导入 ${imported.imported} 张${imported.failed ? ` · ${imported.failed} 张失败` : ''}`
-      )
+      const failed = imported.failed
+        ? t('settings.storage.msgXmpImportPartFailed', { count: imported.failed })
+        : ''
+      setXmpMsg(t('settings.storage.msgXmpImported', { imported: imported.imported, failed }))
     } catch (error) {
-      setXmpMsg(`检查外部修改失败：${explainError(error)}`)
+      setXmpMsg(t('settings.storage.msgXmpCheckFailed', { message: explainError(error) }))
     } finally {
       setXmpBusy(false)
       setXmpProgress(null)

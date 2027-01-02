@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react'
 import type { AppInfo, MetricsExportFormat, MetricsReport, UpdateStatus } from '@shared/types'
 import { formatBytes } from '../../lib/format'
 import { explainError } from '../../lib/errorHint'
-import { ABOUT_METRICS_CLEARED, ABOUT_METRICS_CLEAR_FAILED, ABOUT_METRICS_EXPORTED, ABOUT_METRICS_EXPORT_FAILED } from './copy'
+import { useI18n } from '../../hooks/useI18n'
 
 /** 关于页：版本与更新、数据目录打开、诊断日志导出；逻辑与原实现一致 */
 export function useAboutSettings() {
+  const { t } = useI18n()
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null)
   /** 自动更新状态（没配更新地址时是 disabled） */
   const [update, setUpdate] = useState<UpdateStatus | null>(null)
@@ -59,7 +60,7 @@ export function useAboutSettings() {
     try {
       await window.api.openPath(path)
     } catch (error) {
-      setOpenError(`打不开 ${path}：${explainError(error)}`)
+      setOpenError(t('settings.about.msgOpenDirFailed', { path, message: explainError(error) }))
     }
   }
 
@@ -72,10 +73,15 @@ export function useAboutSettings() {
     try {
       const result = await window.api.exportDiagnostic()
       if (!result) return
-      setDiagMsg(`已导出到 ${result.path}（${formatBytes(result.bytes)}）`)
+      setDiagMsg(
+        t('settings.about.msgDiagExported', {
+          path: result.path,
+          size: formatBytes(result.bytes)
+        })
+      )
     } catch (error) {
       setDiagError(true)
-      setDiagMsg(`导出失败：${explainError(error)}`)
+      setDiagMsg(t('settings.about.msgExportFailed', { message: explainError(error) }))
     } finally {
       setDiagBusy(false)
     }
@@ -89,7 +95,7 @@ export function useAboutSettings() {
       await window.api.openLogDir()
     } catch (error) {
       setDiagError(true)
-      setDiagMsg(`打开日志目录失败：${explainError(error)}`)
+      setDiagMsg(t('settings.about.msgOpenLogDirFailed', { message: explainError(error) }))
     }
   }
 
@@ -102,10 +108,17 @@ export function useAboutSettings() {
     try {
       const result = await window.api.metricsExport(format)
       if (!result) return
-      setMetricsMsg(ABOUT_METRICS_EXPORTED(result.path, formatBytes(result.bytes)))
+      setMetricsMsg(
+        t('settings.about.metricsExported', {
+          path: result.path,
+          size: formatBytes(result.bytes)
+        })
+      )
     } catch (error) {
       setMetricsError(true)
-      setMetricsMsg(ABOUT_METRICS_EXPORT_FAILED(explainError(error)))
+      setMetricsMsg(
+        t('settings.about.metricsExportFailed', { message: explainError(error) })
+      )
     } finally {
       setMetricsBusy(false)
     }
@@ -119,10 +132,10 @@ export function useAboutSettings() {
     setMetricsError(false)
     try {
       setMetrics(await window.api.metricsReset())
-      setMetricsMsg(ABOUT_METRICS_CLEARED)
+      setMetricsMsg(t('settings.about.metricsCleared'))
     } catch (error) {
       setMetricsError(true)
-      setMetricsMsg(ABOUT_METRICS_CLEAR_FAILED(explainError(error)))
+      setMetricsMsg(t('settings.about.metricsClearFailed', { message: explainError(error) }))
     } finally {
       setMetricsBusy(false)
     }

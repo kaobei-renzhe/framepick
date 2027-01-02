@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { AutoTagCategory } from '@shared/types'
 import { explainError } from '../../lib/errorHint'
+import { useI18n } from '../../hooks/useI18n'
 
 interface CategoryParams {
   /** 当前是否停在语义搜图页 */
@@ -10,6 +11,7 @@ interface CategoryParams {
 
 /** 分类类目：按图库隔离，进入语义搜图页或换图库时重新读（与原 useEffect 依赖一致） */
 export function useSemanticCategories({ active, library }: CategoryParams) {
+  const { t } = useI18n()
   const [tagCategories, setTagCategories] = useState<AutoTagCategory[] | null>(null)
   const [categoryDraft, setCategoryDraft] = useState('')
   const [categoryEditing, setCategoryEditing] = useState<{ from: string; to: string } | null>(null)
@@ -76,18 +78,18 @@ export function useSemanticCategories({ active, library }: CategoryParams) {
     try {
       const count = await window.api.countTagCategory(name)
       const ok = await window.api.confirm(
-        `删除类目「${name}」？`,
+        t('settings.semantic.confirmRemoveCategoryTitle', { name }),
         count > 0
-          ? `「${name}」下有 ${count} 张自动标注照片，删除后它们会变成未分类；手动打的同名标签会保留。自动标注数据仍保留在库里。`
-          : '删除后这个类目会从列表里消失；手动打的同名标签会保留。'
+          ? t('settings.semantic.confirmRemoveCategoryBodyCount', { name, count })
+          : t('settings.semantic.confirmRemoveCategoryBody')
       )
       if (!ok) return
       const result = await window.api.removeTagCategory(name)
       setTagCategories(result.categories)
       setCategoryMsg(
         result.removed > 0
-          ? `已删除「${name}」，${result.removed} 张自动标注照片显示为未分类`
-          : `已删除「${name}」`
+          ? t('settings.semantic.categoryRemovedWithCount', { name, removed: result.removed })
+          : t('settings.semantic.categoryRemoved', { name })
       )
     } catch (error) {
       setCategoryError(true)

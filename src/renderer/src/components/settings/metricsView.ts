@@ -1,17 +1,6 @@
 import type { MetricsReport } from '@shared/types'
-import {
-  ABOUT_METRICS_CULL,
-  ABOUT_METRICS_IMPORTS,
-  ABOUT_METRICS_LAUNCHES,
-  ABOUT_METRICS_NO,
-  ABOUT_METRICS_PALETTE,
-  ABOUT_METRICS_PENDING,
-  ABOUT_METRICS_PICKBOOK,
-  ABOUT_METRICS_REPLY_NONE,
-  ABOUT_METRICS_STARTUP,
-  ABOUT_METRICS_STARTUP_EMPTY,
-  ABOUT_METRICS_YES
-} from './copy'
+import { translate, type Locale } from '@shared/i18n'
+import { getLocale } from '../../lib/i18n'
 
 export type MetricsLineKey = 'launches' | 'startup' | 'imports' | 'cull' | 'pickbook' | 'palette'
 
@@ -20,38 +9,75 @@ export interface MetricsLine {
   text: string
 }
 
-function replyMark(value: boolean | null): string {
-  if (value === null) return ABOUT_METRICS_PENDING
-  return value ? ABOUT_METRICS_YES : ABOUT_METRICS_NO
+function replyMark(value: boolean | null, locale: Locale): string {
+  if (value === null) return translate(locale, 'settings.about.metricsPending')
+  return value ? translate(locale, 'settings.about.metricsYes') : translate(locale, 'settings.about.metricsNo')
 }
 
-export function metricsLines(report: MetricsReport): MetricsLine[] {
+export function metricsLines(report: MetricsReport, locale: Locale = getLocale()): MetricsLine[] {
   const { launches, startup, imports, cull, pickbook, palette } = report
   const replyRate =
-    pickbook.replyRate === null ? ABOUT_METRICS_REPLY_NONE : `${Math.round(pickbook.replyRate * 100)}%`
+    pickbook.replyRate === null
+      ? translate(locale, 'settings.about.metricsReplyNone')
+      : `${Math.round(pickbook.replyRate * 100)}%`
   return [
     {
       key: 'launches',
-      text: ABOUT_METRICS_LAUNCHES(
-        launches.total,
-        launches.activeDays,
-        replyMark(launches.returnedD1),
-        replyMark(launches.returnedD7)
-      )
+      text: translate(locale, 'settings.about.metricsLaunches', {
+        total: launches.total,
+        activeDays: launches.activeDays,
+        d1: replyMark(launches.returnedD1, locale),
+        d7: replyMark(launches.returnedD7, locale)
+      })
     },
     {
       key: 'startup',
       text:
         startup.firstMs === null || startup.medianMs === null
-          ? ABOUT_METRICS_STARTUP_EMPTY
-          : ABOUT_METRICS_STARTUP(startup.firstMs, startup.medianMs)
+          ? translate(locale, 'settings.about.metricsStartupEmpty')
+          : translate(locale, 'settings.about.metricsStartup', {
+              firstMs: startup.firstMs,
+              medianMs: startup.medianMs
+            })
     },
     {
       key: 'imports',
-      text: ABOUT_METRICS_IMPORTS(imports.firstStarted, imports.firstCompleted, imports.itemsAdded)
+      text: translate(locale, 'settings.about.metricsImports', {
+        started: translate(
+          locale,
+          imports.firstStarted
+            ? 'settings.about.metricsStarted'
+            : 'settings.about.metricsNotStarted'
+        ),
+        completed: translate(
+          locale,
+          imports.firstCompleted
+            ? 'settings.about.metricsCompleted'
+            : 'settings.about.metricsNotCompleted'
+        ),
+        itemsAdded: imports.itemsAdded
+      })
     },
-    { key: 'cull', text: ABOUT_METRICS_CULL(cull.started, cull.completed) },
-    { key: 'pickbook', text: ABOUT_METRICS_PICKBOOK(pickbook.exports, replyRate) },
-    { key: 'palette', text: ABOUT_METRICS_PALETTE(palette.opened, palette.executed) }
+    {
+      key: 'cull',
+      text: translate(locale, 'settings.about.metricsCull', {
+        started: cull.started,
+        completed: cull.completed
+      })
+    },
+    {
+      key: 'pickbook',
+      text: translate(locale, 'settings.about.metricsPickbook', {
+        exports: pickbook.exports,
+        replyRate
+      })
+    },
+    {
+      key: 'palette',
+      text: translate(locale, 'settings.about.metricsPalette', {
+        opened: palette.opened,
+        executed: palette.executed
+      })
+    }
   ]
 }

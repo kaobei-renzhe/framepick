@@ -4,10 +4,9 @@ import type { MessageKey } from '@shared/i18n'
 import { Button, Modal, SwitchRow } from '../ui'
 import { useI18n } from '../../hooks/useI18n'
 import type { useAgentAccess } from './useAgentAccess'
-import { agentErrorKey, deriveAgentConnection } from './agentConnection'
+import { AGENT_ERROR_CODES, agentErrorKey, deriveAgentConnection } from './agentConnection'
 import { AgentAuditSection } from './AgentAuditSection'
 import { Card, Collapsible, Note, PanelIntro, Section } from './shared'
-import { AGENT_ERROR_CODES } from './copy'
 
 const CLIENTS: ReadonlyArray<{ nameKey: MessageKey; textKey: MessageKey }> = [
   { nameKey: 'settings.agent.client.trae.name', textKey: 'settings.agent.client.trae.text' },

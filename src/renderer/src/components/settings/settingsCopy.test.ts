@@ -4,10 +4,8 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { translate } from '@shared/i18n'
 import { LLM_CAPABILITY_IDS } from '@shared/llm'
-import { AGENT_ERROR_CODES } from './copy'
-import { agentErrorKey } from './agentConnection'
+import { AGENT_ERROR_CODES, agentErrorKey } from './agentConnection'
 import { CAPABILITY_SHORT_KEY, CAPABILITY_TITLE_KEY } from './llmText'
-import * as copy from './copy'
 
 const SETTINGS_DIR = fileURLToPath(new URL('.', import.meta.url))
 const COMPONENTS_DIR = fileURLToPath(new URL('..', import.meta.url))
@@ -52,18 +50,18 @@ describe('设置页关键文案与边界', () => {
       expect(text, `${file} 不应含原生 <select`).not.toMatch(/<select[\s>]/)
       expect(text, `${file} 不应出现「外部 Agent」`).not.toContain('外部 Agent')
     }
-    const portraitCopy = `${copy.SEMANTIC_PORTRAIT_DESC}${copy.SEMANTIC_PORTRAIT_SCOPE}`
+    const portraitCopy = `${translate('zh-CN', 'settings.semantic.portraitDesc')}${translate('zh-CN', 'settings.semantic.portraitScope')}`
     expect(portraitCopy).toContain('person'); expect(portraitCopy).not.toMatch(/车辆|动物|家具|通用物体/)
-    expect(copy.SEMANTIC_CATEGORY_DETAIL).toContain('上限 30 个'); expect(copy.SEMANTIC_CATEGORY_DETAIL).toContain('12 字')
-    expect(copy.ABOUT_UNINSTALL_NOTE).toContain('卸载拾帧不会删除以上任何文件')
+    expect(translate('zh-CN', 'settings.semantic.categoryDetail')).toContain('上限 30 个'); expect(translate('zh-CN', 'settings.semantic.categoryDetail')).toContain('12 字')
+    expect(translate('zh-CN', 'settings.about.uninstallNote')).toContain('卸载拾帧不会删除以上任何文件')
   })
 
   it('本地使用统计说明、按钮与匿名口径文案齐全', () => {
-    expect(copy.ABOUT_METRICS_DESC).toContain('不会上传'); expect(copy.ABOUT_METRICS_DESC).toContain('不含照片、文件名、路径、账号或会话内容')
-    expect(copy.ABOUT_METRICS_LOADING).toBe('正在读取本地统计…'); expect(copy.ABOUT_METRICS_EXPORT_JSON).toBe('导出 JSON…')
-    expect(copy.ABOUT_METRICS_EXPORT_CSV).toBe('导出 CSV…'); expect(copy.ABOUT_METRICS_CLEAR).toBe('清空统计')
-    expect(copy.ABOUT_METRICS_CLEAR_CONFIRM).toBe('确认清空？')
-    expect(copy.ABOUT_METRICS_EXPORTED('/tmp/a.json', '1 KB')).toBe('已导出到 /tmp/a.json（1 KB）'); expect(copy.ABOUT_METRICS_CLEARED).toBe('已清空本地统计')
+    expect(translate('zh-CN', 'settings.about.metricsDesc')).toContain('不会上传'); expect(translate('zh-CN', 'settings.about.metricsDesc')).toContain('不含照片、文件名、路径、账号或会话内容')
+    expect(translate('zh-CN', 'settings.about.metricsLoading')).toBe('正在读取本地统计…'); expect(translate('zh-CN', 'settings.about.metricsExportJson')).toBe('导出 JSON…')
+    expect(translate('zh-CN', 'settings.about.metricsExportCsv')).toBe('导出 CSV…'); expect(translate('zh-CN', 'settings.about.metricsClear')).toBe('清空统计')
+    expect(translate('zh-CN', 'settings.about.metricsClearConfirm')).toBe('确认清空？')
+    expect(translate('zh-CN', 'settings.about.metricsExported', { path: '/tmp/a.json', size: '1 KB' })).toBe('已导出到 /tmp/a.json（1 KB）'); expect(translate('zh-CN', 'settings.about.metricsCleared')).toBe('已清空本地统计')
   })
 
   it('写权限二次确认与审计导出文案齐全，confirm_denied 有明确说明', () => {

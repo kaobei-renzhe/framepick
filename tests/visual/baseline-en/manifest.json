@@ -28,6 +28,12 @@
       "state": "空态：尚未创建图库；三步都未完成，当前步「建库」高亮"
     },
     {
+      "id": "18-about-metrics",
+      "file": "18-about-metrics.png",
+      "description": "设置 → 关于页「本地使用统计」（批次 5-B 新增）",
+      "state": "启动前写 userData/metrics.json 种子（launches 11 / days 今天-10、-9、-3、今天 / startupSamples 50×900 / imports 2·1·24 / cull 2·1 / pickbook 3·[11,12,13]·[11] / palette 7·4）；应用启动后 launches=12、中位仍 900；25-settings-about 后滚到底，逐行比对 6 条 [data-metrics-line]（字典模板 + 种子值）+ 导出 JSON… / 导出 CSV… / 清空统计三个按钮"
+    },
+    {
       "id": "19-agent-write-confirm",
       "file": "19-agent-write-confirm.png",
       "description": "AI 助手接入页写权限二次确认弹窗（批次 5-C 新增）",
@@ -44,6 +50,24 @@
       "file": "22-settings-agent.png",
       "description": "设置弹层 · AI 助手接入页（未开放连接状态）",
       "state": "21-settings-llm 后 → 切「AI 助手接入」tab 并滚到顶部 → 标题 / 说明 / 连接状态行（未开放外部连接）+ 两个开关（关）+ 边界说明 + 客户端入口 4 项 + 高级设置折叠 + 最近调用空态"
+    },
+    {
+      "id": "23-settings-semantic",
+      "file": "23-settings-semantic.png",
+      "description": "设置弹层 · 语义搜图页（语义模型 / 人像检测模型）",
+      "state": "05-settings 后切「语义搜图」tab 并滚到顶部 → 语义模型 2 张卡片（Chinese-CLIP 使用中 · 182 MB · 512 维 · 中文 强 / 速度 快 / 适合 中文物体 / 场景 · 已索引 0/24；SigLIP 2 未下载 · 393 MB · 768 维 · 中文 弱 / 速度 中 / 适合 多语言 / 零样本分类 · 已索引 0/24 · 下载并使用）+ 人像检测模型（未导入 · 可选 · 约 43 MB · 选择文件 + .onnx · 43,102,531 字节）+ 视口底部可见的自动索引标题；模型说明 / 取舍标签 / 人像说明为字典文案"
+    },
+    {
+      "id": "24-settings-storage",
+      "file": "24-settings-storage.png",
+      "description": "设置弹层 · 存储位置页（滚到底：写入 .xmp 尾部 / 数据管理与备份恢复 / 高级设置折叠）",
+      "state": "23-settings-semantic 后 → 切「存储位置」tab → 等存储 / 缩略图 / XMP / 数据管理数据读回并稳定 → 连滚三帧到底并断言最大滚动位（顶部「图库目录」含 .smoke/visual-<时间戳> 运行期路径，不纳入像素基线）→ 写入 .xmp 尾部（启用写入 .xmp / 忽略外部修改 / 导出全部 XMP / 检查外部修改 / 短注）+ 数据管理与备份恢复（自动备份 / 自动备份设置 / 导出配置 / 导入配置 / 边界说明）+ 折叠的高级设置"
+    },
+    {
+      "id": "25-settings-about",
+      "file": "25-settings-about.png",
+      "description": "设置弹层 · 关于页顶部（版本与更新 / 诊断日志 / 本地使用统计开头）",
+      "state": "24-settings-storage 后 → 切「关于」tab 并滚到顶部 → 拾帧 / 版本 0.10.1 / 检查更新按钮 / 诊断日志（说明 + 导出诊断日志 / 打开日志目录）/ 本地使用统计（说明 + 6 行统计开头）；随后滚到底截取 18-about-metrics"
     }
   ]
 }

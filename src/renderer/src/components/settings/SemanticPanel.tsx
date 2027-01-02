@@ -1,6 +1,7 @@
 import { Upload } from 'lucide-react'
 import type { Folder } from '@shared/types'
 import { formatBytes } from '../../lib/format'
+import { useI18n } from '../../hooks/useI18n'
 import { Button, SwitchRow } from '../ui'
 import type { useSemanticModels } from './useSemanticModels'
 import type { useSemanticCategories } from './useSemanticCategories'
@@ -9,15 +10,11 @@ import { SemanticCategoriesSection } from './SemanticCategoriesSection'
 import { SemanticScopeSection } from './SemanticScopeSection'
 import { Card, Collapsible, Note, PanelIntro, Section } from './shared'
 import {
-  SEMANTIC_AUTO_INDEX_DESC,
-  SEMANTIC_AUTO_INDEX_DETAIL,
-  SEMANTIC_CATEGORY_DETAIL,
-  SEMANTIC_MODEL_DESC,
-  SEMANTIC_MODEL_DETAIL,
-  SEMANTIC_PORTRAIT_DESC,
-  SEMANTIC_PORTRAIT_SCOPE,
-  SEMANTIC_PURPOSE
-} from './copy'
+  MODEL_BEST_FOR_KEY,
+  MODEL_NOTE_KEY,
+  MODEL_SPEED_KEY,
+  MODEL_ZH_STRENGTH_KEY
+} from './semanticText'
 
 interface SemanticPanelProps {
   folders: Folder[]
@@ -28,6 +25,7 @@ interface SemanticPanelProps {
 
 /** 语义搜图页：五组主区 + 默认折叠的模型 / 索引 / 类目细节 */
 export function SemanticPanel({ folders, models, categories, scope }: SemanticPanelProps) {
+  const { t } = useI18n()
   const {
     autoClip,
     embeddingModels,
@@ -46,10 +44,10 @@ export function SemanticPanel({ folders, models, categories, scope }: SemanticPa
 
   return (
     <>
-      <PanelIntro>{SEMANTIC_PURPOSE}</PanelIntro>
+      <PanelIntro>{t('settings.semantic.purpose')}</PanelIntro>
 
-      <Section title="语义模型">
-        <Note>{SEMANTIC_MODEL_DESC}</Note>
+      <Section title={t('settings.semantic.modelSection')}>
+        <Note>{t('settings.semantic.modelDesc')}</Note>
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] divide-y divide-[var(--border)]">
           {embeddingModels ? (
             embeddingModels.map((model) => (
@@ -58,24 +56,29 @@ export function SemanticPanel({ folders, models, categories, scope }: SemanticPa
                   <span className="fs-3">{model.label}</span>
                   {model.active && (
                     <span className="fs-1 px-1.5 py-[1px] rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]">
-                      使用中
+                      {t('settings.semantic.badgeActive')}
                     </span>
                   )}
                   {!model.ready && (
                     <span className="fs-1 px-1.5 py-[1px] rounded-lg border border-[var(--border)] bg-[var(--panel)] text-[var(--faint)]">
-                      未下载
+                      {t('settings.semantic.badgeNotDownloaded')}
                     </span>
                   )}
                   <span className="ml-auto fs-1 text-[var(--faint)] tabular-nums">
-                    {formatBytes(model.bytes)} · {model.dim} 维
+                    {t('settings.semantic.modelMeta', {
+                      size: formatBytes(model.bytes),
+                      dim: model.dim
+                    })}
                   </span>
                 </div>
-                <div className="fs-1 text-[var(--faint)] mt-0.5 leading-4">{model.note}</div>
+                <div className="fs-1 text-[var(--faint)] mt-0.5 leading-4">
+                  {t(MODEL_NOTE_KEY[model.id])}
+                </div>
                 <div className="mt-1 flex flex-wrap items-center gap-1 fs-1 text-[var(--faint)]">
                   {[
-                    ['中文', model.zhStrength],
-                    ['速度', model.speed],
-                    ['适合', model.bestFor]
+                    [t('settings.semantic.metaZh'), t(MODEL_ZH_STRENGTH_KEY[model.id])],
+                    [t('settings.semantic.metaSpeed'), t(MODEL_SPEED_KEY[model.id])],
+                    [t('settings.semantic.metaBestFor'), t(MODEL_BEST_FOR_KEY[model.id])]
                   ].map(([key, value]) => (
                     <span
                       key={key}
@@ -87,7 +90,10 @@ export function SemanticPanel({ folders, models, categories, scope }: SemanticPa
                 </div>
                 <div className="flex items-center gap-2 mt-1.5">
                   <span className="fs-1 text-[var(--faint)] tabular-nums">
-                    已索引 {model.indexed}/{model.total}
+                    {t('settings.semantic.indexedCount', {
+                      indexed: model.indexed,
+                      total: model.total
+                    })}
                   </span>
                   <div className="ml-auto">
                     {model.active && model.ready ? null : model.ready ? (
@@ -97,7 +103,7 @@ export function SemanticPanel({ folders, models, categories, scope }: SemanticPa
                         disabled={modelBusy !== null}
                         onClick={() => void useExistingModel(model)}
                       >
-                        切换使用
+                        {t('settings.semantic.useThisModel')}
                       </Button>
                     ) : (
                       <Button
@@ -106,7 +112,9 @@ export function SemanticPanel({ folders, models, categories, scope }: SemanticPa
                         disabled={modelBusy !== null}
                         onClick={() => void downloadAndSwitchModel(model)}
                       >
-                        {modelBusy === model.id ? '下载中…' : '下载并使用'}
+                        {modelBusy === model.id
+                          ? t('settings.semantic.downloading')
+                          : t('settings.semantic.downloadAndUse')}
                       </Button>
                     )}
                   </div>
@@ -115,7 +123,7 @@ export function SemanticPanel({ folders, models, categories, scope }: SemanticPa
             ))
           ) : (
             <div className="px-3 py-2">
-              <Note>正在读取…</Note>
+              <Note>{t('settings.semantic.loading')}</Note>
             </div>
           )}
         </div>
@@ -125,7 +133,7 @@ export function SemanticPanel({ folders, models, categories, scope }: SemanticPa
       <Section
         title={
           <span className="flex items-center gap-2">
-            人像检测模型
+            {t('settings.semantic.portraitSection')}
             <span
               className={`rounded-lg border px-1.5 py-[1px] fs-1 ${
                 portraitStatus?.modelReady
@@ -133,14 +141,16 @@ export function SemanticPanel({ folders, models, categories, scope }: SemanticPa
                   : 'border-[var(--border)] text-[var(--faint)]'
               }`}
             >
-              {portraitStatus?.modelReady ? '已就绪' : '未导入'}
+              {portraitStatus?.modelReady
+                ? t('settings.semantic.badgeReady')
+                : t('settings.semantic.badgeNotImported')}
             </span>
           </span>
         }
-        hint="可选 · 约 43 MB"
+        hint={t('settings.semantic.portraitHint')}
       >
         <Card className="space-y-2">
-          <Note>{SEMANTIC_PORTRAIT_DESC}</Note>
+          <Note>{t('settings.semantic.portraitDesc')}</Note>
           <div className="flex flex-wrap items-center gap-1.5">
             <Button
               size="sm"
@@ -149,7 +159,7 @@ export function SemanticPanel({ folders, models, categories, scope }: SemanticPa
               disabled={portraitBusy}
               onClick={() => void importPortraitModel()}
             >
-              {portraitBusy ? '处理中…' : '选择文件'}
+              {portraitBusy ? t('settings.semantic.processing') : t('settings.semantic.chooseFile')}
             </Button>
             {portraitStatus?.modelReady && (
               <Button
@@ -159,10 +169,12 @@ export function SemanticPanel({ folders, models, categories, scope }: SemanticPa
                 disabled={portraitBusy}
                 onClick={() => void removePortraitModel()}
               >
-                移除
+                {t('settings.semantic.remove')}
               </Button>
             )}
-            <span className="ml-auto fs-1 text-[var(--faint)]">.onnx · 43,102,531 字节</span>
+            <span className="ml-auto fs-1 text-[var(--faint)]">
+              {t('settings.semantic.portraitFileMeta')}
+            </span>
           </div>
           {portraitMsg && (
             <Note tone={portraitError ? 'danger' : 'accent'}>{portraitMsg}</Note>
@@ -170,15 +182,19 @@ export function SemanticPanel({ folders, models, categories, scope }: SemanticPa
         </Card>
       </Section>
 
-      <Section title="自动索引">
+      <Section title={t('settings.semantic.autoIndexSection')}>
         <Card>
           <SwitchRow
-            label="空闲时自动建立索引"
-            description={SEMANTIC_AUTO_INDEX_DESC}
+            label={t('settings.semantic.autoIndexLabel')}
+            description={t('settings.semantic.autoIndexDesc')}
             checked={Boolean(autoClip)}
             disabled={autoClip === null}
             onChange={() => void toggleAutoClip()}
-            toggleTitle={autoClip ? '关闭空闲时自动建立索引' : '开启空闲时自动建立索引'}
+            toggleTitle={
+              autoClip
+                ? t('settings.semantic.autoIndexToggleOff')
+                : t('settings.semantic.autoIndexToggleOn')
+            }
           />
         </Card>
       </Section>
@@ -188,24 +204,23 @@ export function SemanticPanel({ folders, models, categories, scope }: SemanticPa
 
       <Collapsible>
         <div>
-          <div className="fs-2 text-[var(--text)]">语义模型细节</div>
-          <Note className="mt-1">{SEMANTIC_MODEL_DETAIL}</Note>
+          <div className="fs-2 text-[var(--text)]">{t('settings.semantic.modelDetailTitle')}</div>
+          <Note className="mt-1">{t('settings.semantic.modelDetail')}</Note>
         </div>
         <div>
-          <div className="fs-2 text-[var(--text)]">人像检测范围与模型来源</div>
-          <Note className="mt-1">{SEMANTIC_PORTRAIT_SCOPE}</Note>
-          <Note className="mt-1">
-            需要的话可以从 Xenova/detr-resnet-50 的 onnx/model_quantized.onnx
-            获取，放到本机任意位置后在这里选择即可。
-          </Note>
+          <div className="fs-2 text-[var(--text)]">{t('settings.semantic.portraitScopeTitle')}</div>
+          <Note className="mt-1">{t('settings.semantic.portraitScope')}</Note>
+          <Note className="mt-1">{t('settings.semantic.portraitSourceNote')}</Note>
         </div>
         <div>
-          <div className="fs-2 text-[var(--text)]">自动索引细节</div>
-          <Note className="mt-1">{SEMANTIC_AUTO_INDEX_DETAIL}</Note>
+          <div className="fs-2 text-[var(--text)]">{t('settings.semantic.autoIndexDetailTitle')}</div>
+          <Note className="mt-1">{t('settings.semantic.autoIndexDetail')}</Note>
         </div>
         <div>
-          <div className="fs-2 text-[var(--text)]">分类类目细节</div>
-          <Note className="mt-1">{SEMANTIC_CATEGORY_DETAIL}</Note>
+          <div className="fs-2 text-[var(--text)]">
+            {t('settings.semantic.categoryDetailTitle')}
+          </div>
+          <Note className="mt-1">{t('settings.semantic.categoryDetail')}</Note>
         </div>
       </Collapsible>
     </>

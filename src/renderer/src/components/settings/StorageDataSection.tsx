@@ -1,12 +1,8 @@
 import { Download, Upload } from 'lucide-react'
+import { useI18n } from '../../hooks/useI18n'
 import { Button, FieldRow } from '../ui'
 import type { useConfigTransfer } from './useConfigTransfer'
 import { Card, Note, Section } from './shared'
-import {
-  STORAGE_AUTO_BACKUP_DESC,
-  STORAGE_BACKUP_BOUNDARY,
-  STORAGE_CONFIG_DESC
-} from './copy'
 
 interface StorageDataSectionProps {
   transfer: ReturnType<typeof useConfigTransfer>
@@ -15,6 +11,7 @@ interface StorageDataSectionProps {
 
 /** 数据管理与备份恢复：自动备份入口 + 从关于页整组迁入的配置导出 / 导入 */
 export function StorageDataSection({ transfer, onOpenAutoBackup }: StorageDataSectionProps) {
+  const { t } = useI18n()
   const {
     transferMsg,
     transferError,
@@ -25,16 +22,16 @@ export function StorageDataSection({ transfer, onOpenAutoBackup }: StorageDataSe
   } = transfer
 
   return (
-    <Section title="数据管理与备份恢复">
+    <Section title={t('settings.storage.dataSection')}>
       <Card className="space-y-3">
-        <FieldRow title="自动备份" description={STORAGE_AUTO_BACKUP_DESC}>
+        <FieldRow title={t('settings.storage.autoBackup')} description={t('settings.storage.autoBackupDesc')}>
           <Button size="sm" className="px-2" onClick={onOpenAutoBackup}>
-            自动备份设置
+            {t('settings.storage.autoBackupSettings')}
           </Button>
         </FieldRow>
 
         <div className="space-y-2 border-t border-[var(--border)] pt-2">
-          <Note>{STORAGE_CONFIG_DESC}</Note>
+          <Note>{t('settings.storage.configDesc')}</Note>
           <div className="flex flex-wrap items-center gap-1.5">
             <Button
               size="sm"
@@ -43,7 +40,9 @@ export function StorageDataSection({ transfer, onOpenAutoBackup }: StorageDataSe
               onClick={() => void exportConfig()}
               disabled={transferBusy !== null}
             >
-              {transferBusy === 'export' ? '导出中…' : '导出配置'}
+              {transferBusy === 'export'
+                ? t('settings.storage.exporting')
+                : t('settings.storage.exportConfig')}
             </Button>
             <Button
               size="sm"
@@ -52,7 +51,9 @@ export function StorageDataSection({ transfer, onOpenAutoBackup }: StorageDataSe
               onClick={() => void importConfig()}
               disabled={transferBusy !== null}
             >
-              {transferBusy === 'import' ? '导入中…' : '导入配置'}
+              {transferBusy === 'import'
+                ? t('settings.storage.importing')
+                : t('settings.storage.importConfig')}
             </Button>
             {needReload && (
               <Button
@@ -61,7 +62,7 @@ export function StorageDataSection({ transfer, onOpenAutoBackup }: StorageDataSe
                 className="px-2"
                 onClick={() => window.location.reload()}
               >
-                重新载入界面
+                {t('settings.storage.reloadUi')}
               </Button>
             )}
           </div>
@@ -76,7 +77,7 @@ export function StorageDataSection({ transfer, onOpenAutoBackup }: StorageDataSe
           )}
         </div>
 
-        <Note>{STORAGE_BACKUP_BOUNDARY}</Note>
+        <Note>{t('settings.storage.backupBoundary')}</Note>
       </Card>
     </Section>
   )

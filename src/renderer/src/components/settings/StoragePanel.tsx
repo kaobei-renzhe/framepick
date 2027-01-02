@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { FileText } from 'lucide-react'
 import { THUMB_CACHE_LIMIT_DEFAULT, THUMB_CACHE_LIMIT_OPTIONS } from '@shared/thumbs'
 import { formatBytes } from '../../lib/format'
+import { useI18n } from '../../hooks/useI18n'
 import AutoBackupDialog from '../AutoBackupDialog'
 import Progress from '../Progress'
 import { Button, FieldRow, Select, SwitchRow } from '../ui'
@@ -10,14 +11,6 @@ import type { useXmpSettings } from './useXmpSettings'
 import type { useConfigTransfer } from './useConfigTransfer'
 import { StorageDataSection } from './StorageDataSection'
 import { Card, Collapsible, Note, PanelIntro, Section } from './shared'
-import {
-  STORAGE_INDEX_DESC,
-  STORAGE_PURPOSE,
-  STORAGE_THUMB_DESC,
-  STORAGE_THUMB_DETAIL,
-  STORAGE_XMP_DESC,
-  STORAGE_XMP_DETAIL
-} from './copy'
 
 interface StoragePanelProps {
   settings: ReturnType<typeof useStorageSettings>
@@ -28,6 +21,7 @@ interface StoragePanelProps {
 
 /** 存储位置页：四组主区（索引 / 缩略图 / XMP / 数据管理与备份恢复）+ 默认折叠细节 */
 export function StoragePanel({ settings, xmpState, transfer, onNotify }: StoragePanelProps) {
+  const { t } = useI18n()
   const [autoBackupOpen, setAutoBackupOpen] = useState(false)
   const {
     storage,
@@ -46,28 +40,26 @@ export function StoragePanel({ settings, xmpState, transfer, onNotify }: Storage
 
   const limitOptions = THUMB_CACHE_LIMIT_OPTIONS.map((option) => ({
     value: String(option.value),
-    label: option.label
+    label: t(option.labelKey)
   }))
 
   return (
     <>
-      <PanelIntro>{STORAGE_PURPOSE}</PanelIntro>
+      <PanelIntro>{t('settings.storage.purpose')}</PanelIntro>
 
-      <Section title="图库目录与索引缓存">
+      <Section title={t('settings.storage.locationSection')}>
         {!storage ? (
-          <Note>正在读取…</Note>
+          <Note>{t('settings.storage.loading')}</Note>
         ) : (
           <Card className="space-y-2">
             <div>
-              <div className="fs-2 text-[var(--faint)]">图库目录（原图所在）</div>
+              <div className="fs-2 text-[var(--faint)]">{t('settings.storage.libraryDirLabel')}</div>
               <div className="break-all fs-2 leading-[1.55] text-[var(--text)] select-text">
                 {storage.library}
               </div>
             </div>
             <div>
-              <div className="fs-2 text-[var(--faint)]">
-                索引与缓存（图库的数据文件、缩略图、预览）
-              </div>
+              <div className="fs-2 text-[var(--faint)]">{t('settings.storage.indexDirLabel')}</div>
               <div className="break-all fs-2 leading-[1.55] text-[var(--text)] select-text">
                 {storage.indexDir}
               </div>
@@ -78,9 +70,9 @@ export function StoragePanel({ settings, xmpState, transfer, onNotify }: Storage
                 className="px-2"
                 disabled={indexBusy}
                 onClick={() => void moveIndex(undefined)}
-                title="把图库的数据文件和缩略图缓存搬到别的文件夹，原图不动"
+                title={t('settings.storage.changeLocationTitle')}
               >
-                {indexBusy ? '移动中…' : '更改位置…'}
+                {indexBusy ? t('settings.storage.moving') : t('settings.storage.changeLocation')}
               </Button>
               {storage.indexDir !== storage.library && (
                 <Button
@@ -90,45 +82,47 @@ export function StoragePanel({ settings, xmpState, transfer, onNotify }: Storage
                   disabled={indexBusy}
                   onClick={() => void moveIndex(null)}
                 >
-                  放回图库目录
+                  {t('settings.storage.resetLocation')}
                 </Button>
               )}
             </div>
-            <Note>{STORAGE_INDEX_DESC}</Note>
+            <Note>{t('settings.storage.indexDesc')}</Note>
             {indexMsg && <Note tone="accent">{indexMsg}</Note>}
           </Card>
         )}
       </Section>
 
-      <Section title="缩略图缓存">
+      <Section title={t('settings.storage.thumbSection')}>
         <Card className="space-y-2">
           {!thumbStats ? (
-            <Note>统计中…</Note>
+            <Note>{t('settings.storage.thumbCounting')}</Note>
           ) : (
             <>
               <div className="grid grid-cols-3 gap-2">
                 {[
-                  { label: '低 260px', data: thumbStats.low },
-                  { label: '中 720px', data: thumbStats.mid },
-                  { label: '高 1440px', data: thumbStats.high }
+                  { label: t('settings.storage.tierLow'), data: thumbStats.low },
+                  { label: t('settings.storage.tierMid'), data: thumbStats.mid },
+                  { label: t('settings.storage.tierHigh'), data: thumbStats.high }
                 ].map(({ label, data }) => (
                   <div key={label}>
                     <div className="fs-1 text-[var(--faint)]">{label}</div>
                     <div className="fs-2 text-[var(--text)] tabular-nums">
                       {formatBytes(data.bytes)}
                     </div>
-                    <div className="fs-1 text-[var(--faint)] tabular-nums">{data.count} 张</div>
+                    <div className="fs-1 text-[var(--faint)] tabular-nums">
+                      {t('settings.storage.thumbCount', { count: data.count })}
+                    </div>
                   </div>
                 ))}
               </div>
-              <FieldRow title="高清上限" align="center">
+              <FieldRow title={t('settings.storage.highLimitLabel')} align="center">
                 <Select
                   className="w-[104px]"
-                  aria-label="高清上限"
+                  aria-label={t('settings.storage.highLimitLabel')}
                   value={String(thumbLimit ?? THUMB_CACHE_LIMIT_DEFAULT)}
                   onChange={(value) => void changeLimit(Number(value))}
                   disabled={limitBusy || thumbLimit === null}
-                  title="超过上限时自动删最久没看的高清图"
+                  title={t('settings.storage.highLimitTitle')}
                   options={limitOptions}
                 />
               </FieldRow>
@@ -138,9 +132,9 @@ export function StoragePanel({ settings, xmpState, transfer, onNotify }: Storage
                   className="px-2"
                   disabled={thumbBusy || thumbStats.high.count === 0}
                   onClick={() => void clearThumbs('high')}
-                  title="只删 1440px 那档，日常浏览不受影响"
+                  title={t('settings.storage.clearHighTitle')}
                 >
-                  {thumbBusy ? '清理中…' : '清理高清缓存'}
+                  {thumbBusy ? t('settings.storage.clearing') : t('settings.storage.clearHighThumbs')}
                 </Button>
                 <Button
                   size="sm"
@@ -148,12 +142,12 @@ export function StoragePanel({ settings, xmpState, transfer, onNotify }: Storage
                   className="px-2"
                   disabled={thumbBusy}
                   onClick={() => void clearThumbs('all')}
-                  title="三档全删，之后按需重新生成"
+                  title={t('settings.storage.rebuildAllTitle')}
                 >
-                  全部重建
+                  {t('settings.storage.rebuildAll')}
                 </Button>
               </div>
-              <Note>{STORAGE_THUMB_DESC}</Note>
+              <Note>{t('settings.storage.thumbDesc')}</Note>
               {thumbMsg && <Note tone="accent">{thumbMsg}</Note>}
             </>
           )}
@@ -163,29 +157,37 @@ export function StoragePanel({ settings, xmpState, transfer, onNotify }: Storage
       <Section
         title={
           <span className="flex items-center gap-1.5">
-            <FileText size={14} /> 写入照片信息（.xmp）
+            <FileText size={14} /> {t('settings.storage.xmpSection')}
           </span>
         }
       >
         {!xmp ? (
-          <Note>正在读取…</Note>
+          <Note>{t('settings.storage.loading')}</Note>
         ) : (
           <Card className="space-y-2">
             <SwitchRow
-              label="启用写入 .xmp"
-              description={STORAGE_XMP_DESC}
+              label={t('settings.storage.xmpEnableLabel')}
+              description={t('settings.storage.xmpDesc')}
               checked={xmp.enabled}
               onChange={(next) => void changeXmp({ enabled: next })}
-              toggleTitle={xmp.enabled ? '停止写入 .xmp' : '开始写入 .xmp'}
+              toggleTitle={
+                xmp.enabled
+                  ? t('settings.storage.xmpToggleOff')
+                  : t('settings.storage.xmpToggleOn')
+              }
             />
             <div className="border-t border-[var(--border)] pt-2">
               <SwitchRow
-                label="忽略外部修改"
-                description="Lightroom 等软件改过 .xmp 时不再提示导入，拾帧保持自己的判断。"
+                label={t('settings.storage.xmpIgnoreLabel')}
+                description={t('settings.storage.xmpIgnoreDesc')}
                 checked={xmp.ignoreExternal}
                 disabled={!xmp.enabled}
                 onChange={(next) => void changeXmp({ ignoreExternal: next })}
-                toggleTitle={xmp.ignoreExternal ? '恢复外部修改提示' : '忽略外部修改'}
+                toggleTitle={
+                  xmp.ignoreExternal
+                    ? t('settings.storage.xmpPromptRestore')
+                    : t('settings.storage.xmpPromptIgnore')
+                }
               />
             </div>
             <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--border)] pt-2">
@@ -194,9 +196,9 @@ export function StoragePanel({ settings, xmpState, transfer, onNotify }: Storage
                 className="px-2"
                 disabled={xmpBusy}
                 onClick={() => void exportAllXmp()}
-                title="为所有照片生成 .xmp，用于迁移到 Lightroom 等软件"
+                title={t('settings.storage.exportAllXmpTitle')}
               >
-                导出全部 XMP
+                {t('settings.storage.exportAllXmp')}
               </Button>
               <Button
                 size="sm"
@@ -204,16 +206,20 @@ export function StoragePanel({ settings, xmpState, transfer, onNotify }: Storage
                 className="px-2"
                 disabled={xmpBusy || !xmp.enabled}
                 onClick={() => void checkXmp()}
-                title="检查照片信息有没有被别的软件改过"
+                title={t('settings.storage.checkExternalTitle')}
               >
-                检查外部修改
+                {t('settings.storage.checkExternal')}
               </Button>
-              <Note>开启后导入新照片会读取同名 XMP</Note>
+              <Note>{t('settings.storage.xmpImportNote')}</Note>
             </div>
             {xmpProgress && (
               <div>
                 <div className="flex items-center justify-between fs-1 text-[var(--faint)]">
-                  <span>{xmpProgress.phase === 'write' ? '正在写 XMP' : '正在检查外部修改'}</span>
+                  <span>
+                    {xmpProgress.phase === 'write'
+                      ? t('settings.storage.xmpProgressWriting')
+                      : t('settings.storage.xmpProgressChecking')}
+                  </span>
                   <span className="tabular-nums">
                     {xmpProgress.done}/{xmpProgress.total}
                   </span>
@@ -224,7 +230,7 @@ export function StoragePanel({ settings, xmpState, transfer, onNotify }: Storage
                       ? Math.round((xmpProgress.done / xmpProgress.total) * 100)
                       : 0
                   }
-                  label="写入 XMP 进度"
+                  label={t('settings.storage.xmpProgressLabel')}
                   className="mt-1"
                 />
                 <div className="mt-1 truncate fs-1 text-[var(--faint)]">
@@ -241,12 +247,12 @@ export function StoragePanel({ settings, xmpState, transfer, onNotify }: Storage
 
       <Collapsible>
         <div>
-          <div className="fs-2 text-[var(--text)]">缩略图缓存细节</div>
-          <Note className="mt-1">{STORAGE_THUMB_DETAIL}</Note>
+          <div className="fs-2 text-[var(--text)]">{t('settings.storage.thumbDetailTitle')}</div>
+          <Note className="mt-1">{t('settings.storage.thumbDetail')}</Note>
         </div>
         <div>
-          <div className="fs-2 text-[var(--text)]">写入 .xmp 细节</div>
-          <Note className="mt-1">{STORAGE_XMP_DETAIL}</Note>
+          <div className="fs-2 text-[var(--text)]">{t('settings.storage.xmpDetailTitle')}</div>
+          <Note className="mt-1">{t('settings.storage.xmpDetail')}</Note>
         </div>
       </Collapsible>
 
@@ -256,8 +262,11 @@ export function StoragePanel({ settings, xmpState, transfer, onNotify }: Storage
           onSaved={(saved) => {
             onNotify?.(
               saved.enabled
-                ? `自动备份已开启 · 每 ${saved.intervalDays} 天 · 保留 ${saved.keep} 份`
-                : '自动备份已关闭'
+                ? t('settings.storage.autoBackupEnabled', {
+                    days: saved.intervalDays,
+                    keep: saved.keep
+                  })
+                : t('settings.storage.autoBackupDisabled')
             )
           }}
         />

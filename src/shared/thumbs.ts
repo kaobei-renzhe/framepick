@@ -74,12 +74,12 @@ export type ThumbCacheTarget = 'high' | 'all'
 /** 高清缓存上限（MB），0 = 不限 */
 export const THUMB_CACHE_LIMIT_DEFAULT = 2048
 
-export const THUMB_CACHE_LIMIT_OPTIONS: Array<{ value: number; label: string }> = [
-  { value: 0, label: '不限' },
-  { value: 1024, label: '1 GB' },
-  { value: 2048, label: '2 GB' },
-  { value: 5120, label: '5 GB' },
-  { value: 10240, label: '10 GB' }
+export const THUMB_CACHE_LIMIT_OPTIONS: Array<{ value: number; labelKey: MessageKey }> = [
+  { value: 0, labelKey: 'settings.storage.limit.unlimited' },
+  { value: 1024, labelKey: 'settings.storage.limit.1gb' },
+  { value: 2048, labelKey: 'settings.storage.limit.2gb' },
+  { value: 5120, labelKey: 'settings.storage.limit.5gb' },
+  { value: 10240, labelKey: 'settings.storage.limit.10gb' }
 ]
 
 export interface ThumbCacheLimitResult {

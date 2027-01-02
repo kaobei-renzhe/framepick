@@ -7,9 +7,11 @@ import {
 } from '@shared/thumbs'
 import { formatBytes } from '../../lib/format'
 import { explainError } from '../../lib/errorHint'
+import { useI18n } from '../../hooks/useI18n'
 
 /** 存储位置页：索引位置与缩略图缓存，迁移 / 清理逻辑与原实现一致 */
 export function useStorageSettings() {
+  const { t } = useI18n()
   const [storage, setStorage] = useState<LibraryStorage | null>(null)
   const [indexBusy, setIndexBusy] = useState(false)
   const [indexMsg, setIndexMsg] = useState<string | null>(null)
@@ -34,8 +36,10 @@ export function useStorageSettings() {
       .catch(() => setThumbLimit(THUMB_CACHE_LIMIT_DEFAULT))
   }, [])
 
-  const limitLabel = (mb: number): string =>
-    THUMB_CACHE_LIMIT_OPTIONS.find((option) => option.value === mb)?.label ?? `${mb} MB`
+  const limitLabel = (mb: number): string => {
+    const option = THUMB_CACHE_LIMIT_OPTIONS.find((item) => item.value === mb)
+    return option ? t(option.labelKey) : `${mb} MB`
+  }
 
   /** 改上限：调小时主进程会立刻按最久未用淘汰一次 */
   const changeLimit = async (mb: number): Promise<void> => {
@@ -48,11 +52,14 @@ export function useStorageSettings() {
       setThumbStats(await window.api.thumbCacheStats())
       setThumbMsg(
         result.freed > 0
-          ? `上限已设为 ${limitLabel(result.limit)}，顺带清理了 ${formatBytes(result.freed)}`
-          : `上限已设为 ${limitLabel(result.limit)}`
+          ? t('settings.storage.msgLimitSetFreed', {
+              label: limitLabel(result.limit),
+              size: formatBytes(result.freed)
+            })
+          : t('settings.storage.msgLimitSet', { label: limitLabel(result.limit) })
       )
     } catch {
-      setThumbMsg('设置上限失败，稍后再试')
+      setThumbMsg(t('settings.storage.msgLimitFailed'))
     } finally {
       setLimitBusy(false)
     }
@@ -63,8 +70,8 @@ export function useStorageSettings() {
     if (thumbBusy) return
     if (target === 'all') {
       const ok = await window.api.confirm(
-        '删除全部缩略图缓存？',
-        '低 / 中 / 高三档都会被删掉，之后按需重新生成。图库很大时首次浏览会明显变慢，原图不受影响。'
+        t('settings.storage.confirmClearAllTitle'),
+        t('settings.storage.confirmClearAllBody')
       )
       if (!ok) return
     }
@@ -74,12 +81,15 @@ export function useStorageSettings() {
       const result = await window.api.clearThumbCache(target)
       setThumbMsg(
         result.removed > 0
-          ? `已清理 ${result.removed} 个文件，释放 ${formatBytes(result.freed)}`
-          : '没有需要清理的文件'
+          ? t('settings.storage.msgThumbsCleared', {
+              count: result.removed,
+              size: formatBytes(result.freed)
+            })
+          : t('settings.storage.msgThumbsEmpty')
       )
       setThumbStats(await window.api.thumbCacheStats())
     } catch {
-      setThumbMsg('清理失败，稍后再试')
+      setThumbMsg(t('settings.storage.msgThumbsFailed'))
     } finally {
       setThumbBusy(false)
     }
@@ -95,19 +105,25 @@ export function useStorageSettings() {
         target === undefined ? await window.api.pickIndexDir() : await window.api.moveIndexDir(target)
       if (result.cancelled) return
       if (!result.ok) {
-        setIndexMsg(result.message ?? '移动失败')
+        setIndexMsg(result.message ?? t('settings.storage.msgMoveFailed'))
         return
       }
       setStorage(await window.api.getLibraryStorage())
       const detail = [
-        result.files ? `${result.files} 个文件` : '',
-        result.cleaned === false ? '旧文件没清理干净，可手动删除' : ''
+        result.files ? t('settings.storage.moveDetailFiles', { count: result.files }) : '',
+        result.cleaned === false ? t('settings.storage.moveDetailStale') : ''
       ]
         .filter(Boolean)
-        .join('，')
-      setIndexMsg(`已移动到新位置${detail ? `（${detail}）` : ''}`)
+        .join(t('settings.storage.detailSeparator'))
+      setIndexMsg(
+        detail
+          ? t('settings.storage.msgMovedWithDetail', { detail })
+          : t('settings.storage.msgMoved')
+      )
     } catch (error) {
-      setIndexMsg(`移动失败：${explainError(error)}`)
+      setIndexMsg(
+        t('settings.storage.msgMoveFailedWithReason', { message: explainError(error) })
+      )
     } finally {
       setIndexBusy(false)
     }

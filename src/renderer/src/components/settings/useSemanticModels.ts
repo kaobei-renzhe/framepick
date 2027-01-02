@@ -5,9 +5,11 @@ import type {
   PortraitStatus
 } from '@shared/types'
 import { explainError } from '../../lib/errorHint'
+import { useI18n } from '../../hooks/useI18n'
 
 /** 语义搜图页的本机模型、人像检测模型与自动索引开关；调用与原实现一致 */
 export function useSemanticModels() {
+  const { t } = useI18n()
   const [autoClip, setAutoClip] = useState<boolean | null>(null)
   const [embeddingModels, setEmbeddingModels] = useState<EmbeddingModelInfo[] | null>(null)
   const [modelBusy, setModelBusy] = useState<EmbeddingModelId | null>(null)
@@ -54,13 +56,16 @@ export function useSemanticModels() {
       const status = await window.api.selectEmbeddingModel(id)
       setModelMsg(
         status.total > status.indexed
-          ? `已切换到 ${label}：旧模型索引保留，随时能切回；新模型还有 ${status.total - status.indexed} 张需要重建索引，点侧栏「语义搜图」或开启「闲时自动建立」慢慢跑。`
-          : `已切换到 ${label}：旧模型索引保留，新模型的索引已就绪。`
+          ? t('settings.semantic.msgSwitchedRebuild', {
+              label,
+              n: status.total - status.indexed
+            })
+          : t('settings.semantic.msgSwitchedReady', { label })
       )
       await refreshModels()
       return true
     } catch (error) {
-      setModelMsg(`切换失败：${explainError(error)}`)
+      setModelMsg(t('settings.semantic.msgSwitchFailed', { message: explainError(error) }))
       return false
     } finally {
       setModelBusy(null)
@@ -75,12 +80,10 @@ export function useSemanticModels() {
       await window.api.clipDownloadModel(model.id)
       const ok = await switchModel(model.id, model.label)
       if (ok) {
-        setModelMsg(
-          `已下载并切换到 ${model.label}；旧模型索引保留。点侧栏「语义搜图」或等「闲时自动建立」跑完新索引后就能用`
-        )
+        setModelMsg(t('settings.semantic.msgDownloadedSwitched', { label: model.label }))
       }
     } catch (error) {
-      setModelMsg(`下载失败：${explainError(error)}`)
+      setModelMsg(t('settings.semantic.msgDownloadFailed', { message: explainError(error) }))
     } finally {
       setModelBusy(null)
     }
@@ -89,8 +92,8 @@ export function useSemanticModels() {
   const useExistingModel = async (model: EmbeddingModelInfo): Promise<void> => {
     if (modelBusy || model.active) return
     const ok = await window.api.confirm(
-      `切换到 ${model.label}？`,
-      '旧模型的索引会保留，但新模型需要重新建立索引才能用于搜图与自动归类。'
+      t('settings.semantic.confirmSwitchTitle', { label: model.label }),
+      t('settings.semantic.confirmSwitchBody')
     )
     if (ok) await switchModel(model.id, model.label)
   }
@@ -104,7 +107,7 @@ export function useSemanticModels() {
       const next = await window.api.portraitImportModel()
       if (next) {
         setPortraitStatus(next)
-        setPortraitMsg('已导入，人像检测立即生效')
+        setPortraitMsg(t('settings.semantic.portraitImported'))
       }
     } catch (error) {
       setPortraitError(true)
@@ -117,8 +120,8 @@ export function useSemanticModels() {
   const removePortraitModel = async (): Promise<void> => {
     if (portraitBusy) return
     const ok = await window.api.confirm(
-      '移除人像检测模型？',
-      '移除后会回到自动归类的降级筛选，已有人工判定与自动归类标签不受影响。'
+      t('settings.semantic.confirmRemovePortraitTitle'),
+      t('settings.semantic.confirmRemovePortraitBody')
     )
     if (!ok) return
     setPortraitBusy(true)
@@ -126,7 +129,7 @@ export function useSemanticModels() {
     setPortraitError(false)
     try {
       setPortraitStatus(await window.api.portraitRemoveModel())
-      setPortraitMsg('已移除，人像工作台回到自动归类筛选')
+      setPortraitMsg(t('settings.semantic.portraitRemoved'))
     } catch (error) {
       setPortraitError(true)
       setPortraitMsg(explainError(error))
