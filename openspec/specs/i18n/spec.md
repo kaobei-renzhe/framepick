@@ -1,7 +1,7 @@
 # 规格 · i18n（国际化：类型化字典 + 语言设置 + `Intl` 工具 + 渲染层运行时 + `check:i18n` 守卫 + 英文截图基线口径）
 
-> 当前事实规格（2027-01-02 批次 6-A `add-i18n-foundation` 归档时建立；**2027-01-02 批次 6-B `localize-welcome-onboarding` 归档时更新：字典 8 → 69 key、复数对首次落地、`formatRelative` 词典化、`--locale en` 英文截图基线口径、裸中文基线 285 文件 / 4,653 行**；**2027-01-02 批次 6-C `localize-settings-shell-appearance` 归档时更新：字典 69 → 124 key（设置壳 + 外观页 55）、皮肤 / 缩略图数据表 key 化、`copy.ts` 的 `APPEARANCE_*` 组迁出、英文基线 3 场景（+`05-settings`）、裸中文基线 281 文件 / 4,611 行**；**2027-01-02 批次 6-D `localize-settings-ai-pages` 归档时更新：字典 124 → 339 key（大模型页 + AI 助手接入页 + `llmHint` 215）、能力标题 / 短描述映射 `llmText.ts`、`llmHint` / `agentConnection` 双语、`copy.ts` 删 38 个 LLM / AGENT 导出、英文基线 6 场景（+19 / 21 / 22）、裸中文基线 268 文件 / 4,406 行**；**2027-01-02 批次 6-E `localize-settings-data-pages` 归档时更新：字典 339 → 593 key（语义搜图页 + 存储位置页 + 关于页 254），字典拆为入口 + `zh|en` 三分片（`common` / `settings-ai` / `settings-data`，`.ts` 后缀导入 + `tsconfig.json` `allowImportingTsExtensions`），嵌入模型元数据映射 `semanticText.ts`、`metricsView.ts` 双语、`THUMB_CACHE_LIMIT_OPTIONS` 改 `labelKey`、`copy.ts` 清零删除（`AGENT_ERROR_CODES` 迁 `agentConnection.ts`）、英文基线 10 场景（+18 / 23 / 24 / 25）、裸中文基线 254 文件 / 4,182 行**）。
-> 核心不变式：**默认 `'system'`，中文系统上现有行为不变**；只支持 `zh-CN` / `en-US` 两种界面语言（系统语言 `zh*` → `zh-CN`，其它 → `en-US`）；`zh-CN.ts` 是 `MessageKey` 唯一来源，只 import 同目录 `zh/*.ts` 纯数据分片（分片无任何 import）；`en-US.ts` 用 `Record<MessageKey, string>` 编译期对齐；**key 必须写全、不得动态拼接**；字典只放界面文案，不改图库数据 / schema（12）/ `productName` / appId；零依赖（只用原生 `Intl`）；**中文一字不改**（迁移时 zh 字典值 = 迁移前源码字面量 → 中文视觉基线 0 差异）；批次 6 拆法（8 个 change）：6-A 地基 ✅ → 6-B 欢迎页与首启引导 ✅ → 6-C 设置壳与外观页 ✅ → 6-D 大模型页与 AI 助手接入页 ✅ → 6-E 语义搜图 / 存储位置 / 关于 ✅ → 6-F `localize-shell-chrome` → 6-G `localize-main-flows` → 6-H `localize-content-data` → 6-I `i18n-acceptance`；批次 6 全部完成（6-I）前不发正式版本。
+> 当前事实规格（2027-01-02 批次 6-A `add-i18n-foundation` 归档时建立；**2027-01-02 批次 6-B `localize-welcome-onboarding` 归档时更新：字典 8 → 69 key、复数对首次落地、`formatRelative` 词典化、`--locale en` 英文截图基线口径、裸中文基线 285 文件 / 4,653 行**；**2027-01-02 批次 6-C `localize-settings-shell-appearance` 归档时更新：字典 69 → 124 key（设置壳 + 外观页 55）、皮肤 / 缩略图数据表 key 化、`copy.ts` 的 `APPEARANCE_*` 组迁出、英文基线 3 场景（+`05-settings`）、裸中文基线 281 文件 / 4,611 行**；**2027-01-02 批次 6-D `localize-settings-ai-pages` 归档时更新：字典 124 → 339 key（大模型页 + AI 助手接入页 + `llmHint` 215）、能力标题 / 短描述映射 `llmText.ts`、`llmHint` / `agentConnection` 双语、`copy.ts` 删 38 个 LLM / AGENT 导出、英文基线 6 场景（+19 / 21 / 22）、裸中文基线 268 文件 / 4,406 行**；**2027-01-02 批次 6-E `localize-settings-data-pages` 归档时更新：字典 339 → 593 key（语义搜图页 + 存储位置页 + 关于页 254），字典拆为入口 + `zh|en` 三分片（`common` / `settings-ai` / `settings-data`，`.ts` 后缀导入 + `tsconfig.json` `allowImportingTsExtensions`），嵌入模型元数据映射 `semanticText.ts`、`metricsView.ts` 双语、`THUMB_CACHE_LIMIT_OPTIONS` 改 `labelKey`、`copy.ts` 清零删除（`AGENT_ERROR_CODES` 迁 `agentConnection.ts`）、英文基线 10 场景（+18 / 23 / 24 / 25）、裸中文基线 254 文件 / 4,182 行**；**2027-01-02 批次 6-F `localize-shell-chrome` 归档时更新：字典 593 → 1026 key（外壳 chrome 433），新增 4 对纯数据分片 `shell` / `sidebar` / `toolbar` / `dialogs`（入口 + 七分片），`shared/menu.ts` 改 `labelKey`、`installAppMenu(locale)` 随切语言重装 + 窗口标题跟随、`main/ipc.ts` 系统对话框 / 用户可见报错走 `tr('dialog.*')`、`errorHint` 改 `hintKey` + 默认 locale 参数、命令面板关键词双语别名、截图脚本 8 类外壳选择器本地化 + `07` 英文 + 新增 `26-help-dialog`（英文基线 12 场景）、裸中文基线 237 文件 / 3,784 行**）。
+> 核心不变式：**默认 `'system'`，中文系统上现有行为不变**；只支持 `zh-CN` / `en-US` 两种界面语言（系统语言 `zh*` → `zh-CN`，其它 → `en-US`）；`zh-CN.ts` 是 `MessageKey` 唯一来源，只 import 同目录 `zh/*.ts` 纯数据分片（分片无任何 import）；`en-US.ts` 用 `Record<MessageKey, string>` 编译期对齐；**key 必须写全、不得动态拼接**；字典只放界面文案，不改图库数据 / schema（12）/ `productName` / appId；零依赖（只用原生 `Intl`）；**中文一字不改**（迁移时 zh 字典值 = 迁移前源码字面量 → 中文视觉基线 0 差异）；批次 6 拆法（8 个 change）：6-A 地基 ✅ → 6-B 欢迎页与首启引导 ✅ → 6-C 设置壳与外观页 ✅ → 6-D 大模型页与 AI 助手接入页 ✅ → 6-E 语义搜图 / 存储位置 / 关于 ✅ → 6-F `localize-shell-chrome` ✅ → 6-G `localize-main-flows` → 6-H `localize-content-data` → 6-I `i18n-acceptance`；批次 6 全部完成（6-I）前不发正式版本。
 
 ---
 
@@ -21,10 +21,10 @@ export function resolveLocale(setting: LanguageSetting, systemLocale: string): L
 - 默认值 `'system'`；`AppConfig.language` 的非法 / 缺失值在 `getLanguage()` 归一为 `'system'`；`saveLanguage(非法值)` 存 `'system'`。
 - `LanguageState`：`setting`（存储值）/ `locale`（实际界面语言，`system` 时等于 `systemLocale`）/ `systemLocale`（`app.getLocale()` 的解析结果，供提示与测试用）。
 
-### 类型化字典（入口 `zh-CN.ts` 6 非空 / `en-US.ts` 10 非空 + `zh|en` 三分片 · 共 **593 key**）
+### 类型化字典（入口 `zh-CN.ts` 10 非空 / `en-US.ts` 18 非空 + `zh|en` 七分片 · 共 **1026 key**）
 
-- 入口与分片（6-E 起）：`zh-CN.ts`（6 非空）只 `import { zhCommon } from './zh/common.ts'` + `zhSettingsAi` + `zhSettingsData`（**`.ts` 后缀**相对导入）并 `export const zhCN = { ...zhCommon, ...zhSettingsAi, ...zhSettingsData } as const`、`export type MessageKey = keyof typeof zhCN`；`zh/common.ts`（127 非空，6-A/B/C 124 key）/ `zh/settings-ai.ts`（218 非空，6-D 215 key）/ `zh/settings-data.ts`（257 非空，6-E 254 key）为纯数据分片（无任何 import / 运行时代码、`as const`）；`en-US.ts`（10 非空）`import type { MessageKey } from './zh-CN'` + `./en/{common,settings-ai,settings-data}.ts`（131 / 218 / 257 非空，普通对象字面量、无 import）组合 `export const enUS: Record<MessageKey, string> = { ... }`；`tsconfig.json` 增 `"allowImportingTsExtensions": true`；R3 350 上限不放宽（6-D 末 `zh-CN.ts` 343 / `en-US.ts` 347 已逼近上限）。（缺 key / 多 key / 拼错 key → `typecheck` 报错；跨分片重复由 `i18n.test.ts` 精确 key 数 593 兜底。）
-- 当前字典 **339 key** = 6-A 的 8 个 `settings.language.*` + 6-B 新增 61 个（`app.name` 1 / `welcome.*` 29 / `welcome.heal.*` 5 / `onboarding.step.*` + `onboarding.dismiss` 7 / `firstRun.*` 7 / `time.*` 12）+ 6-C 新增 55 个（`settings.title` / `settings.close` / `settings.advanced` 3、`settings.tab.*` 12、`settings.appearance.*` 40）+ 6-D 新增 215 个（`llm.hint.*` 9、`settings.llm.*` 131、`settings.agent.*` 75）+ 6-E 新增 254 个（`settings.semantic.*` 90、`settings.storage.*` 102、`settings.about.*` 62）；I2 不允许未使用 key。
+- 入口与分片（6-E 起单文件、6-F 起 4 对第二批分片）：`zh-CN.ts`（10 非空）只 `import` 同目录 7 个纯数据分片（`./zh/{common,settings-ai,settings-data,shell,sidebar,toolbar,dialogs}.ts`，**`.ts` 后缀**相对导入）并 `export const zhCN = { ...zhCommon, ...zhSettingsAi, ...zhSettingsData, ...zhShell, ...zhSidebar, ...zhToolbar, ...zhDialogs } as const`、`export type MessageKey = keyof typeof zhCN`；`zh/common.ts`（127 非空，6-A/B/C 124 key）/ `zh/settings-ai.ts`（218 非空，6-D 215 key）/ `zh/settings-data.ts`（257 非空，6-E 254 key）/ `zh/shell.ts`（156 非空，6-F 153 key）/ `zh/sidebar.ts`（114 非空，6-F 111 key）/ `zh/toolbar.ts`（123 非空，6-F 120 key）/ `zh/dialogs.ts`（52 非空，6-F 49 key）为纯数据分片（无任何 import / 运行时代码、`as const`）；`en-US.ts`（18 非空）`import type { MessageKey } from './zh-CN'` + `./en/{common,settings-ai,settings-data,shell,sidebar,toolbar,dialogs}.ts`（131 / 218 / 257 / 156 / 114 / 123 / 52 非空，普通对象字面量、无 import）组合 `export const enUS: Record<MessageKey, string> = { ... }`；`tsconfig.json` 增 `"allowImportingTsExtensions": true`；R3 350 上限不放宽（6-D 末 `zh-CN.ts` 343 / `en-US.ts` 347 已逼近上限 → 6-E/6-F 分片）。缺 key / 多 key / 拼错 key → `typecheck` 报错；跨分片重复由 `i18n.test.ts` 精确 key 数 1026 兜底。
+- 当前字典 **1026 key** = 6-A 的 8 个 `settings.language.*` + 6-B 新增 61 个（`app.name` 1 / `welcome.*` 29 / `welcome.heal.*` 5 / `onboarding.step.*` + `onboarding.dismiss` 7 / `firstRun.*` 7 / `time.*` 12）+ 6-C 新增 55 个（`settings.title` / `settings.close` / `settings.advanced` 3、`settings.tab.*` 12、`settings.appearance.*` 40）+ 6-D 新增 215 个（`llm.hint.*` 9、`settings.llm.*` 131、`settings.agent.*` 75）+ 6-E 新增 254 个（`settings.semantic.*` 90、`settings.storage.*` 102、`settings.about.*` 62）+ 6-F 新增 433 个（`common.*` 6、`shell.menu.*` 20、`shell.mode.*` 3、`shell.modeTabs.*` 4、`shell.help.*` 57、`shell.palette.*` 33、`shell.library.switch` 1、`shell.librarySwitcher.*` 17、`shell.contextMenu.*` 1、`shell.update.*` 6、`error.hint.*` 5、`shell.sidebar.*` 111、`shell.toolbar.*` 120、`dialog.*` 49）；I2 不允许未使用 key。
 - 6-A 的 8 个 `settings.language.*`（不变）：
 
   | key | zh-CN | en-US |
@@ -773,6 +773,465 @@ export function resolveLocale(setting: LanguageSetting, systemLocale: string): L
 | `settings.about.msgExportFailed` | `导出失败：{message}` | `Export failed: {message}` |
 | `settings.about.msgOpenLogDirFailed` | `打开日志目录失败：{message}` | `Failed to open the log folder: {message}` |
 
+
+#### 6-F 新增 433 key（外壳 chrome：原生菜单 / 标题栏 / 侧栏 / 工具栏 / 帮助弹窗 / 命令面板 / 库切换器 / 系统对话框 / `errorHint`）
+
+> 新增 4 对纯数据分片：`zh|en/shell.ts`（153）/ `sidebar.ts`（111）/ `toolbar.ts`（120）/ `dialogs.ts`（49）；表内顺序即分片内顺序；`shell.help.notes` 值内各含 1 个反引号字符（沉浸键），`shell.palette.kw.*` 以英文逗号 `,` 分隔。
+##### shell 分片（common / shell.menu / shell.mode / shell.modeTabs / shell.help / shell.palette / shell.library / shell.librarySwitcher / shell.contextMenu / shell.update / error.hint）（153）
+
+| key | zh-CN | en-US |
+| --- | --- | --- |
+| `common.save` | `保存` | `Save` |
+| `common.close` | `关闭` | `Close` |
+| `common.closeEsc` | `关闭（Esc）` | `Close (Esc)` |
+| `common.pleaseSelect` | `请选择` | `Please select` |
+| `common.toggleOn` | `开启` | `On` |
+| `common.toggleOff` | `关闭` | `Off` |
+| `shell.menu.file` | `文件` | `File` |
+| `shell.menu.settings` | `设置` | `Settings` |
+| `shell.menu.help` | `帮助` | `Help` |
+| `shell.menu.importFiles` | `导入照片…` | `Import photos…` |
+| `shell.menu.importFolder` | `导入文件夹…` | `Import folder…` |
+| `shell.menu.switchLibrary` | `切换图库…` | `Switch library…` |
+| `shell.menu.quit` | `退出` | `Quit` |
+| `shell.menu.appearance` | `外观` | `Appearance` |
+| `shell.menu.llm` | `大模型` | `AI models` |
+| `shell.menu.semantic` | `语义搜图` | `Semantic search` |
+| `shell.menu.storage` | `存储位置` | `Storage` |
+| `shell.menu.about` | `关于拾帧` | `About Framepick` |
+| `shell.menu.userGuide` | `使用说明` | `User guide` |
+| `shell.menu.edit` | `编辑` | `Edit` |
+| `shell.menu.undo` | `撤销` | `Undo` |
+| `shell.menu.redo` | `重做` | `Redo` |
+| `shell.menu.cut` | `剪切` | `Cut` |
+| `shell.menu.copy` | `复制` | `Copy` |
+| `shell.menu.paste` | `粘贴` | `Paste` |
+| `shell.menu.selectAll` | `全选` | `Select All` |
+| `shell.mode.library` | `图库` | `Library` |
+| `shell.mode.cull` | `挑片台` | `Cull` |
+| `shell.mode.deliver` | `交付` | `Deliver` |
+| `shell.modeTabs.navAria` | `主导航` | `Main navigation` |
+| `shell.modeTabs.paletteTitleMac` | `命令面板（⌘K）` | `Command palette (⌘K)` |
+| `shell.modeTabs.paletteTitle` | `命令面板（Ctrl K）` | `Command palette (Ctrl K)` |
+| `shell.modeTabs.paletteAria` | `打开命令面板` | `Open command palette` |
+| `shell.help.title` | `使用说明` | `User guide` |
+| `shell.help.quickStart` | `三分钟上手` | `Get started in three minutes` |
+| `shell.help.quickStart1` | `新建图库：选一个文件夹，索引文件会放在里面（也可以在「设置 → 存储位置」改到别处）。` | `Create a library: pick a folder and the index files are stored inside it (you can move them later in Settings → Storage).` |
+| `shell.help.quickStart2` | `导入照片：把文件夹拖进窗口，或点左下角「导入照片」。` | `Import photos: drag a folder into the window, or click "Import photos" at the bottom left.` |
+| `shell.help.quickStart3` | `开始看：单击选中，双击或空格打开大图。` | `Start browsing: click to select, double-click or press Space to open the large view.` |
+| `shell.help.shortcutsSection` | `常用快捷键` | `Keyboard shortcuts` |
+| `shell.help.sc.arrows.key` | `方向键` | `Arrow keys` |
+| `shell.help.sc.arrows.action` | `按画面位置移动选择` | `Move selection by position on screen` |
+| `shell.help.sc.prevNext.key` | `J / K` | `J / K` |
+| `shell.help.sc.prevNext.action` | `上一张 / 下一张` | `Previous / next photo` |
+| `shell.help.sc.open.key` | `空格` | `Space` |
+| `shell.help.sc.open.action` | `打开大图` | `Open the large view` |
+| `shell.help.sc.rate.key` | `0–5` | `0–5` |
+| `shell.help.sc.rate.action` | `打星` | `Set rating` |
+| `shell.help.sc.flag.key` | `P / X / U` | `P / X / U` |
+| `shell.help.sc.flag.action` | `留用 / 淘汰 / 清除旗标` | `Pick / reject / clear flag` |
+| `shell.help.sc.selectAll.key` | `{mod} + A` | `{mod} + A` |
+| `shell.help.sc.selectAll.action` | `全选当前已加载的照片` | `Select all loaded photos` |
+| `shell.help.sc.undo.key` | `{mod} + Z` | `{mod} + Z` |
+| `shell.help.sc.undo.action` | `撤销上一步` | `Undo the last step` |
+| `shell.help.sc.modes.key` | `{mod} + 1 / 2 / 3` | `{mod} + 1 / 2 / 3` |
+| `shell.help.sc.modes.action` | `切换 图库 / 挑片台 / 交付` | `Switch Library / Cull / Deliver` |
+| `shell.help.sc.palette.key` | `{mod} + K` | `{mod} + K` |
+| `shell.help.sc.palette.action` | `打开命令面板` | `Open the command palette` |
+| `shell.help.sc.search.key` | `{mod} + F` | `{mod} + F` |
+| `shell.help.sc.search.action` | `搜索` | `Search` |
+| `shell.help.sc.settings.key` | `{mod} + ,` | `{mod} + ,` |
+| `shell.help.sc.settings.action` | `打开设置` | `Open settings` |
+| `shell.help.sc.refresh.key` | `F5` | `F5` |
+| `shell.help.sc.refresh.action` | `刷新` | `Refresh` |
+| `shell.help.sc.fullscreen.key` | `F11` | `F11` |
+| `shell.help.sc.fullscreen.action` | `全屏` | `Full screen` |
+| `shell.help.sc.remove.key` | `Delete` | `Delete` |
+| `shell.help.sc.remove.action` | `从图库移出（原图不动）` | `Remove from library (originals stay)` |
+| `shell.help.sc.close.key` | `Esc` | `Esc` |
+| `shell.help.sc.close.action` | `关闭大图 / 取消选择` | `Close the large view / clear selection` |
+| `shell.help.sc.cullRate.key` | `挑片台 0–5` | `Cull 0–5` |
+| `shell.help.sc.cullRate.action` | `当前照片打星（0 清除）` | `Rate the current photo (0 clears)` |
+| `shell.help.sc.cullFlag.key` | `挑片台 P / X / U` | `Cull P / X / U` |
+| `shell.help.sc.cullFlag.action` | `保留 / 淘汰 / 清除旗标` | `Keep / reject / clear flag` |
+| `shell.help.sc.cullNav.key` | `挑片台 J / K` | `Cull J / K` |
+| `shell.help.sc.cullNav.action` | `下一张 / 上一张` | `Next / previous photo` |
+| `shell.help.sc.cullCompare.key` | `挑片台 Space / Esc` | `Cull Space / Esc` |
+| `shell.help.sc.cullCompare.action` | `单张 ⇄ 对比 / 退出对比或退出挑片台` | `Single ⇄ compare / leave compare or leave cull` |
+| `shell.help.notes` | `大图里：滚轮或 + / − 缩放 · 0 适应窗口 · R / Shift + R 旋转 · N 开关档案 · F 开关框选 · ` 切换沉浸（隐藏 / 显示工具条）；Tab 在控件间移动焦点。 人像工作台从图库侧栏「人像」进入，不占用全局快捷键。macOS 上把 Ctrl 换成 Cmd。` | `In the large view: scroll or + / − to zoom · 0 to fit · R / Shift + R to rotate · N toggles the profile · F toggles the selection box · ` toggles immersive mode (hides / shows the toolbar); Tab moves focus between controls. Start the portrait workspace from "Portrait" in the library sidebar; it uses no global shortcuts. On macOS, use Cmd instead of Ctrl.` |
+| `shell.help.faq` | `常见问题` | `FAQ` |
+| `shell.help.faq.remove.q` | `删除会删掉原图吗？` | `Does deleting remove the original files?` |
+| `shell.help.faq.remove.a` | `不会。只是从图库移出，硬盘上的文件原样保留，Ctrl / Cmd + Z 可以撤销。` | `No. The photo is only removed from the library; the file on disk stays untouched, and Ctrl / Cmd + Z undoes it.` |
+| `shell.help.faq.upload.q` | `照片会被上传吗？` | `Are my photos uploaded?` |
+| `shell.help.faq.upload.a` | `不会。除了你在设置里开了大模型后手动点的那些操作，其余全在本机完成。` | `No. Everything runs on this computer except the actions you explicitly trigger after enabling AI models in Settings.` |
+| `shell.help.faq.raw.q` | `RAW 能调色吗？` | `Can I edit RAW colors?` |
+| `shell.help.faq.raw.a` | `不能。拾帧只读 RAW 内嵌的预览图，负责看和挑，不代替 Lightroom。` | `No. Framepick only reads the preview embedded in RAW files for browsing and culling; it does not replace Lightroom.` |
+| `shell.help.faq.index.q` | `索引文件能删吗？` | `Can I delete the index files?` |
+| `shell.help.faq.index.a` | `能，删了重新导入即可。但标签、评分、笔记都存在索引里，删之前先备份。` | `Yes, delete them and import again. But tags, ratings and notes live in the index, so back it up first.` |
+| `shell.help.faq.logs.q` | `出问题了怎么把日志发给开发者？` | `How do I send logs to the developer when something goes wrong?` |
+| `shell.help.faq.logs.a` | `设置 → 关于 → 导出诊断日志，会生成一个 zip 压缩包，里面是脱敏的运行日志。把压缩包发给开发者即可，日志不含照片、图库路径与 API Key。` | `Go to Settings → About → Export diagnostic log. It creates a zip archive of sanitized runtime logs that you can send to the developer; the logs contain no photos, library paths or API keys.` |
+| `shell.help.openDocs` | `在浏览器中打开完整文档 ↗` | `Open the full guide in your browser ↗` |
+| `shell.palette.group.mode` | `模式` | `Mode` |
+| `shell.palette.group.action` | `动作` | `Actions` |
+| `shell.palette.group.photo` | `照片` | `Photos` |
+| `shell.palette.item.modeLibrary` | `切到图库` | `Switch to Library` |
+| `shell.palette.item.modeCull` | `切到挑片台` | `Switch to Cull` |
+| `shell.palette.item.modeDeliver` | `切到交付` | `Switch to Deliver` |
+| `shell.palette.item.settings` | `打开设置` | `Open settings` |
+| `shell.palette.item.import` | `导入照片…` | `Import photos…` |
+| `shell.palette.item.refresh` | `刷新图库` | `Refresh library` |
+| `shell.palette.item.switchLibrary` | `切换图库…` | `Switch library…` |
+| `shell.palette.item.backup` | `备份图库` | `Back up library` |
+| `shell.palette.item.exportCsv` | `导出素材清单` | `Export photo list` |
+| `shell.palette.item.autoBackup` | `自动备份设置` | `Auto backup settings` |
+| `shell.palette.item.equipment` | `设备与搭配` | `Gear and kits` |
+| `shell.palette.item.help` | `打开帮助` | `Open help` |
+| `shell.palette.item.photoSearch` | `在照片中搜索 “{query}”` | `Search photos for "{query}"` |
+| `shell.palette.kw.modeLibrary` | `图库,library,gallery,模式` | `library,gallery,mode` |
+| `shell.palette.kw.modeCull` | `挑片台,挑片,cull,模式` | `cull,pick,mode` |
+| `shell.palette.kw.modeDeliver` | `交付,选片,deliver,模式` | `deliver,delivery,mode` |
+| `shell.palette.kw.settings` | `设置,偏好,settings,选项` | `settings,preferences,options` |
+| `shell.palette.kw.import` | `导入,拖入,import` | `import,drag` |
+| `shell.palette.kw.refresh` | `刷新,同步,scan,sync,refresh` | `refresh,sync,rescan,scan` |
+| `shell.palette.kw.switchLibrary` | `切换图库,打开图库,图库列表,library,switch` | `switch,library,open library,libraries` |
+| `shell.palette.kw.backup` | `备份,backup` | `backup,archive` |
+| `shell.palette.kw.exportCsv` | `导出,素材清单,csv,export` | `export,csv,list` |
+| `shell.palette.kw.autoBackup` | `自动备份,备份设置,auto backup` | `auto backup,schedule,automatic` |
+| `shell.palette.kw.equipment` | `设备,器材,搭配,gear,equipment` | `gear,equipment,kit,kit list` |
+| `shell.palette.kw.help` | `帮助,使用说明,快捷键,help` | `help,guide,shortcuts` |
+| `shell.palette.title` | `命令面板` | `Command palette` |
+| `shell.palette.placeholder` | `搜索模式、动作或照片…` | `Search modes, actions or photos…` |
+| `shell.palette.listAria` | `命令列表` | `Command list` |
+| `shell.palette.empty` | `没有匹配的条目` | `No matching items` |
+| `shell.palette.footer` | `↑↓ 选择 · ↵ 执行 · Esc 关闭` | `↑↓ to select · ↵ to run · Esc to close` |
+| `shell.library.switch` | `切换图库` | `Switch library` |
+| `shell.librarySwitcher.count` | `{count} 个` | `{count} total` |
+| `shell.librarySwitcher.loading` | `正在读取…` | `Loading…` |
+| `shell.librarySwitcher.searchAria` | `搜索图库名或路径` | `Search library name or path` |
+| `shell.librarySwitcher.searchPlaceholder` | `搜库名或路径…` | `Search name or path…` |
+| `shell.librarySwitcher.loadingList` | `正在读取图库…` | `Loading libraries…` |
+| `shell.librarySwitcher.emptyNoMatch` | `没有匹配的图库` | `No matching libraries` |
+| `shell.librarySwitcher.empty` | `还没有其他图库` | `No other libraries yet` |
+| `shell.librarySwitcher.current` | `当前` | `Current` |
+| `shell.librarySwitcher.driveMissing` | `磁盘未连接` | `Drive not connected` |
+| `shell.librarySwitcher.dirMissing` | `目录不见了` | `Folder not found` |
+| `shell.librarySwitcher.indexMissing` | `索引丢失` | `Index missing` |
+| `shell.librarySwitcher.meta` | `{count} 张 · {when}` | `{count} photo(s) · {when}` |
+| `shell.librarySwitcher.relocate` | `重新定位` | `Relocate` |
+| `shell.librarySwitcher.relocateFailed` | `重新定位失败` | `Relocation failed` |
+| `shell.librarySwitcher.create` | `新建图库` | `New library` |
+| `shell.librarySwitcher.footer` | `↑↓ 选择 · Enter 切换 · Esc 关闭` | `↑↓ to select · Enter to switch · Esc to close` |
+| `shell.librarySwitcher.openOther` | `打开其他图库…` | `Open another library…` |
+| `shell.contextMenu.aria` | `操作菜单` | `Actions menu` |
+| `shell.update.availableVersion` | `发现新版本 v{version}，正在下载…` | `New version v{version} found, downloading…` |
+| `shell.update.available` | `发现新版本，正在下载…` | `New version found, downloading…` |
+| `shell.update.downloading` | `正在下载新版本 {percent}%` | `Downloading new version {percent}%` |
+| `shell.update.downloadedVersion` | `新版本 v{version} 已就绪 · 重启安装` | `New version v{version} is ready · restart to install` |
+| `shell.update.downloaded` | `新版本已就绪 · 重启安装` | `New version is ready · restart to install` |
+| `shell.update.restartHint` | `重启并安装新版本` | `Restart and install new version` |
+| `error.hint.heic` | `HEIC 需要系统解码器：Windows 设置 → 应用 → 可选功能 → 安装「HEIF 图像扩展」` | `HEIC needs a system decoder: Windows Settings → Apps → Optional features → install "HEIF Image Extensions"` |
+| `error.hint.noSpace` | `磁盘空间不够，清理后再试` | `Not enough disk space; free some space and try again` |
+| `error.hint.permission` | `没有权限访问这个位置，换个目录或检查文件占用` | `No permission to access this location; choose another folder or check whether a file is in use` |
+| `error.hint.modelDownload` | `模型下载失败，检查网络后重试；也可换镜像源` | `Model download failed; check your network and try again, or switch to a mirror` |
+| `error.hint.network` | `连不上服务，检查网络或代理后重试` | `Cannot reach the service; check your network or proxy and try again` |
+
+##### sidebar 分片（shell.sidebar.*）（111）
+
+| key | zh-CN | en-US |
+| --- | --- | --- |
+| `shell.sidebar.dir.collapse` | `折叠 {name}` | `Collapse {name}` |
+| `shell.sidebar.dir.expand` | `展开 {name}` | `Expand {name}` |
+| `shell.sidebar.folder.title` | `{name}{note}（右键更多操作；拖动可排序或改层级）` | `{name}{note} (right-click for more; drag to reorder or change level)` |
+| `shell.sidebar.folder.collapseChildren` | `折叠子文件夹` | `Collapse subfolders` |
+| `shell.sidebar.folder.expandChildren` | `展开子文件夹` | `Expand subfolders` |
+| `shell.sidebar.folder.clearAria` | `取消选中文件夹 {name}` | `Clear folder selection: {name}` |
+| `shell.sidebar.folder.clearTitle` | `取消选中（不删除文件夹）` | `Clear selection (folder is kept)` |
+| `shell.sidebar.tag.title` | `{name}（右键删除；拖到另一个标签上可归为子级）` | `{name} (right-click to delete; drag onto another tag to nest it)` |
+| `shell.sidebar.tag.expand` | `展开标签 {name}` | `Expand tag {name}` |
+| `shell.sidebar.tag.collapse` | `折叠标签 {name}` | `Collapse tag {name}` |
+| `shell.sidebar.tag.expandChildren` | `展开子标签` | `Expand subtags` |
+| `shell.sidebar.tag.collapseChildren` | `折叠子标签` | `Collapse subtags` |
+| `shell.sidebar.tag.clearAria` | `取消选中标签 {name}` | `Clear tag selection: {name}` |
+| `shell.sidebar.tag.clearTitle` | `取消选中（不删除标签）` | `Clear selection (tag is kept)` |
+| `shell.sidebar.facet.titlePicked` | `{name}：已选 {count} 个取值，点一下收起` | `{name}: {count} values selected, click to collapse` |
+| `shell.sidebar.facet.titleExpand` | `{name}：展开后按取值筛选` | `{name}: expand to filter by value` |
+| `shell.sidebar.facet.collapseAria` | `收起 {name}` | `Collapse {name}` |
+| `shell.sidebar.facet.expandAria` | `展开 {name}` | `Expand {name}` |
+| `shell.sidebar.facet.collapseValues` | `收起取值` | `Collapse values` |
+| `shell.sidebar.facet.expandValues` | `展开取值` | `Expand values` |
+| `shell.sidebar.facet.valueTitle` | `{facet}：{value}（同一分类多选取并集）` | `{facet}: {value} (multiple picks in one group combine with OR)` |
+| `shell.sidebar.facet.empty` | `还没有取值，可在人像工作台里添加` | `No values yet — add them in the portrait workspace` |
+| `shell.sidebar.nav.clientPicked` | `浏览页已选` | `Client page picks` |
+| `shell.sidebar.nav.clientPickedTitle` | `最近一次浏览页里「要的 + 要修的」照片` | `Photos marked "wanted + to fix" on the latest client page` |
+| `shell.sidebar.nav.delivery` | `选片交付` | `Client delivery` |
+| `shell.sidebar.nav.deliveryTitle` | `从选片到交付在一屏走完：生成浏览页、粘贴反馈、导出成品` | `From client picks to delivery on one screen: create the client page, paste feedback and export finals` |
+| `shell.sidebar.nav.allPhotos` | `全部照片` | `All photos` |
+| `shell.sidebar.nav.portrait` | `人像` | `Portrait` |
+| `shell.sidebar.nav.portraitTitle` | `按景别、光线、氛围等人像分类筛选与打标` | `Filter and tag by portrait categories such as framing, light and mood` |
+| `shell.sidebar.nav.missing` | `文件丢失` | `Missing files` |
+| `shell.sidebar.nav.missingTitle` | `原文件已经不在记录里的路径了，可以重新定位接回` | `The originals are no longer at the recorded paths; relocate to reconnect them` |
+| `shell.sidebar.nav.errors` | `导入异常` | `Import errors` |
+| `shell.sidebar.nav.errorsTitle` | `损坏或无法识别的文件，修好后重新导入即可` | `Damaged or unrecognized files; fix them and import again` |
+| `shell.sidebar.nav.trash` | `回收站` | `Trash` |
+| `shell.sidebar.nav.trashTitle` | `软删除的照片还能恢复；彻底删除只删记录和缩略图，不动原图` | `Soft-deleted photos can be restored; permanent deletion removes only records and thumbnails, never originals` |
+| `shell.sidebar.more.collapse` | `收起更多功能` | `Collapse more features` |
+| `shell.sidebar.more.expand` | `展开：选片交付等` | `Expand: client delivery and more` |
+| `shell.sidebar.more.title` | `更多` | `More` |
+| `shell.sidebar.more.itemTitle` | `{title}（点开后会固定在导航里）` | `{title} (opens once and stays pinned in the navigation)` |
+| `shell.sidebar.sourceDirs.collapse` | `折叠源目录` | `Collapse source folders` |
+| `shell.sidebar.sourceDirs.expand` | `展开源目录` | `Expand source folders` |
+| `shell.sidebar.sourceDirs.title` | `源目录` | `Source folders` |
+| `shell.sidebar.sourceDirs.hint` | `导入文件夹后按原目录归档` | `Imported folders are grouped by their original directory` |
+| `shell.sidebar.folders.collapse` | `折叠文件夹；把文件夹拖到这里可移回顶层` | `Collapse folders; drop a folder here to move it back to the top level` |
+| `shell.sidebar.folders.expand` | `展开文件夹；把文件夹拖到这里可移回顶层` | `Expand folders; drop a folder here to move it back to the top level` |
+| `shell.sidebar.folders.title` | `文件夹` | `Folders` |
+| `shell.sidebar.folders.new` | `新建文件夹` | `New folder` |
+| `shell.sidebar.folders.newIn` | `在「{name}」下新建，回车确认` | `New folder inside "{name}", press Enter to confirm` |
+| `shell.sidebar.folders.newName` | `文件夹名称，回车确认` | `Folder name, press Enter to confirm` |
+| `shell.sidebar.folders.cancel` | `取消，建到顶层` | `Cancel, create at top level` |
+| `shell.sidebar.folders.empty` | `还没有文件夹` | `No folders yet` |
+| `shell.sidebar.tags.collapse` | `折叠标签；把标签拖到这里可移回顶层` | `Collapse tags; drop a tag here to move it back to the top level` |
+| `shell.sidebar.tags.expand` | `展开标签；把标签拖到这里可移回顶层` | `Expand tags; drop a tag here to move it back to the top level` |
+| `shell.sidebar.tags.title` | `标签` | `Tags` |
+| `shell.sidebar.tags.collapseAll` | `收起标签` | `Collapse tags` |
+| `shell.sidebar.tags.expandAll` | `展开全部标签` | `Expand all tags` |
+| `shell.sidebar.tags.all` | `全部 {count} 个标签` | `All {count} tags` |
+| `shell.sidebar.tags.portraitMoved` | `人像分类已收进「更多」` | `Portrait categories moved into "More"` |
+| `shell.sidebar.tags.empty` | `在右侧详情里给照片打标签` | `Tag photos in the details panel on the right` |
+| `shell.sidebar.smarts.collapse` | `折叠智能文件夹` | `Collapse smart folders` |
+| `shell.sidebar.smarts.expand` | `展开智能文件夹` | `Expand smart folders` |
+| `shell.sidebar.smarts.title` | `智能文件夹` | `Smart folders` |
+| `shell.sidebar.smarts.itemTitle` | `{name}（右键可删除）` | `{name} (right-click to delete)` |
+| `shell.sidebar.smarts.clearAria` | `取消选中智能文件夹 {name}` | `Clear smart folder selection: {name}` |
+| `shell.sidebar.smarts.clearTitle` | `取消选中（不删除智能文件夹）` | `Clear selection (smart folder is kept)` |
+| `shell.sidebar.smarts.empty` | `筛选后可在顶部保存` | `Apply filters, then save from the top bar` |
+| `shell.sidebar.tools.collapse` | `收起工具` | `Collapse tools` |
+| `shell.sidebar.tools.expand` | `展开工具：设备与搭配、备份、语义搜图等` | `Expand tools: gear, backup, semantic search and more` |
+| `shell.sidebar.tools.title` | `工具` | `Tools` |
+| `shell.sidebar.tools.equipment` | `设备与搭配` | `Gear and kits` |
+| `shell.sidebar.tools.equipmentTitle` | `管理机身、镜头、三脚架等设备，按拍摄场景挑搭配` | `Manage camera bodies, lenses, tripods and other gear, and pick kits by shooting scenario` |
+| `shell.sidebar.tools.semantic` | `语义搜图` | `Semantic search` |
+| `shell.sidebar.tools.semanticTitle` | `为照片建立本地语义向量，用于自然语言搜图和找相似` | `Build local semantic vectors for photos, for natural-language search and similar-photo lookup` |
+| `shell.sidebar.tools.semanticNotDownloaded` | `未下载模型` | `Model not downloaded` |
+| `shell.sidebar.tools.semanticRunning` | `进行中…` | `In progress…` |
+| `shell.sidebar.tools.autoTag` | `自动归类` | `Auto-categorization` |
+| `shell.sidebar.tools.autoTagTitle` | `用本地模型把照片自动归到风景、人像等分类标签` | `Use a local model to assign photos to categories such as landscape and portrait` |
+| `shell.sidebar.tools.relocate` | `重新定位` | `Relocate` |
+| `shell.sidebar.tools.relocateTitleLast` | `上次定位：{dir}` | `Last relocated: {dir}` |
+| `shell.sidebar.tools.relocateTitle` | `文件搬家后，按目录结构和内容接回丢失的照片` | `After files move, reconnect missing photos by folder structure and content` |
+| `shell.sidebar.tools.backup` | `备份图库` | `Back up library` |
+| `shell.sidebar.tools.backupTitle` | `把图库的数据文件打包成 zip` | `Package the library data files into a zip` |
+| `shell.sidebar.tools.restore` | `从备份恢复` | `Restore from backup` |
+| `shell.sidebar.tools.restoreTitle` | `从 zip 备份恢复到一个新文件夹` | `Restore from a zip backup into a new folder` |
+| `shell.sidebar.tools.autoBackup` | `自动备份` | `Auto backup` |
+| `shell.sidebar.tools.autoBackupTitle` | `设置定时自动备份` | `Schedule automatic backups` |
+| `shell.sidebar.tools.exportCsv` | `导出素材清单` | `Export photo list` |
+| `shell.sidebar.tools.exportCsvTitle` | `导出 CSV 素材清单` | `Export a CSV photo list` |
+| `shell.sidebar.import.first` | `导入第一张照片` | `Import your first photo` |
+| `shell.sidebar.import.more` | `继续导入照片` | `Import more photos` |
+| `shell.sidebar.import.button` | `导入照片` | `Import photos` |
+| `shell.sidebar.moreActions` | `更多操作` | `More actions` |
+| `shell.sidebar.more.sync` | `刷新图库` | `Refresh library` |
+| `shell.sidebar.more.syncTitle` | `重新扫描源目录：补上新照片、标记已删除、刷新被覆盖修改的照片` | `Rescan source folders: add new photos, mark deleted ones and refresh photos that were modified` |
+| `shell.sidebar.more.importFolder` | `导入文件夹` | `Import folder` |
+| `shell.sidebar.more.importFolderTitle` | `选择一个文件夹导入` | `Choose a folder to import` |
+| `shell.sidebar.more.rescan` | `扫描` | `Scan` |
+| `shell.sidebar.more.rescanTitle` | `重新扫描当前图库` | `Rescan the current library` |
+| `shell.sidebar.more.duplicates` | `查找重复` | `Find duplicates` |
+| `shell.sidebar.more.duplicatesTitle` | `按内容找出重复照片` | `Find duplicate photos by content` |
+| `shell.sidebar.more.settings` | `设置` | `Settings` |
+| `shell.sidebar.more.settingsTitle` | `外观、大模型、语义搜图与存储位置` | `Appearance, AI models, semantic search and storage` |
+| `shell.sidebar.stats` | `{tags} 个标签 · {folders} 个文件夹` | `{tags} tags · {folders} folders` |
+| `shell.sidebar.folderMenu.newChild` | `新建子文件夹` | `New subfolder` |
+| `shell.sidebar.folderMenu.rename` | `重命名…` | `Rename…` |
+| `shell.sidebar.folderMenu.setCover` | `把当前照片设为封面` | `Use current photo as cover` |
+| `shell.sidebar.folderMenu.delete` | `删除文件夹` | `Delete folder` |
+| `shell.sidebar.clearHint` | `× 只取消选中` | `× clears selection only` |
+| `shell.sidebar.kind.tag` | `标签` | `tag` |
+| `shell.sidebar.kind.smart` | `智能文件夹` | `smart folder` |
+| `shell.sidebar.deleteKind` | `删除{kind}` | `Delete {kind}` |
+
+##### toolbar 分片（shell.toolbar.*）（120）
+
+| key | zh-CN | en-US |
+| --- | --- | --- |
+| `shell.toolbar.semanticTitleActiveProgress` | `正在用画面语义搜索（已索引 {indexed}/{total}），点此切回普通搜索` | `Searching by image content (indexed {indexed}/{total}); click to switch back to normal search` |
+| `shell.toolbar.semanticTitleActive` | `正在用画面语义搜索，点此切回普通搜索` | `Searching by image content; click to switch back to normal search` |
+| `shell.toolbar.semanticTitle` | `用自然语言描述画面来找图（本地模型，不上传）` | `Describe the scene in plain words to find photos (local model, nothing uploaded)` |
+| `shell.toolbar.searchAriaSemantic` | `描述画面搜图` | `Describe the scene to search` |
+| `shell.toolbar.searchAria` | `搜索照片` | `Search photos` |
+| `shell.toolbar.searchPlaceholderSemantic` | `描述画面，比如「海边的日落」…` | `Describe the scene, e.g. "sunset by the sea"…` |
+| `shell.toolbar.searchPlaceholder` | `搜索文件名、标签、备注…` | `Search file names, tags, notes…` |
+| `shell.toolbar.filtersCollapse` | `收起筛选条件` | `Collapse filters` |
+| `shell.toolbar.filtersExpand` | `展开筛选条件` | `Expand filters` |
+| `shell.toolbar.filters` | `筛选` | `Filters` |
+| `shell.toolbar.visionBlockedTitle` | `当前模型看不了图。到设置 → 大模型里换一个视觉模型后，AI 入口会恢复。` | `The current model cannot view images. Switch to a vision model in Settings → AI models to restore the AI entry points.` |
+| `shell.toolbar.visionBlocked` | `当前模型看不了图` | `Current model cannot view images` |
+| `shell.toolbar.sortTitle` | `排序方式` | `Sort by` |
+| `shell.toolbar.sort.added` | `最新导入` | `Recently added` |
+| `shell.toolbar.sort.mtime` | `拍摄时间` | `Capture time` |
+| `shell.toolbar.sort.name` | `名称` | `Name` |
+| `shell.toolbar.sort.rating` | `星级` | `Rating` |
+| `shell.toolbar.sort.size` | `文件大小` | `File size` |
+| `shell.toolbar.sort.ai` | `AI 评分` | `AI score` |
+| `shell.toolbar.viewTitle` | `视图设置：缩略图大小与连拍展开` | `View settings: thumbnail size and burst expansion` |
+| `shell.toolbar.view` | `视图` | `View` |
+| `shell.toolbar.thumbSize` | `缩略图大小` | `Thumbnail size` |
+| `shell.toolbar.burstTitle` | `把连拍组拆开显示` | `Show burst groups expanded` |
+| `shell.toolbar.burstCollapse` | `收起连拍` | `Collapse bursts` |
+| `shell.toolbar.burstExpand` | `展开连拍` | `Expand bursts` |
+| `shell.toolbar.countTop` | `最相关的 {total} 张` | `Top {total} photo(s)` |
+| `shell.toolbar.count` | `{total} 张` | `{total} photo(s)` |
+| `shell.toolbar.resultRange` | `结果范围` | `Result range` |
+| `shell.toolbar.cap.precise` | `精确` | `Precise` |
+| `shell.toolbar.cap.preciseHint` | `最像的 50 张` | `50 closest matches` |
+| `shell.toolbar.cap.normal` | `标准` | `Standard` |
+| `shell.toolbar.cap.normalHint` | `最相关的 200 张` | `200 most relevant` |
+| `shell.toolbar.cap.all` | `全部` | `All` |
+| `shell.toolbar.cap.allHint` | `不限条数` | `No limit` |
+| `shell.toolbar.showingTop` | `展示最相关的 {total} 张 · 候选 {matched} 张` | `Showing top {total} · {matched} candidate(s)` |
+| `shell.toolbar.candidates` | `候选 {matched} 张` | `{matched} candidate(s)` |
+| `shell.toolbar.trashNote` | `回收站里的照片可以恢复；彻底删除只删记录和缩略图，原图不动。` | `Photos in the trash can be restored; permanent deletion removes only records and thumbnails, never originals.` |
+| `shell.toolbar.emptyTrash` | `清空回收站` | `Empty trash` |
+| `shell.toolbar.filter.rating` | `星级` | `Rating` |
+| `shell.toolbar.filter.ratingAll` | `星级` | `Rating` |
+| `shell.toolbar.filter.rating1` | `星级 · 1★以上` | `Rating · 1★ and up` |
+| `shell.toolbar.filter.rating2` | `星级 · 2★以上` | `Rating · 2★ and up` |
+| `shell.toolbar.filter.rating3` | `星级 · 3★以上` | `Rating · 3★ and up` |
+| `shell.toolbar.filter.rating4` | `星级 · 4★以上` | `Rating · 4★ and up` |
+| `shell.toolbar.filter.rating5` | `星级 · 5★` | `Rating · 5★` |
+| `shell.toolbar.filter.ratingTitle` | `按星级筛选` | `Filter by rating` |
+| `shell.toolbar.filter.aiScore` | `AI 评分` | `AI score` |
+| `shell.toolbar.filter.aiScoreAll` | `AI 评分` | `AI score` |
+| `shell.toolbar.filter.aiScore60` | `AI 评分 · ≥60` | `AI score · ≥60` |
+| `shell.toolbar.filter.aiScore70` | `AI 评分 · ≥70` | `AI score · ≥70` |
+| `shell.toolbar.filter.aiScore80` | `AI 评分 · ≥80` | `AI score · ≥80` |
+| `shell.toolbar.filter.aiScore90` | `AI 评分 · ≥90` | `AI score · ≥90` |
+| `shell.toolbar.filter.aiScoreUnscored` | `AI 评分 · 未评` | `AI score · Unscored` |
+| `shell.toolbar.filter.aiScoreTitle` | `按大模型质量评分筛选` | `Filter by model quality score` |
+| `shell.toolbar.filter.orientation` | `构图` | `Composition` |
+| `shell.toolbar.filter.orientationAll` | `构图` | `Composition` |
+| `shell.toolbar.filter.orientationLandscape` | `构图 · 横向` | `Composition · Landscape` |
+| `shell.toolbar.filter.orientationPortrait` | `构图 · 纵向` | `Composition · Portrait` |
+| `shell.toolbar.filter.orientationSquare` | `构图 · 方形` | `Composition · Square` |
+| `shell.toolbar.filter.orientationTitle` | `按画面构图筛选` | `Filter by composition` |
+| `shell.toolbar.filter.flag` | `旗标` | `Flag` |
+| `shell.toolbar.filter.flagAll` | `旗标` | `Flag` |
+| `shell.toolbar.filter.flagPicked` | `旗标 · 留用` | `Flag · Picked` |
+| `shell.toolbar.filter.flagRejected` | `旗标 · 淘汰` | `Flag · Rejected` |
+| `shell.toolbar.filter.flagNotRejected` | `旗标 · 非淘汰` | `Flag · Not rejected` |
+| `shell.toolbar.filter.flagNotPicked` | `旗标 · 非留用` | `Flag · Not picked` |
+| `shell.toolbar.filter.flagTitle` | `按旗标筛选` | `Filter by flag` |
+| `shell.toolbar.filter.clear` | `清除{label}筛选` | `Clear {label} filter` |
+| `shell.toolbar.clearMissing` | `清理丢失记录` | `Clear missing records` |
+| `shell.toolbar.clearMissingTitle` | `把文件已丢失的索引记录移出图库；磁盘上的原图不受影响，可撤销` | `Remove index records whose files are missing from the library; originals on disk are unaffected and this can be undone` |
+| `shell.toolbar.aiFilter` | `AI 筛选` | `AI filter` |
+| `shell.toolbar.aiFilterTitle` | `用一句话描述要挑哪些图，让大模型帮你筛（会调用模型）` | `Describe which photos to pick in one sentence and let the model filter them (calls the model)` |
+| `shell.toolbar.colorFilter` | `主色` | `Main color` |
+| `shell.toolbar.colorFilterTitle` | `按照片画面的主色筛图，点开选一个色块` | `Filter by the dominant color of the photo; open to pick a swatch` |
+| `shell.toolbar.colorClear` | `清除主色筛选` | `Clear color filter` |
+| `shell.toolbar.aiRuleTitle` | `AI 筛选：{rule}（点击取消）` | `AI filter: {rule} (click to clear)` |
+| `shell.toolbar.retry` | `重试这 {total} 张` | `Retry these {total} photo(s)` |
+| `shell.toolbar.retryTitle` | `重新读取这批文件，修好的会自动回到图库` | `Re-read these files; fixed ones return to the library automatically` |
+| `shell.toolbar.errors` | `导入异常` | `Import errors` |
+| `shell.toolbar.clearFilters` | `清除筛选` | `Clear filters` |
+| `shell.toolbar.smartName` | `智能文件夹名称` | `Smart folder name` |
+| `shell.toolbar.saveSmartTitle` | `把当前筛选条件保存成智能文件夹` | `Save the current filters as a smart folder` |
+| `shell.toolbar.saveSmart` | `保存筛选` | `Save filters` |
+| `shell.toolbar.colorPanelLabel` | `按照片画面的主色筛图：` | `Filter by the dominant color of the photo:` |
+| `shell.toolbar.colorAny` | `不限` | `Any` |
+| `shell.toolbar.colorHelp` | `主色是导入照片时从画面里提取的。点一个色块，只留下以这个色系为主的照片；再点同一个色块或「不限」就取消。这个条件也会一起存进智能文件夹。` | `The main color is extracted from the photo when imported. Click a swatch to keep only photos dominated by that color family; click the same swatch or "Any" to clear it. This condition is also saved in smart folders.` |
+| `shell.toolbar.selected` | `已选 {count} 张` | `{count} selected` |
+| `shell.toolbar.restore` | `恢复` | `Restore` |
+| `shell.toolbar.restoreTitle` | `把选中的照片恢复到主图库` | `Restore the selected photos to the main library` |
+| `shell.toolbar.purge` | `彻底删除` | `Delete permanently` |
+| `shell.toolbar.purgeTitle` | `删除记录与缩略图缓存；磁盘上的原图不受影响，且无法撤销` | `Delete records and thumbnail cache; originals on disk are unaffected, and this cannot be undone` |
+| `shell.toolbar.note` | `备注` | `Note` |
+| `shell.toolbar.noteTitle` | `给选中的照片批量写备注` | `Write a note for the selected photos` |
+| `shell.toolbar.addToFolder` | `加入文件夹` | `Add to folder` |
+| `shell.toolbar.flagPick` | `标为留用` | `Mark as picked` |
+| `shell.toolbar.flagReject` | `标为淘汰` | `Mark as rejected` |
+| `shell.toolbar.flagClear` | `清除旗标` | `Clear flag` |
+| `shell.toolbar.saveDraft` | `存为待交付` | `Save as draft` |
+| `shell.toolbar.saveDraftTitle` | `先存成「待交付」，之后在侧栏「选片交付」里生成浏览页` | `Save as a draft first, then create the client page from "Client delivery" in the sidebar` |
+| `shell.toolbar.exportPick` | `生成浏览页` | `Create client page` |
+| `shell.toolbar.exportPickTitle` | `把选中的照片生成一个能直接点开的浏览页` | `Create a client page from the selected photos that opens with one click` |
+| `shell.toolbar.exportFinals` | `导出成品` | `Export finals` |
+| `shell.toolbar.exportFinalsTitle` | `按尺寸/质量导出 JPEG，或原样复制原件到文件夹` | `Export JPEG by size and quality, or copy originals to a folder as they are` |
+| `shell.toolbar.score` | `AI 评分` | `AI score` |
+| `shell.toolbar.scoring` | `评分中…` | `Scoring…` |
+| `shell.toolbar.scoreTitle` | `用 AI 给选中的图评分（一次最多 12 张），结果会存进图库；本机模型不计额度` | `Rate the selected photos with AI (up to 12 at a time); results are saved in the library; local models do not count against the quota` |
+| `shell.toolbar.autoTag` | `AI 分类` | `AI tagging` |
+| `shell.toolbar.autoTagging` | `分类中…` | `Tagging…` |
+| `shell.toolbar.autoTagTitle` | `AI 分类（自定义模型，最多 12 张）。比本地零样本准；本机模型不计额度，外部服务会计入额度。` | `AI tagging (custom model, up to 12 photos). More accurate than local zero-shot; local models do not count against the quota, external services do.` |
+| `shell.toolbar.stack` | `堆叠` | `Stack` |
+| `shell.toolbar.stackTitle` | `把选中的照片堆成一组` | `Stack the selected photos into one group` |
+| `shell.toolbar.remove` | `移除` | `Remove` |
+| `shell.toolbar.notePlaceholder` | `写给这 {count} 张的备注…` | `Note for these {count} photo(s)…` |
+| `shell.toolbar.noteAppend` | `追加` | `Append` |
+| `shell.toolbar.noteReplace` | `替换` | `Replace` |
+| `shell.toolbar.noteAppendTitle` | `接在已有备注后面，空备注直接写入` | `Append after the existing note; empty notes are written directly` |
+| `shell.toolbar.noteReplaceTitle` | `覆盖原有备注` | `Overwrite the existing note` |
+| `shell.toolbar.noteBusy` | `写入中…` | `Writing…` |
+| `shell.toolbar.noteApply` | `应用` | `Apply` |
+| `shell.toolbar.clearSelection` | `取消选择` | `Clear selection` |
+
+##### dialogs 分片（dialog.*）（49）
+
+| key | zh-CN | en-US |
+| --- | --- | --- |
+| `dialog.cancel` | `取消` | `Cancel` |
+| `dialog.confirm` | `确定` | `OK` |
+| `dialog.gotIt` | `知道了` | `Got it` |
+| `dialog.overwrite` | `覆盖` | `Overwrite` |
+| `dialog.pick.library` | `选择图库文件夹` | `Choose a library folder` |
+| `dialog.pick.indexDir` | `选择索引存放文件夹（只放索引与缓存，不动原图）` | `Choose a folder for the index (index and cache only; originals stay put)` |
+| `dialog.pick.relocateLibrary` | `选择这个图库现在所在的文件夹` | `Choose the folder where this library now lives` |
+| `dialog.pick.logo` | `选择水印 logo（建议透明 PNG）` | `Choose a watermark logo (transparent PNG recommended)` |
+| `dialog.pick.exportDir` | `选择导出文件夹` | `Choose an export folder` |
+| `dialog.pick.images` | `选择图片` | `Choose photos` |
+| `dialog.pick.importFolder` | `选择要导入的文件夹` | `Choose a folder to import` |
+| `dialog.pick.relocateImages` | `选择图片现在所在的文件夹` | `Choose the folder where the photos now live` |
+| `dialog.pick.autoBackup` | `选择自动备份保存位置` | `Choose where automatic backups are saved` |
+| `dialog.pick.portraitModel` | `选择人像检测模型` | `Choose a portrait detection model` |
+| `dialog.save.backup` | `保存图库备份` | `Save library backup` |
+| `dialog.save.exportCsv` | `导出素材清单` | `Export photo list` |
+| `dialog.save.diag` | `导出诊断日志` | `Export diagnostic log` |
+| `dialog.save.exportConfig` | `导出配置` | `Export config` |
+| `dialog.open.importConfig` | `导入配置` | `Import config` |
+| `dialog.pick.exportTitle` | `选片` | `Client picks` |
+| `dialog.filter.rawPhotos` | `图片与 RAW` | `Photos and RAW` |
+| `dialog.filter.images` | `图片` | `Images` |
+| `dialog.filter.zip` | `Zip 压缩包` | `Zip archive` |
+| `dialog.filter.csv` | `CSV 表格` | `CSV table` |
+| `dialog.filter.onnx` | `ONNX 模型` | `ONNX model` |
+| `dialog.backup.title` | `备份整个图库` | `Back up the entire library` |
+| `dialog.backup.detail` | `会把图库的数据文件（标签、评分、备注、文件夹、堆叠）打包成 zip，原图不会被复制。` | `Packages the library data files (tags, ratings, notes, folders, stacks) into a zip; originals are not copied.` |
+| `dialog.backup.confirm` | `开始备份` | `Start backup` |
+| `dialog.backup.checkbox` | `同时打包缩略图与预览（体积更大，恢复后无需重新生成）` | `Also include thumbnails and previews (larger; no regeneration needed after restore)` |
+| `dialog.restore.pickTitle` | `选择拾帧备份文件` | `Choose a Framepick backup file` |
+| `dialog.restore.targetTitle` | `选择恢复到的文件夹（建议新建一个空文件夹）` | `Choose the folder to restore into (a new empty folder is recommended)` |
+| `dialog.restore.sameTitle` | `不能恢复到当前正在使用的图库` | `Cannot restore into the library currently in use` |
+| `dialog.restore.sameDetail` | `请选择另一个文件夹，或先用左上角「切换图库」关掉当前图库再恢复。` | `Choose another folder, or close the current library with "Switch library" at the top left before restoring.` |
+| `dialog.restore.existingTitle` | `目标文件夹已经有图库` | `The target folder already contains a library` |
+| `dialog.restore.existingDetail` | `继续会覆盖其中的图库数据与缓存文件，请确认没有需要的旧数据。` | `Continuing overwrites its library data and cache files; make sure no old data is still needed.` |
+| `dialog.error.importRunning` | `正在导入图片，等导入结束后再切换图库` | `Photos are being imported; wait for the import to finish before switching libraries` |
+| `dialog.error.mustPickCreate` | `请通过「选择文件夹」创建图库` | `Create a library through "Choose folder"` |
+| `dialog.error.mustPickOpen` | `请通过「打开图库」选择文件夹` | `Choose a folder through "Open library"` |
+| `dialog.error.libraryMissing` | `图库目录不存在` | `The library folder does not exist` |
+| `dialog.error.mustPickMoveIndex` | `请通过「选择文件夹」移动索引` | `Move the index through "Choose folder"` |
+| `dialog.error.noPhotosSelected` | `没有选中照片` | `No photos selected` |
+| `dialog.error.pickSessionMissing` | `选片单不存在` | `The client pick list does not exist` |
+| `dialog.error.pickSessionSent` | `这单已经生成过选片页了` | `A client page has already been generated for this list` |
+| `dialog.error.importRunningRestore` | `正在导入图片，等导入结束后再恢复图库` | `Photos are being imported; wait for the import to finish before restoring a library` |
+| `dialog.error.pathUnavailable` | `路径不可用` | `The path is unavailable` |
+| `dialog.error.onlyAppDataDir` | `只能打开应用自己的数据目录` | `Only the app data folder can be opened` |
+| `dialog.error.cannotOpenExecutable` | `不能打开可执行文件` | `Executable files cannot be opened` |
+| `dialog.error.unknownEmbeddingModel` | `未知的语义模型` | `Unknown semantic model` |
+| `dialog.error.callFailed` | `调用失败` | `Call failed` |
+
+
+
 - 复数对（6-B 首次落地）：`welcome.count_one` / `welcome.count_other`（zh 均 `{n} 张`；en `{n} photo` / `{n} photos`）与 5 组 `time.{minutes,hours,days,months,years}Ago_one` / `_other`（zh 均 `{n} …前`；en 单数无 s / 复数加 s）。调用方：`Welcome.tsx` 计数 `entry.itemCount === 1 ? 'welcome.count_one' : 'welcome.count_other'`；`lib/format.ts` 的 `agoKey(unit, n)` 返回字面量 key。
 - 运行时（`index.ts`）：`DICTIONARIES: Record<Locale, Record<MessageKey, string>>`；`interpolate(template, params?)`（`{name}` 全量替换；`params` 缺失 / `undefined` / `null` 保留 `{name}` 原样；无 params 原样返回）；`translate(locale, key, params?)`（未知 key 运行时返回 `String(key)` 本身，不抛错）。
 
@@ -822,17 +1281,18 @@ export function resolveLocale(setting: LanguageSetting, systemLocale: string): L
 - `src/main/settings.ts`（408 持平）：`AppConfig` 增 `language?: LanguageSetting`（`import type { LanguageSetting } from '../shared/i18n'`）。
 - `src/shared/settingsTransfer.ts`：`SETTINGS_EXPORT_KEYS` 含 `'language'`（随配置导出 / 导入；非法值导入后由 `getLanguage()` 归一）。
 - `CURRENT_SCHEMA` 保持 12；无 DB 迁移。
+- 6-F 菜单重装与窗口标题：`src/main/platform.ts`（69 → **65** 非空）`installAppMenu(locale: Locale)`（`MAC_EDIT_MENU` 移入函数内为 `editMenu`，7 处 `translate(locale, 'shell.menu.*')`；分区 / 项 `translate(locale, …labelKey)`）；`src/main/index.ts`（329 → **331**）`title: translate(getLanguageState().locale, 'app.name')` + `installAppMenu(getLanguageState().locale)`；`shared/menu.ts`（57 → **58**）`label` → `labelKey: MessageKey`（`import type { MessageKey } from './i18n'`；`MENU_SECTIONS` 13 处；`EDIT_COMMANDS` / id / accelerator 不变）；`menu.test.ts` 2 用例 + `platform.test.ts` 2 用例。
 
-### IPC / preload / types（快照 1599 / 366 / 1307 持平）
+### IPC / preload / types（快照 1599 / 366 / 1307；6-F 后 ipc.ts 1598 / preload 366 / types.ts 1307）
 
-- 根 `src/main/ipc.ts`：`settings:language:get` → `getLanguageState()`；`settings:language:save` → `(_e, value: LanguageSetting) => { saveLanguage(value); return getLanguageState() }`；import 合并行追加 `; import type { LanguageSetting } from '../shared/i18n'; import { getLanguageState, saveLanguage } from './language'`（合并在 `SUPPORTED_EXT_LIST` 行）；`settings:grownFeatures:save` 3 行并 1 行等量置换（非空仍 1599）。
+- 根 `src/main/ipc.ts`（6-F 后 **1598** 非空，快照上限 1599 只降不涨）：`settings:language:get` → `getLanguageState()`；`settings:language:save` 保持单行并改为 `saveLanguage(value); const state = getLanguageState(); installAppMenu(state.locale); activeWindow()?.setTitle(translate(state.locale, 'app.name')); return state`（切语言即时重装原生菜单 + 更新窗口标题）；import 合并行含 `translate, type LanguageSetting, type MessageKey`（`../shared/i18n`）与 `getLanguageState, saveLanguage`（`./language`）、`installAppMenu, isMac, isWindows`（`./platform`）；6-F 新增 `tr(key: MessageKey, params?)` 助手（`translate(getLanguageState().locale, key, params)`）、`imageFilters()` 取代 `IMAGE_FILTERS`（`name: tr('dialog.filter.rawPhotos')`）、50 行 52 处系统对话框标题 / 过滤器名 / `askDialog` 文案 / 用户可见报错改 `tr('dialog.*')`（`dialog.pick.*` / `dialog.save.*` / `dialog.open.importConfig` / `dialog.filter.*` / `dialog.backup.*` / `dialog.restore.*` / `dialog.error.*` / `dialog.cancel` / `dialog.confirm` / `dialog.gotIt` / `dialog.overwrite`；`askDialog` 系统兜底默认按钮同源）；不迁：4 条 `log.*`、内容数据目录与文件名（`粘贴图片` / `` `截图-${stamp}.${image.ext}` `` / `网页图片`，归 6-H）、`'未知渲染异常'`（日志兜底）、`'JSON'` / `'ZIP'`。
 - `src/shared/types.ts`（**1307 持平**）：`import type { LanguageSetting, LanguageState } from './i18n'`（合并在 `SkinId` 行）；`Api` + `getLanguage: () => Promise<LanguageState>` / `saveLanguage: (value: LanguageSetting) => Promise<LanguageState>`（`getTheme/saveTheme`、`getSkin/saveSkin` 各并一行置换）。
 - `src/preload/index.ts`（**366 持平**）：`getLanguage` 并入 `getTheme` 行、`saveLanguage` 并入 `saveTheme` 行。
 - `App.tsx`（2431）/ `SettingsDialog.tsx`（173）0 diff；既有 `settings:*` IPC 语义不变；6-B 未改 `ipc.ts` / `preload` / `types.ts` / `settings.ts`（0 diff）。
 
-### 渲染层运行时（`lib/i18n.ts` 41 非空 · `hooks/useI18n.ts` 15 非空 · `main.tsx` 14 · `theme-boot.js` 26）
+### 渲染层运行时（`lib/i18n.ts` 42 非空 · `hooks/useI18n.ts` 15 非空 · `main.tsx` 14 · `theme-boot.js` 26）
 
-- `src/renderer/src/lib/i18n.ts`（不引 React）：模块状态 `locale: Locale = 'zh-CN'` + `listeners: Set<() => void>`；`getLocale()`；`subscribeLocale(listener)`（返回退订）；`setLocale(next)`（仅接受 `zh-CN` / `en-US`，其它忽略；每次同步 `document.documentElement.lang = locale`（`typeof document !== 'undefined'` 时）与 `try localStorage.setItem('lunaris:locale', locale) catch {}`；**仅值变化才通知**)；`t(key, params?)` → `translate(locale, key, params)`；`applyLanguageState(state)` → `setLocale(state.locale)`；`initI18n()`（`try { applyLanguageState(await window.api.getLanguage()) } catch { /* 保持 zh-CN */ }`）。
+- `src/renderer/src/lib/i18n.ts`（不引 React）：模块状态 `locale: Locale = 'zh-CN'` + `listeners: Set<() => void>`；`getLocale()`；`subscribeLocale(listener)`（返回退订）；`setLocale(next)`（仅接受 `zh-CN` / `en-US`，其它忽略；每次同步 `document.documentElement.lang = locale` 与 `document.title = translate(locale, 'app.name')`（`typeof document !== 'undefined'` 时，6-F 起窗口标题随语言）与 `try localStorage.setItem('lunaris:locale', locale) catch {}`；**仅值变化才通知**)；`t(key, params?)` → `translate(locale, key, params)`；`applyLanguageState(state)` → `setLocale(state.locale)`；`initI18n()`（`try { applyLanguageState(await window.api.getLanguage()) } catch { /* 保持 zh-CN */ }`）。
 - `src/renderer/src/hooks/useI18n.ts`：`useI18n(): { locale, t }`——`useSyncExternalStore(subscribeLocale, getLocale, getLocale)`；`t = useCallback((key, params) => translate(locale, key, params), [locale])`（语言切换时订阅组件即时重渲）。
 - `src/renderer/src/main.tsx`：渲染前 `void initI18n()`。
 - `src/renderer/public/theme-boot.js`：首屏读缓存 `lunaris:locale`（兼容 `moonnest:locale`），为 `zh-CN` / `en-US` 时 `document.documentElement.lang = <值>`（在既有 try 内）；`src/renderer/index.html` 保持 `lang="zh-CN"` 默认。
@@ -844,12 +1304,12 @@ export function resolveLocale(setting: LanguageSetting, systemLocale: string): L
 
 - 用法：`npm run check:i18n`（校验）/ `node scripts/check-i18n.mjs --update`（重写基线，**只许下调 / 删除**）/ `node scripts/check-i18n.mjs --self-test`（临时目录夹具自检，19 条 PASS）。
 - 字典加载：`await import(pathToFileURL(…/zh-CN.ts))` 与 `en-US.ts`（Node ≥ 22.18 原生类型擦除；6-E 起入口只 import 同目录 `.ts` 分片（分片必须无任何 import / 运行时依赖）；Node 22 会打印 MODULE_TYPELESS 警告，无害）；失败输出解释 + 替代方案并 `exit 1`。
-- **I1 字典对齐**：① zh 与 en key 集合一致；② 值非空（`trim()` 后非空）；③ 同 key 占位符集合一致；④ en 值不含 CJK（`/[\u3400-\u9fff]/`），白名单 `EN_CJK_ALLOW = new Set(['settings.language.zh.label'])`；⑤ 同一字典文件内无重复 key（文本扫描；6-E 起只扫入口文件，跨分片重复由 `i18n.test.ts` 精确 key 数 593 兜底）。
+- **I1 字典对齐**：① zh 与 en key 集合一致；② 值非空（`trim()` 后非空）；③ 同 key 占位符集合一致；④ en 值不含 CJK（`/[\u3400-\u9fff]/`），白名单 `EN_CJK_ALLOW = new Set(['settings.language.zh.label'])`；⑤ 同一字典文件内无重复 key（文本扫描；6-E 起只扫入口文件，跨分片重复由 `i18n.test.ts` 精确 key 数 1026 兜底）。
 - **I2 未使用 key**：每个 zh key 必须在 `src/**` 非测试源码（排除 `src/shared/i18n/**`）中以字符串字面量出现（`'key'` 或 `"key"`，文本包含判定——注释里提到也会算「已出现」，略宽松）；否则报错并提示「写全 key，不要拼接」。
 - **I3 裸中文 ratchet**：
   - 扫描 `src/**/*.{ts,tsx}`（**含测试文件**；排除 `src/shared/i18n/**`）；
   - `maskComments`（字符串 / 模板字面量与转义感知的注释掩码：行注释 `//` 到行尾、块注释 `/* … */` 抹成空格；字符串内 `//`、`/*` 不误判；正则字面量里的 `//` 不特殊处理——当前源码无影响）→ 逐行统计「含 CJK 的非空行数」；
-  - 基线 `scripts/i18n-baseline.json`：`{ "version": 1, "metric": "cjk-lines", "files": { "<相对仓库根 posix 路径>": <number> } }`（key 按 `localeCompare` 字典序、2 空格缩进、结尾 `\n`）；当前 **254 个文件 / 4,182 行**（6-E 后：移出 14 个文件（`settings/copy.ts` 47（已删除）/ `shared/thumbs.ts` 1 / `SemanticPanel` 26 / `SemanticCategoriesSection` 14 / `SemanticScopeSection` 9 / `StoragePanel` 38 / `StorageDataSection` 6 / `AboutPanel` 28 / `useSemanticModels` 11 / `useSemanticCategories` 5 / `useStorageSettings` 13 / `useXmpSettings` 16 / `useConfigTransfer` 6 / `useAboutSettings` 4，共 224 行），`settingsCopy.test.ts` 34 → 34、`metricsView.test.ts` 31 → 31、`thumbs.test.ts` 12 → 12；6-D 后 268 文件 / 4,406 行：移出 13 个文件（`LlmAdvancedSection` 17 / `LlmCacheSummary` 5 / `LlmCapabilitiesSection` 13 / `LlmModelForm` 24 / `LlmModelsSection` 13 / `LlmPanel` 9 / `LlmUsageSummary` 7 / `AgentPanel` 17 / `AgentAuditSection` 4 / `agentConnection.ts` 5 / `useLlmUsage` 2 / `useAgentAccess` 6 / `lib/llmHint.ts` 9），`useLlmSettings.ts` 9 → 1（`'自定义'` 数据兜底），`settings/copy.ts` 102 → 47，`settingsCopy.test.ts` 45 → 34；6-C 后 281 文件 / 4,611 行：移出 `SettingsDialog.tsx` 8 / `settings/shared.tsx` 1 / `settings/AppearancePanel.tsx` 13 / `shared/skins.ts` 8，`settings/copy.ts` 109 → 102（只降 7 行中文：3 条多行 `export const … =` 声明行本不含中文），`shared/thumbs.ts` 6 → 1（剩 `'不限'`）；6-B 后 285 文件 / 4,653 行：移出 `Welcome.tsx` 29 / `SelfHealEntry.tsx` 5 / `OnboardingSteps.tsx` 2 / `onboardingState.ts` 3 / `FirstRunDialog.tsx` 7，`lib/format.ts` 18 → 11 保留 `COLOR_OPTIONS` 色名；6-A 时 290 文件 / 4,706 行）；
+  - 基线 `scripts/i18n-baseline.json`：`{ "version": 1, "metric": "cjk-lines", "files": { "<相对仓库根 posix 路径>": <number> } }`（key 按 `localeCompare` 字典序、2 空格缩进、结尾 `\n`）；当前 **237 个文件 / 3,784 行**（6-F 后：移出 17 个文件（`shared/menu.ts` 13 / `main/platform.ts` 7 / `TitleBar` 2 / `ModeTabs` 6 / `HelpDialog` 37 / `LibrarySwitcher` 16 / `Sidebar` 104 / `Toolbar` 111 / `AppDialogHost` 2 / `Logo` 1 / `ContextMenu` 1 / `paletteItems.ts` 28 / `CommandPalette.tsx` 5 / `features/update/copy.ts` 4（已删除）/ `ui/Field.tsx` 1 / `ui/Modal.tsx` 1 / `ui/Select.tsx` 1，共 340 行），`main/ipc.ts` 93 → 41、`main/index.ts` 11 → 10、`lib/errorHint.ts` 11 → 6，`paletteItems.test.ts` 34 / `errorHint.test.ts` 25 持平；6-E 后：移出 14 个文件（`settings/copy.ts` 47（已删除）/ `shared/thumbs.ts` 1 / `SemanticPanel` 26 / `SemanticCategoriesSection` 14 / `SemanticScopeSection` 9 / `StoragePanel` 38 / `StorageDataSection` 6 / `AboutPanel` 28 / `useSemanticModels` 11 / `useSemanticCategories` 5 / `useStorageSettings` 13 / `useXmpSettings` 16 / `useConfigTransfer` 6 / `useAboutSettings` 4，共 224 行），`settingsCopy.test.ts` 34 → 34、`metricsView.test.ts` 31 → 31、`thumbs.test.ts` 12 → 12；6-D 后 268 文件 / 4,406 行：移出 13 个文件（`LlmAdvancedSection` 17 / `LlmCacheSummary` 5 / `LlmCapabilitiesSection` 13 / `LlmModelForm` 24 / `LlmModelsSection` 13 / `LlmPanel` 9 / `LlmUsageSummary` 7 / `AgentPanel` 17 / `AgentAuditSection` 4 / `agentConnection.ts` 5 / `useLlmUsage` 2 / `useAgentAccess` 6 / `lib/llmHint.ts` 9），`useLlmSettings.ts` 9 → 1（`'自定义'` 数据兜底），`settings/copy.ts` 102 → 47，`settingsCopy.test.ts` 45 → 34；6-C 后 281 文件 / 4,611 行：移出 `SettingsDialog.tsx` 8 / `settings/shared.tsx` 1 / `settings/AppearancePanel.tsx` 13 / `shared/skins.ts` 8，`settings/copy.ts` 109 → 102（只降 7 行中文：3 条多行 `export const … =` 声明行本不含中文），`shared/thumbs.ts` 6 → 1（剩 `'不限'`）；6-B 后 285 文件 / 4,653 行：移出 `Welcome.tsx` 29 / `SelfHealEntry.tsx` 5 / `OnboardingSteps.tsx` 2 / `onboardingState.ts` 3 / `FirstRunDialog.tsx` 7，`lib/format.ts` 18 → 11 保留 `COLOR_OPTIONS` 色名；6-A 时 290 文件 / 4,706 行）；
   - 违规：① 文件不在基线但计数 > 0（新增裸中文文件）；② 计数 > 基线值（超过上限）；基线里的文件已不存在 → 仅提示可 `--update` 清理（不判失败）；计数 < 基线 → 通过并提示可 `--update` 下调；
   - `--update`：重算；若存在「不在旧基线且 > 0」或「> 旧基线值」→ **拒绝写入并 `exit 1`**；否则写回（重跑字节一致，已验证幂等）。
 - 输出：`i18n 守卫检查（词典 zh-CN N key / en-US N key；扫描 M 个源文件）` + `✓ I1 …` / `✓ I2 …` / `✓ I3 …` + `i18n 守卫全部通过 ✓`；失败 `✗` 明细 + `exitCode = 1`。
@@ -859,32 +1319,34 @@ export function resolveLocale(setting: LanguageSetting, systemLocale: string): L
 - 6-C 末尾再 `--update`：**285 / 4,653 → 281 / 4,611**（−4 文件 / −42 行，diff 只降）；`skins.test.ts` / `thumbs.test.ts` 新增用例英文用例名、无裸中文行（基线计数不变）。
 - 6-D 末尾再 `--update`：**281 / 4,611 → 268 / 4,406**（−13 文件 / −205 行，diff 只降）；`llmHint.test.ts` / `agentConnection.test.ts` 新增用例英文用例名、无裸中文行；`settingsCopy.test.ts` 改写后中文行 45 → 34。
 - 6-E 末尾再 `--update`：**268 / 4,406 → 254 / 4,182**（−14 文件 / −224 行，diff 只降）；`semanticText.test.ts` 新增用例英文用例名、无裸中文行；`settingsCopy.test.ts` 改写后中文行 34 → 34；字典分片目录 `src/shared/i18n/**` 仍被扫描排除。
+- 6-F 末尾再 `--update`：**254 / 4,182 → 237 / 3,784**（−17 文件 / −398 行，diff 只降）；`main/platform.test.ts` / `shared/menu.test.ts` 新增用例英文用例名、无裸中文行；8 个新分片与 2 个新测试不进基线。
 
 ### 英文截图基线的语言口径（6-B 起 · `tests/visual/baseline-en/`）
 
-- 英文基线目录 `tests/visual/baseline-en/` 与中文 `tests/visual/baseline/` 平级；`manifest.json` 顶层带 `"locale": "en-US"`（中文基线 manifest 同步加 `"locale": "zh-CN"`，仅此 1 行）；英文 `scenes` 只收录**已迁移且标 `en: true`** 的场景（当前：`01-welcome` / `05-settings` / `08-onboarding-steps` / `18-about-metrics` / `19-agent-write-confirm` / `21-settings-llm` / `22-settings-agent` / `23-settings-semantic` / `24-settings-storage` / `25-settings-about`，10 场景），未迁移场景不生成英文图。
-- 截图脚本 `scripts/check-screenshots.mjs`（1826 行 / 1766 非空）`--locale zh|en`（默认 `zh`，非法值报错退出；解析先于目录常量）：`BASELINE_DIR` = `tests/visual/{baseline|baseline-en}`、`DIFF_DIR` = `.cache/{screenshot-diff|screenshot-diff-en}`、`LOCALE_ID` = `zh-CN|en-US`；`SCENES` 条目可标 `en: true`（`EN_SCENE_IDS`）+ `shouldCapture(id)` 控制捕获 / 比对；`--locale en --scene <非 en 场景>` 早退报错；启动前写 `userData/config.json { "language": "zh-CN" | "en-US" }`（不依赖系统语言）。
-- 脚本内跨语言定位：动态 `import` 字典取 `DICT['welcome.newLibrary']`（欢迎页等待文本）；引导关闭按钮用稳定钩子 `[data-onboarding] [data-onboarding-close]`（不再依赖中文 `aria-label`）；6-C 起：05 外观 tab 等待文本取 `DICT['settings.appearance.skinSection']`、18 / 19 切 tab 用 `[data-settings-tab="about"|"agent"]`、关闭设置用 `#settings-close`（`SettingsDialog` 的 `data-settings-tab={id}` 与 `id="settings-close"` 钩子）；6-D 起：19 的开关 title / 写确认弹窗 / 6 类写能力 / 正文 / 按钮全部取 `DICT['settings.agent.*']`（`WRITE_ITEM_TEXTS`），21 / 22 等待文本取 `DICT['settings.llm.enableLabel']` / `DICT['settings.agent.pageTitle']` / `DICT['settings.agent.enableLabel']`；6-E 起：新增 `tpl(key, params)` 模板助手；23 / 24 / 25 等待文本取 `DICT['settings.semantic.modelSection']` / `portraitSection` / `tpl('settings.semantic.indexedCount', …)`、`DICT['settings.storage.changeLocation']` / `highLimitLabel` / `xmpEnableLabel` / `dataSection`、`DICT['settings.about.versionSection']` / `diagSection`；18 等待改 `tpl` 算 6 行 + `[data-metrics-line]` 逐行 `JSON.stringify` 比对（`itemsAdded: 48`）；子进程 env 固定 `FRAMEPICK_UPDATE_URL=off`（关于页无更新入口，25 恒定）；其余未迁移阶段等待文本（仍中文）不改。
+- 英文基线目录 `tests/visual/baseline-en/` 与中文 `tests/visual/baseline/` 平级；`manifest.json` 顶层带 `"locale": "en-US"`（中文基线 manifest 同步加 `"locale": "zh-CN"`，仅此 1 行）；英文 `scenes` 只收录**已迁移且标 `en: true`** 的场景（当前：`01-welcome` / `05-settings` / `07-command-palette` / `08-onboarding-steps` / `18-about-metrics` / `19-agent-write-confirm` / `21-settings-llm` / `22-settings-agent` / `23-settings-semantic` / `24-settings-storage` / `25-settings-about` / `26-help-dialog`，12 场景），未迁移场景不生成英文图。
+- 截图脚本 `scripts/check-screenshots.mjs`（1873 行 / 1812 非空）`--locale zh|en`（默认 `zh`，非法值报错退出；解析先于目录常量）：`BASELINE_DIR` = `tests/visual/{baseline|baseline-en}`、`DIFF_DIR` = `.cache/{screenshot-diff|screenshot-diff-en}`、`LOCALE_ID` = `zh-CN|en-US`；`SCENES` 条目可标 `en: true`（`EN_SCENE_IDS`）+ `shouldCapture(id)` 控制捕获 / 比对；`--locale en --scene <非 en 场景>` 早退报错；启动前写 `userData/config.json { "language": "zh-CN" | "en-US" }`（不依赖系统语言）。
+- 脚本内跨语言定位：动态 `import` 字典取 `DICT['welcome.newLibrary']`（欢迎页等待文本）；引导关闭按钮用稳定钩子 `[data-onboarding] [data-onboarding-close]`（不再依赖中文 `aria-label`）；6-C 起：05 外观 tab 等待文本取 `DICT['settings.appearance.skinSection']`、18 / 19 切 tab 用 `[data-settings-tab="about"|"agent"]`、关闭设置用 `#settings-close`（`SettingsDialog` 的 `data-settings-tab={id}` 与 `id="settings-close"` 钩子）；6-D 起：19 的开关 title / 写确认弹窗 / 6 类写能力 / 正文 / 按钮全部取 `DICT['settings.agent.*']`（`WRITE_ITEM_TEXTS`），21 / 22 等待文本取 `DICT['settings.llm.enableLabel']` / `DICT['settings.agent.pageTitle']` / `DICT['settings.agent.enableLabel']`；6-E 起：新增 `tpl(key, params)` 模板助手；23 / 24 / 25 等待文本取 `DICT['settings.semantic.modelSection']` / `portraitSection` / `tpl('settings.semantic.indexedCount', …)`、`DICT['settings.storage.changeLocation']` / `highLimitLabel` / `xmpEnableLabel` / `dataSection`、`DICT['settings.about.versionSection']` / `diagSection`；18 等待改 `tpl` 算 6 行 + `[data-metrics-line]` 逐行 `JSON.stringify` 比对（`itemsAdded: 48`）；子进程 env 固定 `FRAMEPICK_UPDATE_URL=off`（关于页无更新入口，25 恒定）；6-F 起：8 类外壳中文选择器改 `DICT[...]` / `tpl(...)` / `input[data-search-input]` / `nav button[data-mode="…"]`（`shell.toolbar.selected` `{ count: 2 }`、`shell.toolbar.exportPickTitle`、`shell.toolbar.clearSelection`、`shell.sidebar.moreActions` / `more.settings`、`shell.sidebar.nav.delivery`、`common.close`）；`26-help-dialog` 在 07 截图后：命令面板 combobox 原生 setter 填 `DICT['shell.palette.item.help']` → 等 `[role="option"]` 首项文本等于该值 → `pressKey(cdp, 'Enter', 'Enter', 13)` → 等 `#help-title` 含 `DICT['shell.help.title']` → `waitStableText` + 鼠标移顶 + `settle` → 截图 → `pressEscape` 等 `!#help-title`；其余未迁移阶段等待文本（仍中文，6-G 范围）不改。
 - npm scripts：`check:screenshots:en`（`--check --locale en`）/ `update:screenshots:en`（`--update --locale en`）；`check:screenshots` / `update:screenshots` 行为不变（等价 `--locale zh`）。
-- 英文原文比中文长 1.3–1.6 倍：允许换行（`01-welcome` 副题 / 脚注；`08` 引导条 `flex-wrap`；`05` 外观卡片 hint 换行 / 内容可滚动），**不得横向溢出 / 裁切**；撑破时优先微调 en 译文措辞，zh 不动。顶栏 / 菜单 / 侧栏在 6-E 仍为中文（属 6-F）→ 英文基线含未迁移背景属预期，外壳迁移后重录英文基线（01 / 05 / 08 / 18 / 19 / 21 / 22 / 23 / 24 / 25）。英文 05 的 6 条 tab hint 在 172px 侧栏下按既有 `truncate` 显示省略号（`title` 含全文），label（`Appearance` / `AI models` / `AI assistants` / `Semantic search` / `Storage` / `About`）完整不裁切。21 英文图里模型卡片名 `默认模型` 与 `Current:` 行的模型名来自主进程 `legacyModel()` 默认数据（非界面文案，归 6-H）；能力行 `up to {n} photo(s) at a time` 为通用写法（热修）。6-E：18 / 23 / 24 / 25 英文基线人工复核通过（23 模型说明 / 取舍标签 / 人像段全英文；24 滚到底无运行期路径；25 无更新入口）；18 英文基线为本机环境变体（18 两个执行环境变体已知，以本机为准）；25 曾出现一端有「检查更新」按钮的环境差异，热修 `FRAMEPICK_UPDATE_URL=off` 后重录 25 中英与 18 英文（`6dc9a95`）。
-- 实测：6-C 时 `baseline-en/` 3 场景（01 / 05 / 08）；6-D 扩到 6 场景；**6-E 扩到 10 场景**：`01-welcome.png`（37,001 B）/ `05-settings.png`（289,611 B）/ `08-onboarding-steps.png`（48,363 B）/ `18-about-metrics.png`（299,194 B，热修后本机变体）/ `19-agent-write-confirm.png`（214,640 B）/ `21-settings-llm.png`（299,592 B）/ `22-settings-agent.png`（309,528 B）/ `23-settings-semantic.png`（294,572 B）/ `24-settings-storage.png`（289,601 B）/ `25-settings-about.png`（293,636 B，热修后重录）/ `manifest.json`（10 场景，5,306 B）；`check:screenshots:en` **10 场景 0 差异**；`check:screenshots` 中文 **25 场景 0 差异**（6-E 新增 `23-settings-semantic.png` 289,824 B / `24-settings-storage.png` 289,000 B / `25-settings-about.png` 292,712 B，旧 22 张 0 diff；`manifest.json` 25 条 10,935 B；`13` 525 px / 0.0386% 既有日期）。
+- 英文原文比中文长 1.3–1.6 倍：允许换行（`01-welcome` 副题 / 脚注；`08` 引导条 `flex-wrap`；`05` 外观卡片 hint 换行 / 内容可滚动），**不得横向溢出 / 裁切**；撑破时优先微调 en 译文措辞，zh 不动。6-E 时期顶栏 / 菜单 / 侧栏仍为中文属预期；**6-F 外壳（顶栏 / 菜单 / 侧栏 / 工具栏 / 命令面板 / 帮助弹窗 / 系统对话框）已全英文**，英文 12 场景全量重录后以新基线为准（侧栏标签名为 fixture 内容数据中文属 6-H，非 UI 文案）。英文 05 的 6 条 tab hint 在 172px 侧栏下按既有 `truncate` 显示省略号（`title` 含全文），label（`Appearance` / `AI models` / `AI assistants` / `Semantic search` / `Storage` / `About`）完整不裁切。21 英文图里模型卡片名 `默认模型` 与 `Current:` 行的模型名来自主进程 `legacyModel()` 默认数据（非界面文案，归 6-H）；能力行 `up to {n} photo(s) at a time` 为通用写法（热修）。6-E：18 / 23 / 24 / 25 英文基线人工复核通过（23 模型说明 / 取舍标签 / 人像段全英文；24 滚到底无运行期路径；25 无更新入口）；18 英文基线为本机环境变体（18 两个执行环境变体已知，以本机为准）；25 曾出现一端有「检查更新」按钮的环境差异，热修 `FRAMEPICK_UPDATE_URL=off` 后重录 25 中英与 18 英文（`6dc9a95`）；6-F：07-command-palette（分组 `Mode` / `Actions`、12 项标题、占位符、底栏）、26-help-dialog（`User guide` / `Get started in three minutes` / `Keyboard shortcuts` 19 行 `Ctrl` 模板 / 说明段 / `Open the full guide in your browser ↗` / `Close`，无横向滚动）、05 / 18–25 背景顶栏（`Framepick` / `File` / `Settings` / `Help`）+ 模式切换（`Library` / `Cull` / `Deliver`）+ 英文侧栏 / 工具栏、01 / 08 顶栏英文，人工复核通过。
+- 实测：6-C 时 `baseline-en/` 3 场景（01 / 05 / 08）；6-D 扩到 6 场景；6-E 扩到 10 场景；**6-F 扩到 12 场景**：`01-welcome.png`（36,908 B）/ `05-settings.png`（289,319 B）/ `07-command-palette.png`（272,083 B，新）/ `08-onboarding-steps.png`（48,275 B）/ `18-about-metrics.png`（298,906 B）/ `19-agent-write-confirm.png`（214,455 B）/ `21-settings-llm.png`（299,702 B）/ `22-settings-agent.png`（309,543 B）/ `23-settings-semantic.png`（294,347 B）/ `24-settings-storage.png`（289,553 B）/ `25-settings-about.png`（293,500 B）/ `26-help-dialog.png`（297,304 B，新）/ `manifest.json`（12 场景，`locale: "en-US"`，6,303 B）；`check:screenshots:en` **12 场景 0 差异**（全 0）；`check:screenshots` 中文 **26 场景 0 差异**（6-F 新增 `26-help-dialog.png` 287,626 B，旧 25 张 PNG（含 07）0 diff；`manifest.json` 26 条 11,680 B，07 `state` 文本更新；`13` 443 px / 0.0325% 既有日期）。
 
 ---
 
 ## ② 硬约束
 
-1. **分批迁移、中文一字不改**：6-A 只加地基（语言段是首个走字典的界面）；6-B 迁移欢迎页 + 自愈入口按钮 + 首启三步 + 首启二选一 + `formatRelative`；6-C 迁移设置壳 + 外观页 + 皮肤 / 清晰度数据表文案（+ `copy.ts` 的 `APPEARANCE_*` 组）——zh 字典值 = 迁移前源码字面量 / `copy.ts` 常量（中文 20 场景 0 差异是硬证据），迁移只换「文案来源」、不改 DOM 结构 / 类名 / 布局 / 状态机语义；6-D 迁移大模型页 + AI 助手接入页 + `llmHint` / `agentConnection`（+ `copy.ts` 的 LLM / AGENT 两组）；6-E 迁移语义搜图 / 存储位置 / 关于三页 + `metricsView` 双语 + `THUMB_CACHE_LIMIT_OPTIONS` 改 `labelKey` + 删除 `copy.ts`（`AGENT_ERROR_CODES` 迁 `agentConnection.ts`）+ 字典分片；后续 6-F（外壳）/ 6-G（主链路）/ 6-H（内容数据）迁移对应范围并下调基线。
+1. **分批迁移、中文一字不改**：6-A 只加地基（语言段是首个走字典的界面）；6-B 迁移欢迎页 + 自愈入口按钮 + 首启三步 + 首启二选一 + `formatRelative`；6-C 迁移设置壳 + 外观页 + 皮肤 / 清晰度数据表文案（+ `copy.ts` 的 `APPEARANCE_*` 组）——zh 字典值 = 迁移前源码字面量 / `copy.ts` 常量（中文 20 场景 0 差异是硬证据），迁移只换「文案来源」、不改 DOM 结构 / 类名 / 布局 / 状态机语义；6-D 迁移大模型页 + AI 助手接入页 + `llmHint` / `agentConnection`（+ `copy.ts` 的 LLM / AGENT 两组）；6-E 迁移语义搜图 / 存储位置 / 关于三页 + `metricsView` 双语 + `THUMB_CACHE_LIMIT_OPTIONS` 改 `labelKey` + 删除 `copy.ts`（`AGENT_ERROR_CODES` 迁 `agentConnection.ts`）+ 字典分片；6-F 迁移外壳 chrome（`shared/menu.ts` `labelKey`、`main/{platform,index,ipc}.ts` 原生菜单 / 系统对话框 / 窗口标题、TitleBar / ModeTabs / HelpDialog / palette / CommandPalette / LibrarySwitcher / Sidebar / Toolbar / AppDialogHost / Logo / ContextMenu / UpdatePill / `ui/{Field,Modal,Select}` 默认文案 / `lib/{errorHint,i18n}.ts`，并删除 `features/update/copy.ts`）；后续 6-G（主链路）/ 6-H（内容数据）迁移对应范围并下调基线。
 2. **零新依赖 / 零网络**：不引 i18next 等；只用原生 `Intl`；`package-lock.json` 不改；不改 `build-mac.yml`。
 3. **不改数据与身份**：`CURRENT_SCHEMA` 保持 12；不加 DB 迁移；`config.json` 只增 `language` 字段；`productName` / appId / `lunaris:*` 键不变。
 4. **新 tsx 无裸中文**：新增 / 修改的 ts、tsx 不得含裸中文字面量（测试名用英文，断言走 `translate('zh-CN', key)` 或字典值）；字典是中文唯一来源；`check:i18n` 在 CI 拦截新增。
 5. **key 写全、不拼接**；占位符 zh / en 同集合；en 不含中文（白名单 `settings.language.zh.label` 除外）；复数对 `_one` / `_other` 在调用处以字面量 key 选择（三元 / 返回字面量 `switch`）。
-6. **行数**：字典入口 `zh-CN.ts` 6 / `en-US.ts` 10（≤20）；分片 `zh/common.ts` 127 / `zh/settings-ai.ts` 218 / `zh/settings-data.ts` 257 / `en/common.ts` 131 / `en/settings-ai.ts` 218 / `en/settings-data.ts` 257（均 ≤350）/ `index.ts` 42（≤130）/ `intl.ts` 29（≤60）/ `main/language.ts` 23（≤50）/ `lib/i18n.ts` 41（≤95）/ `hooks/useI18n.ts` 15（≤45）/ `LanguageSection.tsx` 94（≤150）/ `main.tsx` 14（≤15）/ `theme-boot.js` 26（≤32）/ `settingsTransfer.ts` 111 / `Welcome.tsx` **435（快照，只降不涨）** / `SelfHealEntry.tsx` 50 / `OnboardingSteps.tsx` 70 / `onboardingState.ts` 46 / `FirstRunDialog.tsx` 67 / `lib/format.ts` 82 / 6-C：`SettingsDialog.tsx` 183（≤185）/ `settings/shared.tsx` 105（≤112）/ `settings/AppearancePanel.tsx` 221（≤250）/ `shared/skins.ts` 54（≤56）/ 6-D：`llmText.ts` 16（≤30）/ `LlmPanel.tsx` 64（≤75）/ `LlmModelsSection.tsx` 171（≤185）/ `LlmModelForm.tsx` 228（≤245）/ `LlmCapabilitiesSection.tsx` 100（≤115）/ `LlmAdvancedSection.tsx` 121（≤140）/ `LlmUsageSummary.tsx` 66（≤78）/ `LlmCacheSummary.tsx` 46（≤55）/ `AgentPanel.tsx` 231（≤255）/ `AgentAuditSection.tsx` 89（≤105）/ `agentConnection.ts` 80（≤90）/ `useLlmSettings.ts` 183（≤210）/ `useLlmUsage.ts` 64（≤70）/ `useAgentAccess.ts` 124（≤140）/ `lib/llmHint.ts` 23（≤32）/ 6-E：`settings/copy.ts` **已删除** / `semanticText.ts` 18（≤40）/ `SemanticPanel.tsx` 220（≤240）/ `SemanticCategoriesSection.tsx` 147（≤170）/ `SemanticScopeSection.tsx` 102（≤120）/ `useSemanticModels.ts` 146（≤170）/ `useSemanticCategories.ts` 108（≤125）/ `StoragePanel.tsx` 266（≤295）/ `StorageDataSection.tsx` 79（≤95）/ `useStorageSettings.ts` 138（≤155）/ `useXmpSettings.ts` 109（≤145）/ `useConfigTransfer.ts` 71（≤90）/ `AboutPanel.tsx` 296（≤335）/ `metricsView.ts` 79（≤80）/ `useAboutSettings.ts` 153（≤165）/ `thumbs.ts` 83（≤88）/ `metricsView.test.ts` 154（≤155）/ `settingsCopy.test.ts` 72（≤85）/ `thumbs.test.ts` 98（≤100）/ `semanticText.test.ts` 39（≤40）/ `check-screenshots.mjs` 1766（≤1770）；快照 `settings.ts` 408 / `ipc.ts` 1599 / `preload` 366 / `types.ts` 1307 / `App.tsx` 2431 持平（等量置换、`--snapshot` 不上升）。
-7. **不改**：`App.tsx`（2431）/ `SettingsDialog` 的 props 签名 / `SettingsTab` / `selfheal/RebuildSection.tsx` / `errorHint.ts` / `platform.ts` / `shared/menu.ts` / `TitleBar` / `Toolbar` / `Sidebar` / `LibrarySwitcher.tsx` / `delivery/manifest.ts` / 其它 `copy.ts` / `README*.md` / `CURRENT_SCHEMA` / `package-lock.json` / `build.yml` / `build-mac.yml`；6-E 起：已迁三页与 hooks（`Semantic*` × 3 / `Storage*` × 2 / `AboutPanel` / `useSemanticModels` / `useSemanticCategories` / `useStorageSettings` / `useXmpSettings` / `useConfigTransfer` / `useAboutSettings` / `metricsView.ts` / `semanticText.ts`）/ `shared/thumbs.ts` 的 `labelKey` / `agentConnection.ts`（含 `AGENT_ERROR_CODES`）/ `settings/copy.ts` 已删除 / 字典入口与 `zh|en` 分片 / `shared/i18n/index.ts` / `shared/i18n/intl.ts` / `scripts/check-i18n.mjs` / `scripts/check-architecture.mjs` / `architecture-baseline.json` / `tsconfig.json`（仅 +`allowImportingTsExtensions`）/ `App.tsx` / `AdviceDialog` / `StudyTab` / `SmartFilterDialog`（`llmHint` 调用点）/ `shared/llm.ts`（`LLM_MODEL_PRESETS` 预设数据 / 品牌名归 6-H）/ `components/ui/*` / `src/main/**` / `lib/format.ts` 的 `formatBytes` / `formatDate` / `COLOR_OPTIONS` 均不动。
+6. **行数**：字典入口 `zh-CN.ts` 10 / `en-US.ts` 18（≤14 / ≤24）；分片 `zh/common.ts` 127 / `zh/settings-ai.ts` 218 / `zh/settings-data.ts` 257 / `en/common.ts` 131 / `en/settings-ai.ts` 218 / `en/settings-data.ts` 257（均 ≤350）/ `index.ts` 42（≤130）/ `intl.ts` 29（≤60）/ `main/language.ts` 23（≤50）/ `lib/i18n.ts` 42（≤95）/ `hooks/useI18n.ts` 15（≤45）/ `LanguageSection.tsx` 94（≤150）/ `main.tsx` 14（≤15）/ `theme-boot.js` 26（≤32）/ `settingsTransfer.ts` 111 / `Welcome.tsx` **435（快照，只降不涨）** / `SelfHealEntry.tsx` 50 / `OnboardingSteps.tsx` 70 / `onboardingState.ts` 46 / `FirstRunDialog.tsx` 67 / `lib/format.ts` 82 / 6-C：`SettingsDialog.tsx` 183（≤185）/ `settings/shared.tsx` 105（≤112）/ `settings/AppearancePanel.tsx` 221（≤250）/ `shared/skins.ts` 54（≤56）/ 6-D：`llmText.ts` 16（≤30）/ `LlmPanel.tsx` 64（≤75）/ `LlmModelsSection.tsx` 171（≤185）/ `LlmModelForm.tsx` 228（≤245）/ `LlmCapabilitiesSection.tsx` 100（≤115）/ `LlmAdvancedSection.tsx` 121（≤140）/ `LlmUsageSummary.tsx` 66（≤78）/ `LlmCacheSummary.tsx` 46（≤55）/ `AgentPanel.tsx` 231（≤255）/ `AgentAuditSection.tsx` 89（≤105）/ `agentConnection.ts` 80（≤90）/ `useLlmSettings.ts` 183（≤210）/ `useLlmUsage.ts` 64（≤70）/ `useAgentAccess.ts` 124（≤140）/ `lib/llmHint.ts` 23（≤32）/ 6-E：`settings/copy.ts` **已删除** / `semanticText.ts` 18（≤40）/ `SemanticPanel.tsx` 220（≤240）/ `SemanticCategoriesSection.tsx` 147（≤170）/ `SemanticScopeSection.tsx` 102（≤120）/ `useSemanticModels.ts` 146（≤170）/ `useSemanticCategories.ts` 108（≤125）/ `StoragePanel.tsx` 266（≤295）/ `StorageDataSection.tsx` 79（≤95）/ `useStorageSettings.ts` 138（≤155）/ `useXmpSettings.ts` 109（≤145）/ `useConfigTransfer.ts` 71（≤90）/ `AboutPanel.tsx` 296（≤335）/ `metricsView.ts` 79（≤80）/ `useAboutSettings.ts` 153（≤165）/ `thumbs.ts` 83（≤88）/ `metricsView.test.ts` 154（≤155）/ `settingsCopy.test.ts` 72（≤85）/ `thumbs.test.ts` 98（≤100）/ `semanticText.test.ts` 39（≤40）/ `check-screenshots.mjs` 1812（≤1860）/ 6-F：新分片 `zh|en/shell.ts` 156（≤170）/ `sidebar.ts` 114（≤125）/ `toolbar.ts` 123（≤135）/ `dialogs.ts` 52（≤60）/ `shared/menu.ts` 58（≤62）/ `main/platform.ts` 65（≤100）/ `main/index.ts` 331（≤336）/ `main/ipc.ts` **1598（≤1599，快照只降不涨）** / `TitleBar.tsx` 118（≤124）/ `ModeTabs.tsx` 67（≤76）/ `HelpDialog.tsx` 118（≤170）/ `LibrarySwitcher.tsx` 273（≤300）/ `Sidebar.tsx` **1428（≤1449，快照只降不涨）** / `Toolbar.tsx` **921（≤922，快照只降不涨）** / `AppDialogHost.tsx` 110（≤112）/ `Logo.tsx` 98（≤100）/ `ContextMenu.tsx` 241（≤243）/ `UpdatePill.tsx` 65（≤68）/ `lib/errorHint.ts` 50（≤56）/ `ui/Field.tsx` 127（≤128）/ `ui/Modal.tsx` 59（≤60）/ `ui/Select.tsx` 167（≤168）/ `paletteItems.ts` 169（≤182）/ `CommandPalette.tsx` 179（≤190）/ `paletteItems.test.ts` 150（≤150）/ `errorHint.test.ts` 90（≤95）/ `main/platform.test.ts` 66（≤70）/ `shared/menu.test.ts` 44（≤45）；快照 `settings.ts` 408 / `ipc.ts` 1599 / `preload` 366 / `types.ts` 1307 / `App.tsx` 2431（`--snapshot` 不上升；6-F 后 ipc.ts 1598 / Sidebar 1428 / Toolbar 921 低于快照未上调）。
+7. **不改**：`App.tsx`（2431）/ `SettingsDialog` 的 props 签名 / `SettingsTab` / `selfheal/RebuildSection.tsx` / `delivery/manifest.ts` / 其它 `copy.ts` / `README*.md` / `CURRENT_SCHEMA` / `package-lock.json` / `build.yml` / `build-mac.yml`；6-E 起：已迁三页与 hooks（`Semantic*` × 3 / `Storage*` × 2 / `AboutPanel` / `useSemanticModels` / `useSemanticCategories` / `useStorageSettings` / `useXmpSettings` / `useConfigTransfer` / `useAboutSettings` / `metricsView.ts` / `semanticText.ts`）/ `shared/thumbs.ts` 的 `labelKey` / `agentConnection.ts`（含 `AGENT_ERROR_CODES`）/ `settings/copy.ts` 已删除 / 字典入口与 `zh|en` 分片 / `shared/i18n/index.ts` / `shared/i18n/intl.ts` / `scripts/check-i18n.mjs` / `scripts/check-architecture.mjs` / `architecture-baseline.json` / `tsconfig.json`（仅 +`allowImportingTsExtensions`）/ `App.tsx` / `AdviceDialog` / `StudyTab` / `SmartFilterDialog`（`llmHint` 调用点）/ `shared/llm.ts`（`LLM_MODEL_PRESETS` 预设数据 / 品牌名归 6-H）/ `components/ui/*` / `src/main/**` / `lib/format.ts` 的 `formatBytes` / `formatDate` / `COLOR_OPTIONS` 均不动；6-F 起：外壳已迁（`errorHint.ts` / `lib/i18n.ts` / `main/platform.ts` / `main/index.ts` / `main/ipc.ts` / `shared/menu.ts` / `TitleBar` / `ModeTabs` / `HelpDialog` / `Sidebar` / `Toolbar` / `LibrarySwitcher` / `AppDialogHost` / `Logo` / `ContextMenu` / `UpdatePill` + 删除 `features/update/copy.ts` / `features/palette/{paletteItems,CommandPalette,paletteItems.test}` / `ui/{Field,Modal,Select}.tsx` / `main/platform.test.ts` / `shared/menu.test.ts`），6-G / 6-H 范围（`App.tsx` / `GearSearch` / `EquipmentDialog` / `DeliverMode` / `DetailPanel` / `useShortcuts` / 业务 copy 与弹窗 / `main/` 其余文件 / `preload/index.ts`）均不动；`components/ui/*` 其余 / `shared/i18n/index.ts` / `shared/i18n/intl.ts` / `scripts/check-i18n.mjs` / `scripts/check-architecture.mjs` / `architecture-baseline.json` / `package.json` / `tsconfig.json` 0 diff。
 8. **守卫纪律**：`check:i18n` 规则不得放宽或绕过（不靠改白名单 / 改指标 / 删基线条目放行；宽限需在 change 中说明）；`--update` 只能下调；`i18n-baseline.json` 的 diff 只应下降。
-9. **不越界迁移 + 英文基线范围**：每批只迁该 change 声明的范围；英文基线只生成已迁移场景（`en: true`）的英文图（6-B：01 / 08；6-C：01 / 05 / 08；6-D：01 / 05 / 08 / 19 / 21 / 22；6-E：01 / 05 / 08 / 18 / 19 / 21 / 22 / 23 / 24 / 25），不预生成未迁移场景；中文基线 6-C 起 20 → 6-D **22 场景** → 6-E **25 场景**（新增 23 / 24 / 25），旧 PNG 0 diff。
+9. **不越界迁移 + 英文基线范围**：每批只迁该 change 声明的范围；英文基线只生成已迁移场景（`en: true`）的英文图（6-B：01 / 08；6-C：01 / 05 / 08；6-D：01 / 05 / 08 / 19 / 21 / 22；6-E：01 / 05 / 08 / 18 / 19 / 21 / 22 / 23 / 24 / 25；6-F：01 / 05 / 07 / 08 / 18 / 19 / 21 / 22 / 23 / 24 / 25 / 26），不预生成未迁移场景；中文基线 6-C 起 20 → 6-D **22 场景** → 6-E **25 场景** → 6-F **26 场景**（新增 26-help-dialog），旧 PNG 0 diff。
 10. **设置域迁移约定（6-C 起）**：`copy.ts` 按组分批迁出（迁一组删一组导出；组内未迁的保留逐字不动；带参函数模板改为 `t('key', { a, b })` 或字面量 key 映射表）；共享数据表展示文案用 `…Key: MessageKey` 字段（`skins.ts` / `thumbs.ts`）而不是文本；设置页跨语言稳定钩子：`data-settings-tab={id}`（6 个 tab）、`#settings-close`（关闭按钮）、`#settings-title`（既有）——后续设置页脚本 / 截图不得按中文文本定位 tab。
 11. **6-D 约定**：能力标题 / 短描述渲染层用 `llmText.ts` 映射（不改主进程 `title`）；`llmHint` / `deriveAgentConnection` / `explainAgentError` 用 `locale: Locale = getLocale()` 默认参数（4 个调用点与既有测试 0 diff），错误码统一走 `agentErrorKey`；`copy.ts` 按组删导出并保留非文案的 `AGENT_ERROR_CODES`；`shared/llm.ts` 预设（数据 / 品牌名）与 `useLlmSettings` 的 `'自定义'` vendor 兜底保留到 6-H；主进程 `legacyModel()` 的默认模型名 `默认模型` 属数据层中文（英文 21 残留），留 6-H 与预设一并处理；`settingsCopy.test.ts` 改写后中文行只降不涨（45 → 34）。
 12. **6-E 约定**：字典按领域分片（入口 `zh-CN.ts` / `en-US.ts` 只 import 同目录 `.ts` 分片；分片纯数据无 import、各 ≤350；新 key 继续加新分片并在入口展开；`allowImportingTsExtensions` 只为 `.ts` 后缀导入；R3 350 上限不放宽、快照不新增字典条目）；主进程中文数据按 id 经渲染层映射表取字典（`llmText.ts` / `semanticText.ts`，不改主进程）；纯函数模块用 `locale: Locale = getLocale()` 默认参数保持旧调用 0 diff（`metricsLines`）；共享数据表展示文案改 `labelKey`（`THUMB_CACHE_LIMIT_OPTIONS`）；`copy.ts` 已删除，非文案常量（`AGENT_ERROR_CODES`）迁 `agentConnection.ts`；截图脚本 `tpl` 助手 + `childEnv` 固定 `FRAMEPICK_UPDATE_URL=off`（关于页无更新入口，25 不随环境变化）；`25-settings-about` 显示 `版本 0.10.1`（bump 后需单场景重录）；`23-settings-semantic` 依赖仓库开发模型目录 `models/chinese-clip`（`model_quantized.onnx` 190,842,404 B / `vocab.txt` 109,540 B，`.gitignore` 忽略）录制前须核对。
+13. **6-F 约定**：外壳 chrome 迁移只换文案来源（`t()` / `translate(locale, …)`），不改 DOM 结构 / 类名 / 交互；`shared/menu.ts` 改 `labelKey`，`installAppMenu(locale: Locale)` 按 locale 翻译 3 分区 + 10 项 + mac 隐藏编辑菜单 7 项并在 `settings:language:save` 保存后立即重装 + `setTitle`，`document.title` 随 `setLocale` 更新；主进程界面文案统一走 `main/ipc.ts` 的 `tr(key, params?)` 助手（`dialog.*` 49 key），日志 / 内容数据目录名 / `'未知渲染异常'` / `'JSON'` / `'ZIP'` 不迁；`errorHint` 用 `hintKey` + `friendlyError/explainError(locale = getLocale())` 默认参数（调用点 0 diff，关键词匹配词保留中文）；`paletteItems` 的 `locale?: Locale` 默认 `getLocale()`、`PALETTE_GROUP_LABEL_KEY`、`keywordsOf` 以英文逗号 `,` 分隔（保留 `auto backup` 多词别名）；`features/update/copy.ts` 删除；截图脚本外壳选择器一律 `DICT[...]` / `tpl(...)` / `data-search-input` / `nav button[data-mode]`；`26-help-dialog` 在 07 后执行（空查询下非空输入会追加照片搜索项，等待条件为「首项为该动作」而非「唯一项」）；快照 29 条不上调（`ipc.ts` 1598 / `Sidebar` 1428 / `Toolbar` 921 低于上限未 `--snapshot` 下调）。
 
 ---
 
@@ -918,3 +1380,8 @@ export function resolveLocale(setting: LanguageSetting, systemLocale: string): L
 - [x] 测试：`i18n.test.ts` 593；`settingsCopy.test.ts` 改写（`translate('zh-CN', …)` + `metricsExported` 模板 + `AGENT_ERROR_CODES` 改从 `./agentConnection`，中文行 34 → 34，5 用例全过）；`metricsView.test.ts` 既有 9 条 0 改动 + 1 英文用例；`thumbs.test.ts` +1 英文用例；新增 `semanticText.test.ts` 2 用例 → `npm test` **99 文件 / 726 用例**全过（2027-01-02 批次 6-E）。
 - [x] 截图与基线：`SCENES` 新增 `23-settings-semantic` / `24-settings-storage` / `25-settings-about`（en: true）、`18-about-metrics` en: true（EN_SCENE_IDS 10 个）；脚本新增 `tpl` + 流程助手，流程 05 → 23 → 24 → 25 → 18 → 21 → 22 → 19，18 改 6 行 `[data-metrics-line]` JSON 逐行比对（`itemsAdded: 48`）；中文 25 场景（新增 `23-settings-semantic.png` 289,824 B / `24-settings-storage.png` 289,000 B / `25-settings-about.png` 292,712 B（热修后），旧 22 张 PNG 0 diff，`manifest.json` 25 条 10,935 B）`check:screenshots` 0 差异（`13` 525 px / 0.0386%）；英文 10 场景（01 / 05 289,611 B / 08 / 18 299,194 B（热修后本机）/ 19 / 21 / 22 / 23 294,572 B / 24 289,601 B / 25 293,636 B（热修后）+ manifest 10 条 5,306 B）`check:screenshots:en` 0 差异并人工复核 18 / 23 / 24 / 25；热修 `childEnv` 固定 `FRAMEPICK_UPDATE_URL=off` 并重录 25 中英与 18 英文（`6dc9a95`）（2027-01-02 批次 6-E）。
 - [x] 守卫与边界：`check:i18n` ✓（I1 **593/593**、I2 0、I3 **254 文件 / 4,182 行**未超，`--update` 只降 −14 文件 / −224 行）+ `--self-test` PASS；`check:architecture` ✓（**312** 非测试文件、快照 29 未超、0 环 / 0 越界 / 0 禁用词）；`typecheck` / `check:contrast` / `check:ui-guards` / `check:icon` / `build` 全绿；边界 0 diff（见硬约束 7）+ `tsconfig.json` 仅 +1 行；`CURRENT_SCHEMA = 12`（2027-01-02 批次 6-E）。
+- [x] 字典第二批 433 key（总 1026，`zh-CN` 入口 10 + 分片 127/218/257/156/114/123/52；`en-US` 18 + 同 7 片）：脚本核对 433/433 与 §3.1 表 A–D 逐字一致（zh / en 0 差异）、旧 593 key 0 改动；en 无 CJK / 撇号 / 中文标点；占位符同集合；`shell.help.notes` zh 的 `移动焦点。 人像工作台` 单空格与反引号、`shell.palette.kw.*` 逗号分隔、`shell.help.sc.*.key` 的 `{mod}` 落位；`i18n.test.ts` 1026 通过（2027-01-02 批次 6-F）。
+- [x] 外壳迁移审阅：`shared/menu.ts` 58（`labelKey` 13 处）/ `main/platform.ts` 65（`installAppMenu(locale)` + `editMenu` 7 处）/ `main/index.ts` 331（title + locale 传参）/ `main/ipc.ts` 1598（`tr` 助手、`imageFilters()`、50 行 52 处 `tr('dialog.*')`、单行重装 + `setTitle`；不迁 4 条 log / `粘贴图片` / `截图-…` / `网页图片` / `'未知渲染异常'` / `'JSON'` / `'ZIP'`）；TitleBar 118 / ModeTabs 67 / HelpDialog 118（19 对快捷键 + 5 对 FAQ）/ paletteItems 169（`PALETTE_GROUP_LABEL_KEY`、`locale?`、`keywordsOf`）/ CommandPalette 179 / LibrarySwitcher 273 / Sidebar 1428（111 key、`photoNav`、`kind` + `deleteKind`、文件夹 title 1 行）/ Toolbar 921（120 key + `common.save`、`semanticTitle` 三分支）/ AppDialogHost 110 / Logo 98 / ContextMenu 241 / UpdatePill 65（`features/update/copy.ts` 已删除）/ `lib/errorHint.ts` 50 / `lib/i18n.ts` 42 / `ui/{Field,Modal,Select}.tsx` 127 / 59 / 167；DOM / 类名 / 交互不变（2027-01-02 批次 6-F）。
+- [x] 测试：`i18n.test.ts` 1026；`paletteItems.test.ts` +2 英文用例（中文行 34 → 34）；`errorHint.test.ts` +1 英文用例（中文行 25 → 25）；`lib/i18n.test.ts` 补 `title` 断言（zh `拾帧` / en `Framepick`）；新增 `main/platform.test.ts` 2 用例（双语菜单 + darwin 隐藏编辑菜单）与 `shared/menu.test.ts` 2 用例（labelKey 双语解析 + id / accelerator / `EDIT_COMMANDS`）→ `npm test` **101 文件 / 733 用例**全过（2027-01-02 批次 6-F）。
+- [x] 截图与基线：`SCENES` 新增 `26-help-dialog`（`en: true`）、`07-command-palette` 加 `en: true`（`EN_SCENE_IDS` **12** 个）；脚本 8 类外壳选择器本地化（`input[data-search-input]` / `tpl('shell.toolbar.selected', { count: 2 })` / `DICT['shell.toolbar.{exportPickTitle,clearSelection}']` / `DICT['shell.sidebar.{moreActions,more.settings,nav.delivery}']` / `nav button[data-mode]`）；流程 07 后插入 26（面板 combobox 原生 setter 填 `DICT['shell.palette.item.help']` → 首项文本匹配 → Enter → `#help-title` → 截 → Esc）；中文 26 场景（新增 `26-help-dialog.png` 287,626 B，旧 25 张 PNG（含 07）0 diff，`manifest.json` 26 条 11,680 B）`check:screenshots` 0 差异（`13` 443 px / 0.0325%）；英文 12 场景（01 36,908 B / 05 289,319 B / 07 272,083 B / 08 48,275 B / 18 298,906 B / 19 214,455 B / 21 299,702 B / 22 309,543 B / 23 294,347 B / 24 289,553 B / 25 293,500 B / 26 297,304 B + manifest 12 条 6,303 B）`check:screenshots:en` **12 场景 0 差异**并人工复核 07 / 26 / 05 / 25 / 01 英文完整无残留中文 UI / 无溢出（2027-01-02 批次 6-F）。
+- [x] 守卫与边界：`check:i18n` ✓（I1 **1026/1026**、I2 0、I3 **237 文件 / 3,784 行**未超，`--update` 只降 −17 文件 / −398 行）+ `--self-test` 通过；`check:architecture` ✓（**319** 非测试文件、快照 29 未超、0 环 / 0 越界 / 0 禁用词；提示 `ipc.ts` 1598 < 1599、`Sidebar` 1428 < 1449、`Toolbar` 921 < 922）；`typecheck` / `check:contrast` / `check:ui-guards` / `check:icon` / `build` 全绿；`src/main/**` 仅 3 文件文案与菜单重装、`preload` / `App.tsx` / `SettingsDialog` / `shared/i18n/index.ts` / `intl.ts` / `check-i18n.mjs` / `check-architecture.mjs` / `architecture-baseline.json` / `package*.json` / `tsconfig.json` 0 diff；计划外 `scripts/check-ui-guards.mjs` +5/−1（帮助快捷键守卫读 `HelpDialog.tsx + zh/shell.ts`，token 集合不变）；`CURRENT_SCHEMA = 12`（2027-01-02 批次 6-F）。
