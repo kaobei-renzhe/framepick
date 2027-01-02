@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { LlmQuotaSettings, QuotaVerdict } from '@shared/quota'
 import type { CacheStats } from '@shared/llm'
+import { useI18n } from '../../hooks/useI18n'
 
 export interface LlmQuotaSnapshot {
   settings: LlmQuotaSettings
@@ -10,6 +11,7 @@ export interface LlmQuotaSnapshot {
 
 /** 大模型页的用量配额与结果缓存：只读快照 + 原有保存 / 重置 / 清除逻辑 */
 export function useLlmUsage() {
+  const { t } = useI18n()
   const [quota, setQuota] = useState<LlmQuotaSnapshot | null>(null)
   const [cacheStats, setCacheStats] = useState<CacheStats | null>(null)
   const [cacheBusy, setCacheBusy] = useState(false)
@@ -53,9 +55,13 @@ export function useLlmUsage() {
     try {
       const removed = await window.api.llmCacheClear()
       setCacheStats(await window.api.llmCacheStats())
-      setCacheMsg(removed > 0 ? `已清理 ${removed} 条` : '缓存本来就是空的')
+      setCacheMsg(
+        removed > 0
+          ? t('settings.llm.cacheCleared', { n: removed })
+          : t('settings.llm.cacheAlreadyEmpty')
+      )
     } catch {
-      setCacheMsg('清理失败，请稍后再试')
+      setCacheMsg(t('settings.llm.cacheClearFailed'))
     } finally {
       setCacheBusy(false)
     }

@@ -7,10 +7,13 @@ import type {
   LlmTestResult
 } from '@shared/llm'
 import { isLocalBaseUrl, LLM_CAPABILITY_IDS } from '@shared/llm'
+import { useI18n } from '../../hooks/useI18n'
 import { draftFromModel, emptyLlmDraft, type LlmModelDraft } from './llmDraft'
+import { CAPABILITY_TITLE_KEY } from './llmText'
 
 /** 大模型页：模型列表、编辑表单、Key、测试、路由与能力开关；保存逻辑与原实现逐行一致 */
 export function useLlmSettings() {
+  const { t } = useI18n()
   const [llm, setLlm] = useState<LlmStatus | null>(null)
   /** 正在编辑的模型 id；'new' 表示添加表单 */
   const [llmEditing, setLlmEditing] = useState<string | 'new' | null>(null)
@@ -54,7 +57,7 @@ export function useLlmSettings() {
     if (!llm || !llmEditing) return
     const model = llmForm.model.trim()
     if (!model) {
-      setLlmMsg('模型名称不能为空')
+      setLlmMsg(t('settings.llm.modelNameRequired'))
       return
     }
     const id = llmForm.id ?? `m_${Date.now().toString(36)}`
@@ -84,18 +87,18 @@ export function useLlmSettings() {
       !currentDefault || !currentDefault.model.trim() ? id : llm.settings.defaultModelId
     await saveLlm({ models, defaultModelId })
     setLlmEditing(null)
-    setLlmMsg(exists ? '模型已更新' : '模型已添加')
+    setLlmMsg(exists ? t('settings.llm.modelUpdated') : t('settings.llm.modelAdded'))
   }
 
   const removeModel = async (model: LlmModelEntry): Promise<void> => {
     if (!llm) return
     const usedBy = llm.capabilities
       .filter((entry) => entry.modelId === model.id)
-      .map((entry) => entry.title)
+      .map((entry) => t(CAPABILITY_TITLE_KEY[entry.id]))
     if (usedBy.length > 0) {
       const ok = await window.api.confirm(
-        `删除模型「${model.name}」？`,
-        `这些功能正在使用它：${usedBy.join('、')}。删除后会回退到默认模型。`
+        t('settings.llm.deleteModelTitle', { name: model.name }),
+        t('settings.llm.deleteModelBody', { names: usedBy.join(t('settings.llm.listSeparator')) })
       )
       if (!ok) return
     }
@@ -108,12 +111,12 @@ export function useLlmSettings() {
       llm.settings.defaultModelId === model.id ? models[0]?.id ?? '' : llm.settings.defaultModelId
     await saveLlm({ models, routing, defaultModelId })
     if (llmEditing === model.id) setLlmEditing(null)
-    setLlmMsg('已删除模型')
+    setLlmMsg(t('settings.llm.modelDeleted'))
   }
 
   const setDefaultModel = async (modelId: string): Promise<void> => {
     await saveLlm({ defaultModelId: modelId })
-    setLlmMsg('已设为默认模型')
+    setLlmMsg(t('settings.llm.defaultSet'))
   }
 
   const saveModelKey = async (modelId: string): Promise<void> => {
@@ -123,7 +126,7 @@ export function useLlmSettings() {
     try {
       setLlm(await window.api.llmSaveKey(modelId, value))
       setKeyDrafts((prev) => ({ ...prev, [modelId]: '' }))
-      setLlmMsg('API Key 已保存')
+      setLlmMsg(t('settings.llm.keySavedMsg'))
     } finally {
       setKeyBusyId(null)
     }
@@ -133,7 +136,7 @@ export function useLlmSettings() {
     setKeyBusyId(modelId)
     try {
       setLlm(await window.api.llmClearKey(modelId))
-      setLlmMsg('已清除 API Key')
+      setLlmMsg(t('settings.llm.keyClearedMsg'))
     } finally {
       setKeyBusyId(null)
     }

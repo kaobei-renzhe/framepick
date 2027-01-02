@@ -1,8 +1,8 @@
 import { FileText } from 'lucide-react'
 import type { AgentAuditEntry } from '@shared/types'
 import { Button } from '../ui'
+import { useI18n } from '../../hooks/useI18n'
 import { explainAgentError } from './agentConnection'
-import { AGENT_AUDIT_EXPORT, AGENT_EMPTY_AUDIT } from './copy'
 import { Note, Section } from './shared'
 
 function formatAuditTime(ts: number): string {
@@ -21,8 +21,9 @@ interface AgentAuditSectionProps {
 
 /** 最近调用：字段与原实现一致；错误码翻成 human 文案，原始错误放 tooltip */
 export function AgentAuditSection({ entries, busy, msg, error, onExport }: AgentAuditSectionProps) {
+  const { t, locale } = useI18n()
   return (
-    <Section title="最近调用">
+    <Section title={t('settings.agent.recentSection')}>
       <div className="flex flex-wrap items-center gap-2">
         <Button
           size="sm"
@@ -31,7 +32,7 @@ export function AgentAuditSection({ entries, busy, msg, error, onExport }: Agent
           disabled={busy}
           onClick={onExport}
         >
-          {AGENT_AUDIT_EXPORT}
+          {t('settings.agent.auditExport')}
         </Button>
         {msg && (
           <div
@@ -45,18 +46,18 @@ export function AgentAuditSection({ entries, busy, msg, error, onExport }: Agent
       <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--panel-2)]">
         {entries === null ? (
           <div className="px-3 py-2.5">
-            <Note>正在读取…</Note>
+            <Note>{t('settings.agent.loading')}</Note>
           </div>
         ) : entries.length === 0 ? (
           <div className="px-3 py-2.5">
-            <Note>{AGENT_EMPTY_AUDIT}</Note>
+            <Note>{t('settings.agent.emptyAudit')}</Note>
           </div>
         ) : (
           <ul className="divide-y divide-[var(--border)]">
             {entries.map((entry, index) => {
-              const human = entry.error ? explainAgentError(entry.error) : null
+              const human = entry.error ? explainAgentError(entry.error, locale) : null
               const tip = entry.error
-                ? `${entry.args} · ${human ?? '调用失败'}（${entry.error}）`
+                ? `${entry.args} · ${human ?? t('settings.agent.callFailed')}（${entry.error}）`
                 : entry.args
               return (
                 <li
@@ -75,7 +76,7 @@ export function AgentAuditSection({ entries, busy, msg, error, onExport }: Agent
                       entry.ok ? 'text-[var(--accent-text)]' : 'text-[var(--danger-text)]'
                     }`}
                   >
-                    {entry.ok ? '成功' : '失败'}
+                    {entry.ok ? t('settings.agent.auditOk') : t('settings.agent.auditFail')}
                   </span>
                   <span className="w-[64px] shrink-0 text-right tabular-nums fs-1 text-[var(--faint)]">
                     {entry.durationMs} ms

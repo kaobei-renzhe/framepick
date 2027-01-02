@@ -1,32 +1,32 @@
 import { useState } from 'react'
 import { Check, Copy } from 'lucide-react'
+import type { MessageKey } from '@shared/i18n'
 import { Button, Modal, SwitchRow } from '../ui'
+import { useI18n } from '../../hooks/useI18n'
 import type { useAgentAccess } from './useAgentAccess'
-import { deriveAgentConnection } from './agentConnection'
+import { agentErrorKey, deriveAgentConnection } from './agentConnection'
 import { AgentAuditSection } from './AgentAuditSection'
 import { Card, Collapsible, Note, PanelIntro, Section } from './shared'
-import {
-  AGENT_BOUNDARY,
-  AGENT_CLIENTS,
-  AGENT_ENABLE_DESC,
-  AGENT_ENABLE_LABEL,
-  AGENT_ERROR_CODES,
-  AGENT_ERROR_LABELS,
-  AGENT_INTRO,
-  AGENT_LOCAL_NOTE,
-  AGENT_OLD_KEY_NOTE,
-  AGENT_PAGE_TITLE,
-  AGENT_PORT_TOKEN_NOTE,
-  AGENT_SWITCH_MACHINE_NOTE,
-  AGENT_WRITE_CONFIRM_BODY,
-  AGENT_WRITE_CONFIRM_CANCEL,
-  AGENT_WRITE_CONFIRM_LIST,
-  AGENT_WRITE_CONFIRM_OK,
-  AGENT_WRITE_CONFIRM_TITLE,
-  AGENT_WRITE_DESC,
-  AGENT_WRITE_LABEL,
-  AGENT_WRITE_OFF_NOTICE
-} from './copy'
+import { AGENT_ERROR_CODES } from './copy'
+
+const CLIENTS: ReadonlyArray<{ nameKey: MessageKey; textKey: MessageKey }> = [
+  { nameKey: 'settings.agent.client.trae.name', textKey: 'settings.agent.client.trae.text' },
+  {
+    nameKey: 'settings.agent.client.workbuddy.name',
+    textKey: 'settings.agent.client.workbuddy.text'
+  },
+  { nameKey: 'settings.agent.client.codex.name', textKey: 'settings.agent.client.codex.text' },
+  { nameKey: 'settings.agent.client.other.name', textKey: 'settings.agent.client.other.text' }
+]
+
+const WRITE_ITEMS: readonly MessageKey[] = [
+  'settings.agent.writeItem.tags',
+  'settings.agent.writeItem.rating',
+  'settings.agent.writeItem.flag',
+  'settings.agent.writeItem.folder',
+  'settings.agent.writeItem.note',
+  'settings.agent.writeItem.smartFolder'
+]
 
 interface AgentPanelProps {
   library: string | null
@@ -51,11 +51,13 @@ export function AgentPanel({ library, state }: AgentPanelProps) {
     exportAgentAudit
   } = state
   const [writeConfirmOpen, setWriteConfirmOpen] = useState(false)
+  const { t, locale } = useI18n()
 
   const connection = deriveAgentConnection(
     agentAccess?.enabled ?? false,
     library,
-    agentAudit
+    agentAudit,
+    locale
   )
 
   const confirmWrite = (): void => {
@@ -66,11 +68,11 @@ export function AgentPanel({ library, state }: AgentPanelProps) {
 
   return (
     <>
-      <PanelIntro>控制外部 AI 助手连接拾帧图库的开关、权限与接入方式。</PanelIntro>
+      <PanelIntro>{t('settings.agent.purpose')}</PanelIntro>
 
       <div className="space-y-2">
-        <h2 className="fs-4 font-bold">{AGENT_PAGE_TITLE}</h2>
-        <Note>{AGENT_INTRO}</Note>
+        <h2 className="fs-4 font-bold">{t('settings.agent.pageTitle')}</h2>
+        <Note>{t('settings.agent.intro')}</Note>
         <div
           role="status"
           aria-live="polite"
@@ -78,28 +80,32 @@ export function AgentPanel({ library, state }: AgentPanelProps) {
         >
           <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--muted)]" />
           <span className="fs-2 text-[var(--text)]">
-            {agentAccess ? connection.text : '正在读取连接状态…'}
+            {agentAccess ? connection.text : t('settings.agent.readingStatus')}
           </span>
         </div>
       </div>
 
       <Card className="space-y-2">
         {!agentAccess ? (
-          <Note>正在读取…</Note>
+          <Note>{t('settings.agent.loading')}</Note>
         ) : (
           <>
             <SwitchRow
-              label={AGENT_ENABLE_LABEL}
-              description={AGENT_ENABLE_DESC}
+              label={t('settings.agent.enableLabel')}
+              description={t('settings.agent.enableDesc')}
               checked={agentAccess.enabled}
               disabled={agentBusy}
               onChange={(next) => void changeAgentAccess({ enabled: next })}
-              toggleTitle={agentAccess.enabled ? '关闭 AI 助手接入' : '开启 AI 助手接入'}
+              toggleTitle={
+                agentAccess.enabled
+                  ? t('settings.agent.toggleEnableOff')
+                  : t('settings.agent.toggleEnableOn')
+              }
             />
             <div className="border-t border-[var(--border)] pt-2">
               <SwitchRow
-                label={AGENT_WRITE_LABEL}
-                description={AGENT_WRITE_DESC}
+                label={t('settings.agent.writeLabel')}
+                description={t('settings.agent.writeDesc')}
                 checked={agentAccess.allowWrite}
                 disabled={agentBusy || !agentAccess.enabled}
                 onChange={(next) => {
@@ -110,11 +116,13 @@ export function AgentPanel({ library, state }: AgentPanelProps) {
                   void changeAgentAccess({ allowWrite: false })
                 }}
                 toggleTitle={
-                  agentAccess.allowWrite ? '改为只读' : '允许整理照片信息（会改图库索引）'
+                  agentAccess.allowWrite
+                    ? t('settings.agent.toggleWriteToReadonly')
+                    : t('settings.agent.toggleWriteOn')
                 }
                 footer={
                   agentAccess.enabled && !agentAccess.allowWrite ? (
-                    <Note className="mt-1">{AGENT_WRITE_OFF_NOTICE}</Note>
+                    <Note className="mt-1">{t('settings.agent.writeOffNotice')}</Note>
                   ) : undefined
                 }
               />
@@ -123,18 +131,18 @@ export function AgentPanel({ library, state }: AgentPanelProps) {
         )}
       </Card>
 
-      <Note>{AGENT_BOUNDARY}</Note>
+      <Note>{t('settings.agent.boundary')}</Note>
 
       {agentMsg && (
         <Note tone={agentError ? 'danger' : 'accent'}>{agentMsg}</Note>
       )}
 
-      <Section title="客户端入口">
+      <Section title={t('settings.agent.clientsSection')}>
         <Card className="space-y-2">
-          {AGENT_CLIENTS.map((client) => (
-            <div key={client.name}>
-              <div className="fs-2 text-[var(--text)]">{client.name}</div>
-              <Note className="mt-0.5">{client.text}</Note>
+          {CLIENTS.map((client) => (
+            <div key={client.nameKey}>
+              <div className="fs-2 text-[var(--text)]">{t(client.nameKey)}</div>
+              <Note className="mt-0.5">{t(client.textKey)}</Note>
             </div>
           ))}
         </Card>
@@ -142,13 +150,10 @@ export function AgentPanel({ library, state }: AgentPanelProps) {
 
       <Collapsible>
         <div className="space-y-2">
-          <div className="fs-2 text-[var(--text)]">MCP 配置片段</div>
-          <Note>
-            把这段 JSON 粘贴到支持 MCP 的客户端配置里。网关端口与 token
-            每次启动都会重新生成，客户端配置不用改。
-          </Note>
+          <div className="fs-2 text-[var(--text)]">{t('settings.agent.snippetTitle')}</div>
+          <Note>{t('settings.agent.snippetNote')}</Note>
           <pre className="max-h-[140px] overflow-auto whitespace-pre-wrap break-all rounded-xl border border-[var(--border)] bg-[var(--panel)] p-2 fs-1 leading-4 text-[var(--muted)] select-text">
-            {agentSnippet || '正在生成配置…'}
+            {agentSnippet || t('settings.agent.snippetGenerating')}
           </pre>
           <div className="flex flex-wrap items-center gap-1.5">
             <Button
@@ -158,36 +163,36 @@ export function AgentPanel({ library, state }: AgentPanelProps) {
               onClick={() => void copyAgentSnippet()}
               icon={agentCopied ? <Check size={14} /> : <Copy size={14} />}
             >
-              {agentCopied ? '已复制' : '复制配置'}
+              {agentCopied ? t('settings.agent.copied') : t('settings.agent.copySnippet')}
             </Button>
-            <Note>只在本机回环通信（127.0.0.1），不经过网络</Note>
+            <Note>{t('settings.agent.loopbackNote')}</Note>
           </div>
         </div>
         <div className="space-y-1">
           <Note>
-            <span className="text-[var(--text)]">旧配置提示：</span>
-            {AGENT_OLD_KEY_NOTE}
+            <span className="text-[var(--text)]">{t('settings.agent.oldKeyPrefix')}</span>
+            {t('settings.agent.oldKeyNote')}
           </Note>
           <Note>
-            <span className="text-[var(--text)]">本机通信：</span>
-            {AGENT_LOCAL_NOTE}
+            <span className="text-[var(--text)]">{t('settings.agent.localPrefix')}</span>
+            {t('settings.agent.localNote')}
           </Note>
           <Note>
-            <span className="text-[var(--text)]">端口与 token：</span>
-            {AGENT_PORT_TOKEN_NOTE}
+            <span className="text-[var(--text)]">{t('settings.agent.portTokenPrefix')}</span>
+            {t('settings.agent.portTokenNote')}
           </Note>
           <Note>
-            <span className="text-[var(--text)]">换机说明：</span>
-            {AGENT_SWITCH_MACHINE_NOTE}
+            <span className="text-[var(--text)]">{t('settings.agent.switchMachinePrefix')}</span>
+            {t('settings.agent.switchMachineNote')}
           </Note>
         </div>
         <div className="space-y-1">
-          <Note>审计与连接错误会显示成人话；原始错误码保留在这里备查：</Note>
+          <Note>{t('settings.agent.errorCodesNote')}</Note>
           <div className="flex flex-wrap gap-1.5">
             {AGENT_ERROR_CODES.map((code) => (
               <span
                 key={code}
-                title={AGENT_ERROR_LABELS[code]}
+                title={t(agentErrorKey(code))}
                 className="rounded-lg border border-[var(--border)] bg-[var(--panel)] px-1.5 py-[1px] fs-1 text-[var(--faint)]"
               >
                 {code}
@@ -207,16 +212,18 @@ export function AgentPanel({ library, state }: AgentPanelProps) {
 
       <Modal
         open={writeConfirmOpen}
-        title={AGENT_WRITE_CONFIRM_TITLE}
+        title={t('settings.agent.writeConfirmTitle')}
         onClose={() => setWriteConfirmOpen(false)}
       >
         <div className="space-y-3">
-          <div className="fs-2 leading-[1.55] text-[var(--muted)]">{AGENT_WRITE_CONFIRM_BODY}</div>
+          <div className="fs-2 leading-[1.55] text-[var(--muted)]">
+            {t('settings.agent.writeConfirmBody')}
+          </div>
           <ul className="grid grid-cols-2 gap-1.5 fs-2 text-[var(--text)]">
-            {AGENT_WRITE_CONFIRM_LIST.map((item) => (
-              <li key={item} className="flex items-center gap-1.5">
+            {WRITE_ITEMS.map((key) => (
+              <li key={key} className="flex items-center gap-1.5">
                 <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--muted)]" />
-                {item}
+                {t(key)}
               </li>
             ))}
           </ul>
@@ -227,10 +234,10 @@ export function AgentPanel({ library, state }: AgentPanelProps) {
               className="px-2.5"
               onClick={() => setWriteConfirmOpen(false)}
             >
-              {AGENT_WRITE_CONFIRM_CANCEL}
+              {t('settings.agent.writeConfirmCancel')}
             </Button>
             <Button size="sm" className="px-2.5" disabled={agentBusy} onClick={confirmWrite}>
-              {AGENT_WRITE_CONFIRM_OK}
+              {t('settings.agent.writeConfirmOk')}
             </Button>
           </div>
         </div>

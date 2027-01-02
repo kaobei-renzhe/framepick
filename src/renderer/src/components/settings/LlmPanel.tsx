@@ -1,4 +1,5 @@
 import { SwitchRow } from '../ui'
+import { useI18n } from '../../hooks/useI18n'
 import type { useLlmSettings } from './useLlmSettings'
 import type { useLlmUsage } from './useLlmUsage'
 import { LlmAdvancedSection } from './LlmAdvancedSection'
@@ -7,7 +8,6 @@ import { LlmCapabilitiesSection } from './LlmCapabilitiesSection'
 import { LlmModelsSection } from './LlmModelsSection'
 import { LlmUsageSummary } from './LlmUsageSummary'
 import { Card, Collapsible, Note, PanelIntro, Section } from './shared'
-import { LLM_MAIN_SWITCH_DESC, LLM_MAIN_SWITCH_TIP } from './copy'
 
 interface LlmPanelProps {
   state: ReturnType<typeof useLlmSettings>
@@ -17,38 +17,37 @@ interface LlmPanelProps {
 /** 大模型页：主区（总开关 / 模型卡片 / 功能分配 / 用量概览 / 缓存概览）+ 默认折叠的高级设置 */
 export function LlmPanel({ state, usage }: LlmPanelProps) {
   const { llm, saveLlm } = state
+  const { t } = useI18n()
 
   return (
     <>
-      <PanelIntro>给拾帧内部的 AI 能力配置模型服务；默认关闭，只有你点 AI 按钮才会调用。</PanelIntro>
+      <PanelIntro>{t('settings.llm.purpose')}</PanelIntro>
 
       <Section
-        title="模型服务"
+        title={t('settings.llm.serviceSection')}
         hint={
           llm
             ? llm.encryption === 'os'
-              ? '密钥由系统加密保存'
-              : '系统加密不可用'
+              ? t('settings.llm.keyEncrypted')
+              : t('settings.llm.keyEncryptionUnavailable')
             : undefined
         }
       >
         {!llm ? (
-          <Note>读取配置中…</Note>
+          <Note>{t('settings.llm.loadingConfig')}</Note>
         ) : (
           <>
-            <Card title={LLM_MAIN_SWITCH_TIP}>
+            <Card title={t('settings.llm.mainSwitchTip')}>
               <SwitchRow
-                label="启用 AI 能力（本机或自定义模型）"
-                description={LLM_MAIN_SWITCH_DESC}
+                label={t('settings.llm.enableLabel')}
+                description={t('settings.llm.mainSwitchDesc')}
                 checked={llm.settings.enabled}
                 onChange={(next) => void saveLlm({ enabled: next })}
-                toggleTitle={llm.settings.enabled ? '关闭大模型能力' : '开启大模型能力'}
+                toggleTitle={llm.settings.enabled ? t('settings.llm.toggleOff') : t('settings.llm.toggleOn')}
               />
             </Card>
             {llm.encryption === 'unavailable' && (
-              <Note tone="danger">
-                系统加密不可用，已拒绝保存明文密钥；请先在系统里启用凭据保护。
-              </Note>
+              <Note tone="danger">{t('settings.llm.encryptionBlocked')}</Note>
             )}
             <LlmModelsSection state={state} />
           </>
@@ -61,7 +60,11 @@ export function LlmPanel({ state, usage }: LlmPanelProps) {
       <LlmCacheSummary usage={usage} />
 
       <Collapsible>
-        {llm ? <LlmAdvancedSection llm={llm} usage={usage} /> : <Note>读取配置中…</Note>}
+        {llm ? (
+          <LlmAdvancedSection llm={llm} usage={usage} />
+        ) : (
+          <Note>{t('settings.llm.loadingConfig')}</Note>
+        )}
       </Collapsible>
     </>
   )

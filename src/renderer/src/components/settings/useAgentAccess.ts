@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { AgentAccessSettings, AgentAuditEntry } from '@shared/types'
 import { formatBytes } from '../../lib/format'
 import { explainError } from '../../lib/errorHint'
-import { AGENT_AUDIT_EXPORTED, AGENT_AUDIT_EXPORT_FAILED } from './copy'
+import { useI18n } from '../../hooks/useI18n'
 
 interface AgentParams {
   /** 当前是否停在 AI 助手接入页：只有进入该页才刷新最近调用（与原实现一致） */
@@ -12,6 +12,7 @@ interface AgentParams {
 
 /** AI 助手接入页：开关、配置片段与最近调用；不改网关、权限闸与片段生成 */
 export function useAgentAccess({ active, onNotify }: AgentParams) {
+  const { t } = useI18n()
   const [agentAccess, setAgentAccess] = useState<AgentAccessSettings | null>(null)
   const [agentSnippet, setAgentSnippet] = useState('')
   const [agentAudit, setAgentAudit] = useState<AgentAuditEntry[] | null>(null)
@@ -62,14 +63,14 @@ export function useAgentAccess({ active, onNotify }: AgentParams) {
       setAgentAccess(next)
       setAgentMsg(
         !next.enabled
-          ? '已关闭 AI 助手接入，本机网关已停止监听'
+          ? t('settings.agent.msgDisabled')
           : next.allowWrite
-            ? '已开启 AI 助手接入（允许整理照片信息）'
-            : '已开启 AI 助手接入（只读）：写工具会被拒绝'
+            ? t('settings.agent.msgEnabledWrite')
+            : t('settings.agent.msgEnabledReadonly')
       )
     } catch (error) {
       setAgentError(true)
-      setAgentMsg(`保存失败：${explainError(error)}`)
+      setAgentMsg(t('settings.agent.saveFailed', { message: explainError(error) }))
     } finally {
       setAgentBusy(false)
     }
@@ -80,10 +81,10 @@ export function useAgentAccess({ active, onNotify }: AgentParams) {
     try {
       await navigator.clipboard.writeText(agentSnippet)
       setAgentCopied(true)
-      onNotify?.('已复制 MCP 配置片段')
+      onNotify?.(t('settings.agent.notifyCopied'))
       setTimeout(() => setAgentCopied(false), 1500)
     } catch (error) {
-      onNotify?.(`复制失败：${explainError(error)}`)
+      onNotify?.(t('settings.agent.notifyCopyFailed', { message: explainError(error) }))
     }
   }
 
@@ -96,10 +97,18 @@ export function useAgentAccess({ active, onNotify }: AgentParams) {
     try {
       const result = await window.api.agentAuditExport()
       if (!result) return
-      setAgentAuditMsg(AGENT_AUDIT_EXPORTED(result.path, formatBytes(result.bytes), result.count))
+      setAgentAuditMsg(
+        t('settings.agent.auditExported', {
+          path: result.path,
+          size: formatBytes(result.bytes),
+          count: result.count
+        })
+      )
     } catch (error) {
       setAgentAuditError(true)
-      setAgentAuditMsg(AGENT_AUDIT_EXPORT_FAILED(explainError(error)))
+      setAgentAuditMsg(
+        t('settings.agent.auditExportFailed', { message: explainError(error) })
+      )
     } finally {
       setAgentAuditBusy(false)
     }

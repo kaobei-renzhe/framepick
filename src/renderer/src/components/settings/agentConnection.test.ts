@@ -76,4 +76,15 @@ describe('AI 助手接入连接状态行（零 IPC 推导）', () => {
     expect(explainAgentError('weird: detail')).toBe('调用失败')
     expect(explainAgentError(undefined)).toBeNull()
   })
+
+  it('localizes connection text and error hints to English', () => {
+    expect(deriveAgentConnection(false, null, null, 'en-US').text).toBe(
+      'External connections are off'
+    )
+    expect(deriveAgentConnection(true, '/tmp/lib', null, 'en-US').text).toBe(
+      'Local connection ready · no calls yet'
+    )
+    expect(explainAgentError('forbidden: write disabled', 'en-US')).toContain('read-only')
+    expect(explainAgentError('weird: x', 'en-US')).toBe('Call failed')
+  })
 })

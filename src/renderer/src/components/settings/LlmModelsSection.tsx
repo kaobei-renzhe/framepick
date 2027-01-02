@@ -1,4 +1,5 @@
 import { Button } from '../ui'
+import { useI18n } from '../../hooks/useI18n'
 import type { useLlmSettings } from './useLlmSettings'
 import { LlmModelForm } from './LlmModelForm'
 import { Card, Note } from './shared'
@@ -29,13 +30,14 @@ export function LlmModelsSection({ state }: LlmModelsSectionProps) {
     clearModelKey,
     testModel
   } = state
+  const { t } = useI18n()
 
   if (!llm) return null
 
   return (
     <div className="space-y-2">
       {llm.settings.models.length === 0 && (
-        <Note>还没有模型，点下面的「添加模型」加一个。</Note>
+        <Note>{t('settings.llm.noModels')}</Note>
       )}
       {llm.settings.models.map((model) => {
         const hint = llm.keyHints[model.id]
@@ -47,7 +49,7 @@ export function LlmModelsSection({ state }: LlmModelsSectionProps) {
               <span className="fs-3 text-[var(--text)]">{model.name}</span>
               {isDefault && (
                 <span className="rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] px-1.5 py-[1px] fs-1 text-[var(--accent-text)]">
-                  默认
+                  {t('settings.llm.badgeDefault')}
                 </span>
               )}
               <span
@@ -57,7 +59,7 @@ export function LlmModelsSection({ state }: LlmModelsSectionProps) {
                     : 'border-[var(--warn)]/40 text-[var(--warn)]'
                 }`}
               >
-                {model.vision ? '视觉 ✓' : '视觉不可用'}
+                {model.vision ? t('settings.llm.visionOk') : t('settings.llm.visionUnavailable')}
               </span>
               <span
                 className={`rounded-lg border px-1.5 py-[1px] fs-1 ${
@@ -66,10 +68,14 @@ export function LlmModelsSection({ state }: LlmModelsSectionProps) {
                     : 'border-[var(--border)] text-[var(--faint)]'
                 }`}
               >
-                {model.locality === 'local' ? '本机 · 不计额度' : '外部 · 计入额度'}
+                {model.locality === 'local' ? t('settings.llm.localUnmetered') : t('settings.llm.externalMetered')}
               </span>
               <span className="rounded-lg border border-[var(--border)] px-1.5 py-[1px] fs-1 text-[var(--faint)]">
-                {model.locality === 'local' ? '无需 Key' : hint ? '已存 Key' : '未存 Key'}
+                {model.locality === 'local'
+                  ? t('settings.llm.noKeyNeeded')
+                  : hint
+                    ? t('settings.llm.keySaved')
+                    : t('settings.llm.keyMissing')}
               </span>
               <div className="ml-auto flex items-center gap-1">
                 <Button
@@ -78,9 +84,9 @@ export function LlmModelsSection({ state }: LlmModelsSectionProps) {
                   className="px-2"
                   disabled={testingId !== null || (model.locality === 'external' && !hint)}
                   onClick={() => void testModel(model.id)}
-                  title="先测文本，再发一张 32×32 照片确认能不能看图"
+                  title={t('settings.llm.testTitle')}
                 >
-                  {testingId === model.id ? '测试中…' : '测试'}
+                  {testingId === model.id ? t('settings.llm.testing') : t('settings.llm.test')}
                 </Button>
                 {!isDefault && (
                   <Button
@@ -89,7 +95,7 @@ export function LlmModelsSection({ state }: LlmModelsSectionProps) {
                     className="px-2"
                     onClick={() => void setDefaultModel(model.id)}
                   >
-                    设为默认
+                    {t('settings.llm.setDefault')}
                   </Button>
                 )}
                 <Button
@@ -98,7 +104,7 @@ export function LlmModelsSection({ state }: LlmModelsSectionProps) {
                   className="px-2"
                   onClick={() => startEditModel(model)}
                 >
-                  编辑
+                  {t('settings.llm.edit')}
                 </Button>
                 <Button
                   size="sm"
@@ -106,21 +112,21 @@ export function LlmModelsSection({ state }: LlmModelsSectionProps) {
                   className="px-2"
                   onClick={() => void removeModel(model)}
                 >
-                  删除
+                  {t('settings.llm.delete')}
                 </Button>
               </div>
             </div>
 
             <div className="break-all fs-2 leading-[1.55] text-[var(--faint)]">
-              {model.model || '未填模型名'}
+              {model.model || t('settings.llm.modelNameEmpty')}
             </div>
             {model.locality === 'external' && model.baseUrl.startsWith('http://') && (
-              <Note tone="warn">外部模型必须使用 https；http 只允许本机回环地址。</Note>
+              <Note tone="warn">{t('settings.llm.externalHttpsWarn')}</Note>
             )}
             {test && (
               <Note tone={test.ok ? 'success' : 'danger'}>
                 {test.ok ? '✓ ' : ''}
-                {test.message}（{test.latencyMs} ms）
+                {t('settings.llm.testResult', { message: test.message, ms: test.latencyMs })}
               </Note>
             )}
             {llmEditing === model.id && (
@@ -162,7 +168,7 @@ export function LlmModelsSection({ state }: LlmModelsSectionProps) {
         </Card>
       ) : (
         <Button size="sm" className="px-2" onClick={startAddModel}>
-          + 添加模型
+          {t('settings.llm.addModel')}
         </Button>
       )}
 

@@ -1,18 +1,25 @@
 import type { LlmErrorCode } from '@shared/llm'
+import { translate, type Locale, type MessageKey } from '@shared/i18n'
+import { getLocale } from './i18n'
 
 /** 错误码 → 用户能看懂的下一步（不给技术黑话） */
-const HINTS: Partial<Record<LlmErrorCode, string>> = {
-  not_configured: '还没启用大模型或没填 API Key，去「设置 → 大模型」配一下',
-  auth: 'API Key 无效或没有权限，去设置里换一把',
-  rate_limit: '服务商限流了，等一会儿再试',
-  timeout: '这次等太久了，可以调大超时或换个小一点的模型',
-  network: '网络不通，检查代理或接口地址',
-  bad_request: '请求被服务商拒绝了，可能是这个模型不支持看图',
-  bad_response: '模型返回的内容格式不对，再试一次通常就好',
-  cancelled: '这次调用被取消了',
-  quota_exceeded: '今日 AI 额度已用完，明天自动恢复；也可在「设置 → 大模型 → 用量与限额」调高上限'
+const HINT_KEYS: Partial<Record<LlmErrorCode, MessageKey>> = {
+  not_configured: 'llm.hint.not_configured',
+  auth: 'llm.hint.auth',
+  rate_limit: 'llm.hint.rate_limit',
+  timeout: 'llm.hint.timeout',
+  network: 'llm.hint.network',
+  bad_request: 'llm.hint.bad_request',
+  bad_response: 'llm.hint.bad_response',
+  cancelled: 'llm.hint.cancelled',
+  quota_exceeded: 'llm.hint.quota_exceeded'
 }
 
-export function llmHint(code: LlmErrorCode, message: string): string {
-  return HINTS[code] ?? message
+export function llmHint(
+  code: LlmErrorCode,
+  message: string,
+  locale: Locale = getLocale()
+): string {
+  const key = HINT_KEYS[code]
+  return key ? translate(locale, key) : message
 }

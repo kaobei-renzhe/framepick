@@ -1,20 +1,8 @@
 import { LLM_MODEL_PRESETS, isLocalBaseUrl, type LlmStatus } from '@shared/llm'
 import { Button, Field, Select } from '../ui'
+import { useI18n } from '../../hooks/useI18n'
 import type { LlmModelDraft } from './llmDraft'
 import { Note } from './shared'
-import {
-  LLM_MAX_TOKENS_DESC,
-  LLM_MAX_TOKENS_LABEL,
-  LLM_MAX_TOKENS_PLACEHOLDER,
-  LLM_TEMPERATURE_DESC,
-  LLM_TEMPERATURE_LABEL,
-  LLM_TEMPERATURE_PLACEHOLDER
-} from './copy'
-
-const PRESET_OPTIONS = [
-  { value: '', label: '自定义' },
-  ...LLM_MODEL_PRESETS.map((preset) => ({ value: preset.id, label: preset.label }))
-]
 
 interface LlmModelFormProps {
   llm: LlmStatus
@@ -44,18 +32,25 @@ export function LlmModelForm({
   onSaveKey,
   onClearKey
 }: LlmModelFormProps) {
+  const { t } = useI18n()
   const existing = editing === 'new' ? null : llm.settings.models.find((item) => item.id === editing)
   const isLocal = existing ? existing.locality === 'local' : isLocalBaseUrl(form.baseUrl.trim())
   const keyHint = existing ? llm.keyHints[existing.id] : null
   const currentPresetId = LLM_MODEL_PRESETS.find((preset) => preset.baseUrl === form.baseUrl)?.id ?? ''
+  const presetOptions = [
+    { value: '', label: t('settings.llm.custom') },
+    ...LLM_MODEL_PRESETS.map((preset) => ({ value: preset.id, label: preset.label }))
+  ]
+  const temperatureLabel = t('settings.llm.temperatureLabel')
+  const maxTokensLabel = t('settings.llm.maxTokensLabel')
 
   return (
     <div className="space-y-2">
       {editing === 'new' && (
-        <Field label="厂商预设">
+        <Field label={t('settings.llm.presetLabel')}>
           <Select
             className="mt-1 w-full"
-            aria-label="厂商预设"
+            aria-label={t('settings.llm.presetLabel')}
             value={currentPresetId}
             onChange={(value) => {
               const preset = LLM_MODEL_PRESETS.find((entry) => entry.id === value)
@@ -70,54 +65,56 @@ export function LlmModelForm({
                 jsonMode: preset.jsonMode
               })
             }}
-            options={PRESET_OPTIONS}
+            options={presetOptions}
           />
         </Field>
       )}
 
       <Note>
-        厂商：{form.vendor || '自定义'} · 协议：
-        {form.provider === 'anthropic' ? 'Anthropic' : 'OpenAI 兼容'}
+        {t('settings.llm.vendorProtocol', {
+          vendor: form.vendor || t('settings.llm.custom'),
+          protocol: form.provider === 'anthropic' ? 'Anthropic' : t('settings.llm.protocolOpenai')
+        })}
       </Note>
 
       <div className="grid grid-cols-2 gap-2">
-        <Field label="显示名称">
+        <Field label={t('settings.llm.displayNameLabel')}>
           <input
             className="input h-7 w-full fs-2"
-            aria-label="显示名称"
+            aria-label={t('settings.llm.displayNameLabel')}
             value={form.name}
             onChange={(event) => onPatch({ name: event.target.value })}
-            placeholder="例如 DeepSeek V3"
+            placeholder={t('settings.llm.displayNamePlaceholder')}
           />
         </Field>
-        <Field label="模型名">
+        <Field label={t('settings.llm.modelNameLabel')}>
           <input
             className="input h-7 w-full fs-2"
-            aria-label="模型名"
+            aria-label={t('settings.llm.modelNameLabel')}
             value={form.model}
             onChange={(event) => onPatch({ model: event.target.value })}
-            placeholder="例如 gpt-4o-mini / qwen-vl-max"
+            placeholder={t('settings.llm.modelNamePlaceholder')}
           />
         </Field>
       </div>
 
       <div className="grid grid-cols-[1fr_90px] gap-2">
-        <Field label="接口地址">
+        <Field label={t('settings.llm.baseUrlLabel')}>
           <input
             className="input h-7 w-full fs-2"
-            aria-label="接口地址"
+            aria-label={t('settings.llm.baseUrlLabel')}
             value={form.baseUrl}
             onChange={(event) => onPatch({ baseUrl: event.target.value })}
             placeholder="https://api.example.com/v1"
           />
         </Field>
-        <Field label="超时（秒）">
+        <Field label={t('settings.llm.timeoutLabel')}>
           <input
             type="number"
             min={5}
             max={300}
             className="input h-7 w-full fs-2"
-            aria-label="超时（秒）"
+            aria-label={t('settings.llm.timeoutLabel')}
             value={form.timeoutSeconds}
             onChange={(event) => onPatch({ timeoutSeconds: event.target.value })}
           />
@@ -125,30 +122,30 @@ export function LlmModelForm({
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        <Field label={LLM_TEMPERATURE_LABEL} description={LLM_TEMPERATURE_DESC}>
+        <Field label={temperatureLabel} description={t('settings.llm.temperatureDesc')}>
           <input
             type="number"
             min={0}
             max={2}
             step={0.05}
             className="input h-7 w-full fs-2"
-            aria-label={LLM_TEMPERATURE_LABEL}
+            aria-label={temperatureLabel}
             value={form.temperature}
             onChange={(event) => onPatch({ temperature: event.target.value })}
-            placeholder={LLM_TEMPERATURE_PLACEHOLDER}
+            placeholder={t('settings.llm.temperaturePlaceholder')}
           />
         </Field>
-        <Field label={LLM_MAX_TOKENS_LABEL} description={LLM_MAX_TOKENS_DESC}>
+        <Field label={maxTokensLabel} description={t('settings.llm.maxTokensDesc')}>
           <input
             type="number"
             min={16}
             max={32000}
             step={64}
             className="input h-7 w-full fs-2"
-            aria-label={LLM_MAX_TOKENS_LABEL}
+            aria-label={maxTokensLabel}
             value={form.maxOutputTokens}
             onChange={(event) => onPatch({ maxOutputTokens: event.target.value })}
-            placeholder={LLM_MAX_TOKENS_PLACEHOLDER}
+            placeholder={t('settings.llm.maxTokensPlaceholder')}
           />
         </Field>
       </div>
@@ -161,7 +158,7 @@ export function LlmModelForm({
             checked={form.vision}
             onChange={(event) => onPatch({ vision: event.target.checked })}
           />
-          <span className="fs-2">能看图</span>
+          <span className="fs-2">{t('settings.llm.visionCheck')}</span>
         </label>
         <label className="flex cursor-pointer items-center gap-1.5">
           <input
@@ -170,7 +167,7 @@ export function LlmModelForm({
             checked={form.jsonMode}
             onChange={(event) => onPatch({ jsonMode: event.target.checked })}
           />
-          <span className="fs-2">支持 JSON 模式</span>
+          <span className="fs-2">{t('settings.llm.jsonModeCheck')}</span>
         </label>
       </div>
 
@@ -183,7 +180,11 @@ export function LlmModelForm({
                 type="password"
                 className="input h-7 flex-1 fs-2"
                 aria-label="API Key"
-                placeholder={keyHint ? `已保存 ${keyHint}` : '粘贴 API Key'}
+                placeholder={
+                  keyHint
+                    ? t('settings.llm.keySavedPlaceholder', { hint: keyHint })
+                    : t('settings.llm.keyPastePlaceholder')
+                }
                 value={keyDrafts[existing.id] ?? ''}
                 onChange={(event) => onKeyDraft(existing.id, event.target.value)}
                 onKeyDown={(event) => {
@@ -200,7 +201,7 @@ export function LlmModelForm({
                 }
                 onClick={() => onSaveKey(existing.id)}
               >
-                保存
+                {t('settings.llm.save')}
               </Button>
               {keyHint && (
                 <Button
@@ -210,26 +211,26 @@ export function LlmModelForm({
                   disabled={keyBusyId !== null}
                   onClick={() => onClearKey(existing.id)}
                 >
-                  清除
+                  {t('settings.llm.clear')}
                 </Button>
               )}
             </div>
           </div>
         ) : (
-          <Note>本机模型不需要 API Key；照片不会离开本机。</Note>
+          <Note>{t('settings.llm.localNoKeyNote')}</Note>
         )
       ) : (
         <Note>
-          {isLocal ? '本机模型不需要 API Key；照片不会离开本机。' : '保存模型后，可在编辑表单里粘贴 API Key。'}
+          {isLocal ? t('settings.llm.localNoKeyNote') : t('settings.llm.keyAfterSaveNote')}
         </Note>
       )}
 
       <div className="flex items-center justify-end gap-1.5">
         <Button size="sm" variant="ghost" className="px-2" onClick={onCancel}>
-          取消
+          {t('settings.llm.cancel')}
         </Button>
         <Button size="sm" className="px-2.5" onClick={onSave}>
-          保存模型
+          {t('settings.llm.saveModel')}
         </Button>
       </div>
     </div>

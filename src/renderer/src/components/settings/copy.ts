@@ -1,80 +1,5 @@
 /** 设置页关键文案集中存放：方便测试断言与避免多处改漏，不改任何业务口径 */
 
-export const LLM_MAIN_SWITCH_DESC =
-  '默认关闭。关闭后相册里不出现 AI 按钮，也不会联网；开启后只有你点 AI 按钮才会调用。'
-export const LLM_MAIN_SWITCH_TIP = '本机模型不联网，外部模型才会发送图片。'
-export const LLM_ROUTE_NOTE =
-  '默认全部跟随默认模型；可以给单个功能换成本机或外部模型。看不了图的模型会被标出来。'
-export const LLM_CAPABILITY_SHORT: Record<string, string> = {
-  'photo.quality': '给构图、曝光、色彩、清晰度打分并写一句总评。',
-  'photo.advice': '针对一张照片给出修图方向、参数调整和风格参考。',
-  'photo.smartFilter': '用一句话描述想挑什么图，AI 从一批里选出来并说明理由。',
-  'photo.socratic': '对着照片提问，AI 先反问引导，最多两轮再讲解。',
-  'photo.autoTag': '让当前模型判断照片属于哪个类目；默认分类仍走本机零样本。'
-}
-export const LLM_TEMPERATURE_LABEL = '回答灵活度（留空用推荐值）'
-export const LLM_TEMPERATURE_DESC =
-  '越低越稳定，越高越有变化；评分与后期建议这类场景建议保持较低灵活度。'
-export const LLM_TEMPERATURE_PLACEHOLDER = '评分 0.2 / 研读 0.65'
-export const LLM_MAX_TOKENS_LABEL = '单次回答长度上限（留空用推荐值）'
-export const LLM_MAX_TOKENS_DESC =
-  '限制模型一次最多生成多少内容；不是照片数量，也不是固定生成字数。'
-export const LLM_MAX_TOKENS_PLACEHOLDER = '评分 400 / 建议 800'
-export const LLM_DATA_DESTINATIONS = [
-  '语义搜图 / 找相似、人像识别：本机运行，不上传。',
-  '自动归类：默认本机零样本；自定义模型会上传图片，最多 12 张。',
-  '评分 / 建议 / 筛选 / 研读：跟随上面的模型分配；本机不上传，外部会计入额度。'
-]
-export const LLM_QUOTA_NOTE =
-  '只统计外部服务调用；本机语义搜图、分类、人像识别与本机部署的模型不计入。达到今日上限后，需等到明天 0 点或点「重置今日用量」。'
-export const LLM_CACHE_NOTE =
-  '同一张照片重复评分、生成建议会复用上次结果，不重复扣费。修改照片或切换模型后自动失效。加到批量评分时按整批组合匹配，换一批照片会重新请求。'
-export const LLM_CHAIN_NOTE = '支持 OpenAI 兼容接口与 Anthropic。请求在主进程发出，界面拿不到密钥和原图。'
-export const LLM_CHAIN_LOCAL_NOTE = '语义搜图、自动归类与人像识别用的是本地模型，照片不会离开这台电脑。'
-
-export const AGENT_PAGE_TITLE = '让 AI 助手管理图库'
-export const AGENT_INTRO =
-  '这里可以让 Trae、WorkBuddy、Codex 等 AI 助手直接查找和整理你的图库。注意：这和「大模型」设置页是两回事——大模型页配置的是拾帧内部 AI 能力用的模型；本页只控制外部助手能访问图库的哪些内容。'
-export const AGENT_ENABLE_LABEL = '允许外部助手连接拾帧'
-export const AGENT_ENABLE_DESC =
-  '打开后，已支持 MCP 的 AI 助手可以查找和查看你的图库；关闭时不监听任何连接。需要先在拾帧里打开一个图库，连接才生效。'
-export const AGENT_WRITE_LABEL = '允许整理照片信息'
-export const AGENT_WRITE_DESC =
-  '允许助手修改星级、旗标、标签、文件夹归属、备注和智能文件夹。这些改动只记录在图库索引里，不会改动磁盘原图，也不能用撤销键回退。'
-export const AGENT_WRITE_OFF_NOTICE = '当前仅可查看和搜索；整理类操作会被拒绝。'
-export const AGENT_BOUNDARY =
-  '共 13 个工具：7 个只读 + 6 个整理。只改图库索引（星级、旗标、标签、文件夹归属、备注、智能文件夹），不动磁盘原图、不写 XMP、不进撤销栈，每次调用记入审计。不提供导入、同步、删除、导出、文件读写与大模型调用。'
-export const AGENT_EMPTY_AUDIT = '还没有 AI 助手调用记录。连接成功后，这里会显示最近 20 条调用。'
-export const AGENT_CLIENTS: Array<{ name: string; text: string }> = [
-  {
-    name: 'Trae',
-    text: '在 Trae 的 MCP / 工具配置中粘贴高级设置里的配置片段，保存后重启连接。'
-  },
-  { name: 'WorkBuddy', text: '在 WorkBuddy 的 MCP 配置中粘贴同一段配置片段，保存后重启连接。' },
-  { name: 'Codex', text: '按 Codex 自身的配置格式接入；本页片段可作为参数来源，格式需要转换。' },
-  {
-    name: '其他支持 MCP 的客户端',
-    text: '均可使用同一段片段；要求客户端能以 ELECTRON_RUN_AS_NODE=1 启动桥进程（片段内已带该环境变量）。'
-  }
-]
-export const AGENT_OLD_KEY_NOTE =
-  '0.10.0 以前的旧配置（键名 cunzhao）需要重新复制一次片段；0.10.0 起配置键名为 framepick。'
-export const AGENT_LOCAL_NOTE =
-  '连接只在这台电脑内部通信，不经过互联网；关闭开关后不再监听任何连接。'
-export const AGENT_PORT_TOKEN_NOTE =
-  '端口与 token 每次启动都会重新生成，客户端配置不用改；token 不显示在界面上。'
-export const AGENT_SWITCH_MACHINE_NOTE =
-  '片段里包含本机应用安装路径；把配置复制到另一台电脑前，需要在那台电脑上重新打开本页复制片段，路径不能照抄。'
-export const AGENT_WRITE_CONFIRM_TITLE = '允许 AI 助手整理照片信息？'
-export const AGENT_WRITE_CONFIRM_BODY =
-  '开启后外部 AI 助手可以修改 6 类图库信息。只改图库索引，不动磁盘原图、不写 XMP、不进撤销栈；每次调用记审计。移除标签 / 覆盖备注 / 保存或覆盖智能文件夹这类破坏性操作还会每次在应用内单独确认。'
-export const AGENT_WRITE_CONFIRM_LIST = ['标签', '星级', '旗标', '文件夹归属', '备注', '智能文件夹']
-export const AGENT_WRITE_CONFIRM_CANCEL = '取消'
-export const AGENT_WRITE_CONFIRM_OK = '确认开启'
-export const AGENT_AUDIT_EXPORT = '导出审计日志…'
-export const AGENT_AUDIT_EXPORTED = (path: string, size: string, count: number): string =>
-  `已导出到 ${path}（${size} · ${count} 条）`
-export const AGENT_AUDIT_EXPORT_FAILED = (message: string): string => `导出失败：${message}`
 export const AGENT_ERROR_CODES = [
   'disabled',
   'forbidden',
@@ -85,17 +10,6 @@ export const AGENT_ERROR_CODES = [
   'internal',
   'confirm_denied'
 ]
-export const AGENT_ERROR_LABELS: Record<string, string> = {
-  disabled: '接入总开关没有开启',
-  forbidden: '整理权限没有开启，只读模式下写操作会被拒绝',
-  unknown_tool: '客户端请求了不存在的工具',
-  invalid_params: '参数不符合工具要求',
-  not_found: '找不到对应的照片、标签或文件夹',
-  timeout: '工具执行超时',
-  internal: '拾帧内部处理出错',
-  confirm_denied: '破坏性操作没有在应用内确认（被拒绝、超时或未打开窗口）'
-}
-
 export const SEMANTIC_PURPOSE = '管理本机语义模型、人像检测与自动归类范围。'
 export const SEMANTIC_MODEL_DESC = '语义搜图与找相似用本机模型完成，照片不上传。'
 export const SEMANTIC_MODEL_DETAIL =

@@ -128,6 +128,18 @@
       "file": "20-crash-recovery.png",
       "description": "崩溃后诊断包引导弹窗（批次 5-D 新增）",
       "state": "启动前写 userData/session.json 种子 { pid: 424242, startedAt: 2027-01-01T00:00:00.000Z, fatal: true, summary: TypeError: Cannot read properties of undefined (reading \"id\") } → 欢迎页固定 dark/classic 后断言 [data-crash-guide] 含标题「上次运行异常退出」/「错误摘要」/ 固定摘要 / 导出诊断包… / 打开日志目录 / 知道了 → 截图 → 点「知道了」断言崩溃引导消失（crashAck）→ 继续 01–19 场景（后续 reload crashReport 返回 null，不再出现；背景欢迎页 dark classic 无引导条）"
+    },
+    {
+      "id": "21-settings-llm",
+      "file": "21-settings-llm.png",
+      "description": "设置弹层 · 大模型页（默认无模型状态）",
+      "state": "18-about-metrics 后（设置弹层仍开着）→ 切「大模型」tab 并滚到顶部 → 关闭的 AI 总开关 + 空模型提示 + 5 条功能分配（英文/中文能力标题与短描述）+ 用量与限额（今日已用 0 / hardDaily 张）+ 结果缓存（0 条）+ 收起的高级设置"
+    },
+    {
+      "id": "22-settings-agent",
+      "file": "22-settings-agent.png",
+      "description": "设置弹层 · AI 助手接入页（未开放连接状态）",
+      "state": "21-settings-llm 后 → 切「AI 助手接入」tab 并滚到顶部 → 标题 / 说明 / 连接状态行（未开放外部连接）+ 两个开关（关）+ 边界说明 + 客户端入口 4 项 + 高级设置折叠 + 最近调用空态"
     }
   ]
 }

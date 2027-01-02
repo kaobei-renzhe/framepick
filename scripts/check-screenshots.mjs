@@ -48,6 +48,9 @@ const UPDATE_COMMAND = locale === 'en' ? 'npm run update:screenshots:en' : 'npm 
 const zhMod = await import(pathToFileURL(join(ROOT, 'src', 'shared', 'i18n', 'zh-CN.ts')).href)
 const enMod = await import(pathToFileURL(join(ROOT, 'src', 'shared', 'i18n', 'en-US.ts')).href)
 const DICT = locale === 'en' ? enMod.enUS : zhMod.zhCN
+const WRITE_ITEM_TEXTS = ['tags', 'rating', 'flag', 'folder', 'note', 'smartFolder'].map(
+  (key) => DICT[`settings.agent.writeItem.${key}`]
+)
 
 const SCENES = [
   {
@@ -173,7 +176,8 @@ const SCENES = [
     file: '19-agent-write-confirm.png',
     description: 'AI 助手接入页写权限二次确认弹窗（批次 5-C 新增）',
     state:
-      '18-about-metrics 后（设置弹层仍开着）→ 点「AI 助手接入」tab → 开总开关（等生效）→ 点「允许整理照片信息」写开关 → 弹「允许 AI 助手整理照片信息？」Modal：正文含 标签 / 星级 / 旗标 / 文件夹归属 / 备注 / 智能文件夹 与「不动磁盘原图、不写 XMP、不进撤销栈」+ 取消 / 确认开启；截图后点取消断言弹窗关闭且写开关 aria-pressed=false'
+      '18-about-metrics 后（设置弹层仍开着）→ 点「AI 助手接入」tab → 开总开关（等生效）→ 点「允许整理照片信息」写开关 → 弹「允许 AI 助手整理照片信息？」Modal：正文含 标签 / 星级 / 旗标 / 文件夹归属 / 备注 / 智能文件夹 与「不动磁盘原图、不写 XMP、不进撤销栈」+ 取消 / 确认开启；截图后点取消断言弹窗关闭且写开关 aria-pressed=false',
+    en: true
   },
   {
     id: '20-crash-recovery',
@@ -181,6 +185,22 @@ const SCENES = [
     description: '崩溃后诊断包引导弹窗（批次 5-D 新增）',
     state:
       '启动前写 userData/session.json 种子 { pid: 424242, startedAt: 2027-01-01T00:00:00.000Z, fatal: true, summary: TypeError: Cannot read properties of undefined (reading "id") } → 欢迎页固定 dark/classic 后断言 [data-crash-guide] 含标题「上次运行异常退出」/「错误摘要」/ 固定摘要 / 导出诊断包… / 打开日志目录 / 知道了 → 截图 → 点「知道了」断言崩溃引导消失（crashAck）→ 继续 01–19 场景（后续 reload crashReport 返回 null，不再出现；背景欢迎页 dark classic 无引导条）'
+  },
+  {
+    id: '21-settings-llm',
+    file: '21-settings-llm.png',
+    description: '设置弹层 · 大模型页（默认无模型状态）',
+    state:
+      '18-about-metrics 后（设置弹层仍开着）→ 切「大模型」tab 并滚到顶部 → 关闭的 AI 总开关 + 空模型提示 + 5 条功能分配（英文/中文能力标题与短描述）+ 用量与限额（今日已用 0 / hardDaily 张）+ 结果缓存（0 条）+ 收起的高级设置',
+    en: true
+  },
+  {
+    id: '22-settings-agent',
+    file: '22-settings-agent.png',
+    description: '设置弹层 · AI 助手接入页（未开放连接状态）',
+    state:
+      '21-settings-llm 后 → 切「AI 助手接入」tab 并滚到顶部 → 标题 / 说明 / 连接状态行（未开放外部连接）+ 两个开关（关）+ 边界说明 + 客户端入口 4 项 + 高级设置折叠 + 最近调用空态',
+    en: true
   }
 ]
 const sceneIds = new Set(SCENES.map((scene) => scene.id))
@@ -1001,9 +1021,35 @@ try {
   if (shouldCapture('18-about-metrics')) {
     captured.set('18-about-metrics', await screenshot(cdp, '18-about-metrics'))
   }
-  step('场景 18-about-metrics 完成，切到 AI 助手接入截取 19-agent-write-confirm')
+  step('场景 18-about-metrics 完成，切到大模型页截取 21-settings-llm')
 
-  // 19：设置弹层仍开着（当前关于 tab）→ AI 助手接入 → 开总开关 → 点写开关 → 写确认弹窗
+  // 21：设置弹层仍开着 → 切「大模型」tab 并滚到顶部 → 等 AI 总开关出现
+  await cdp.eval(`(() => {
+    const dialog = document.querySelector('#settings-title')?.closest('[role="dialog"]')
+    const btn = dialog?.querySelector('[data-settings-tab="llm"]') ?? null
+    if (btn) btn.click()
+    const scroller = dialog?.querySelector('.flex-1.min-w-0.overflow-y-auto')
+    if (scroller) scroller.scrollTop = 0
+    return !!btn
+  })()`)
+  await waitFor(
+    cdp,
+    `document.body.innerText.includes(${js(DICT['settings.llm.enableLabel'])})`,
+    '大模型页与总开关'
+  )
+  await waitStableText(cdp, 400, 6000)
+  await cdp.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: VIEWPORT.width / 2,
+    y: 8
+  })
+  await settle(cdp, 300)
+  if (shouldCapture('21-settings-llm')) {
+    captured.set('21-settings-llm', await screenshot(cdp, '21-settings-llm'))
+  }
+  step('场景 21-settings-llm 完成，切到 AI 助手接入截取 22-settings-agent')
+
+  // 22：切「AI 助手接入」tab 并滚到顶部 → 等标题与总开关出现
   await cdp.eval(`(() => {
     const dialog = document.querySelector('#settings-title')?.closest('[role="dialog"]')
     const btn = dialog?.querySelector('[data-settings-tab="agent"]') ?? null
@@ -1014,11 +1060,33 @@ try {
   })()`)
   await waitFor(
     cdp,
-    `[...document.querySelectorAll('button')].some((b) => b.getAttribute('title') === '开启 AI 助手接入')`,
+    `(() => {
+      const text = document.body.innerText
+      return text.includes(${js(DICT['settings.agent.pageTitle'])}) &&
+        text.includes(${js(DICT['settings.agent.enableLabel'])})
+    })()`,
+    'AI 助手接入页与总开关'
+  )
+  await waitStableText(cdp, 400, 6000)
+  await cdp.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: VIEWPORT.width / 2,
+    y: 8
+  })
+  await settle(cdp, 300)
+  if (shouldCapture('22-settings-agent')) {
+    captured.set('22-settings-agent', await screenshot(cdp, '22-settings-agent'))
+  }
+  step('场景 22-settings-agent 完成，截取 19-agent-write-confirm')
+
+  // 19：设置弹层仍开着（当前 AI 助手接入 tab）→ 开总开关 → 点写开关 → 写确认弹窗
+  await waitFor(
+    cdp,
+    `[...document.querySelectorAll('button')].some((b) => b.getAttribute('title') === ${js(DICT['settings.agent.toggleEnableOn'])})`,
     'AI 助手接入页与总开关'
   )
   await cdp.eval(`(() => {
-    const btn = [...document.querySelectorAll('button')].find((b) => b.getAttribute('title') === '开启 AI 助手接入')
+    const btn = [...document.querySelectorAll('button')].find((b) => b.getAttribute('title') === ${js(DICT['settings.agent.toggleEnableOn'])})
     if (!btn) return false
     btn.click()
     return true
@@ -1026,15 +1094,15 @@ try {
   await waitFor(
     cdp,
     `(() => {
-      const total = [...document.querySelectorAll('button')].find((b) => b.getAttribute('title') === '关闭 AI 助手接入')
-      const write = [...document.querySelectorAll('button')].find((b) => b.getAttribute('title') === '允许整理照片信息（会改图库索引）')
+      const total = [...document.querySelectorAll('button')].find((b) => b.getAttribute('title') === ${js(DICT['settings.agent.toggleEnableOff'])})
+      const write = [...document.querySelectorAll('button')].find((b) => b.getAttribute('title') === ${js(DICT['settings.agent.toggleWriteOn'])})
       return !!total && total.getAttribute('aria-pressed') === 'true' && !!write && write.disabled === false
     })()`,
     '总开关打开生效且写开关可点'
   )
   await waitStableText(cdp, 300, 4000)
   await cdp.eval(`(() => {
-    const btn = [...document.querySelectorAll('button')].find((b) => b.getAttribute('title') === '允许整理照片信息（会改图库索引）')
+    const btn = [...document.querySelectorAll('button')].find((b) => b.getAttribute('title') === ${js(DICT['settings.agent.toggleWriteOn'])})
     if (!btn) return false
     btn.click()
     return true
@@ -1043,10 +1111,11 @@ try {
     cdp,
     `(() => {
       const text = document.body.innerText
-      return text.includes('允许 AI 助手整理照片信息？') &&
-        text.includes('确认开启') &&
-        ['标签', '星级', '旗标', '文件夹归属', '备注', '智能文件夹'].every((word) => text.includes(word)) &&
-        text.includes('不动磁盘原图、不写 XMP、不进撤销栈')
+      const items = ${js(WRITE_ITEM_TEXTS)}
+      return text.includes(${js(DICT['settings.agent.writeConfirmTitle'])}) &&
+        text.includes(${js(DICT['settings.agent.writeConfirmOk'])}) &&
+        items.every((word) => text.includes(word)) &&
+        text.includes(${js(DICT['settings.agent.writeConfirmBody'])})
     })()`,
     '写权限二次确认弹窗与 6 类写能力'
   )
@@ -1061,7 +1130,7 @@ try {
     captured.set('19-agent-write-confirm', await screenshot(cdp, '19-agent-write-confirm'))
   }
   await cdp.eval(`(() => {
-    const btn = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === '取消')
+    const btn = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === ${js(DICT['settings.agent.writeConfirmCancel'])})
     if (!btn) return false
     btn.click()
     return true
@@ -1070,8 +1139,8 @@ try {
     cdp,
     `(() => {
       const text = document.body.innerText
-      const write = [...document.querySelectorAll('button')].find((b) => b.getAttribute('title') === '允许整理照片信息（会改图库索引）')
-      return !text.includes('允许 AI 助手整理照片信息？') && !!write && write.getAttribute('aria-pressed') === 'false'
+      const write = [...document.querySelectorAll('button')].find((b) => b.getAttribute('title') === ${js(DICT['settings.agent.toggleWriteOn'])})
+      return !text.includes(${js(DICT['settings.agent.writeConfirmTitle'])}) && !!write && write.getAttribute('aria-pressed') === 'false'
     })()`,
     '取消后弹窗关闭且写开关保持关'
   )

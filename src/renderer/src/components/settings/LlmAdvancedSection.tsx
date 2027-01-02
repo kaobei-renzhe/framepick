@@ -1,14 +1,15 @@
 import type { LlmStatus } from '@shared/llm'
 import { Field } from '../ui'
+import { useI18n } from '../../hooks/useI18n'
 import type { useLlmUsage } from './useLlmUsage'
 import { Note } from './shared'
-import {
-  LLM_CACHE_NOTE,
-  LLM_CHAIN_LOCAL_NOTE,
-  LLM_CHAIN_NOTE,
-  LLM_DATA_DESTINATIONS,
-  LLM_QUOTA_NOTE
-} from './copy'
+import { CAPABILITY_TITLE_KEY } from './llmText'
+
+const DATA_DEST_KEYS = [
+  'settings.llm.dataDest.local',
+  'settings.llm.dataDest.autoTag',
+  'settings.llm.dataDest.llm'
+] as const
 
 interface LlmAdvancedSectionProps {
   llm: LlmStatus
@@ -18,6 +19,7 @@ interface LlmAdvancedSectionProps {
 /** 大模型页高级设置：数据去向、用量阈值、缓存明细与链路说明，默认折叠 */
 export function LlmAdvancedSection({ llm, usage }: LlmAdvancedSectionProps) {
   const { quota, cacheStats, saveQuotaPatch } = usage
+  const { t } = useI18n()
   const cacheRows = cacheStats
     ? cacheStats.byCapability.filter((row) => row.entries > 0)
     : []
@@ -25,92 +27,99 @@ export function LlmAdvancedSection({ llm, usage }: LlmAdvancedSectionProps) {
   return (
     <>
       <div className="space-y-1">
-        <div className="fs-2 text-[var(--text)]">能力与数据去向</div>
-        {LLM_DATA_DESTINATIONS.map((line) => (
-          <Note key={line}>{line}</Note>
+        <div className="fs-2 text-[var(--text)]">{t('settings.llm.dataDestTitle')}</div>
+        {DATA_DEST_KEYS.map((key) => (
+          <Note key={key}>{t(key)}</Note>
         ))}
         <Note>
-          <span className="text-[var(--danger-text)]">☁️ 会外发</span>
-          ：上面这四项能力会把你配置的服务商调用起来，图片会发给该服务商。
-          <span className="ml-1 text-[var(--accent-text)]">🖥 只在本机</span>：
-          {LLM_CHAIN_LOCAL_NOTE}
+          <span className="text-[var(--danger-text)]">{t('settings.llm.dataOutLabel')}</span>
+          {t('settings.llm.dataOutBody')}
+          <span className="ml-1 text-[var(--accent-text)]">{t('settings.llm.dataLocalLabel')}</span>
+          {t('settings.llm.dataLocalBody', { note: t('settings.llm.chainLocalNote') })}
         </Note>
       </div>
 
       <div className="space-y-2">
-        <div className="fs-2 text-[var(--text)]">用量阈值</div>
+        <div className="fs-2 text-[var(--text)]">{t('settings.llm.quotaSection')}</div>
         {quota ? (
           <div className="grid grid-cols-3 gap-2">
-            <Field label="单次提醒（张）">
+            <Field label={t('settings.llm.softPerBatchLabel')}>
               <input
                 type="number"
                 min={5}
                 max={50}
                 className="input mt-1 h-7 w-full fs-2 tabular-nums"
-                aria-label="单次提醒（张）"
+                aria-label={t('settings.llm.softPerBatchLabel')}
                 defaultValue={quota.settings.softPerBatch}
                 onBlur={(event) =>
                   void saveQuotaPatch({ softPerBatch: Number(event.target.value) })
                 }
               />
             </Field>
-            <Field label="今日提醒（张）">
+            <Field label={t('settings.llm.softDailyLabel')}>
               <input
                 type="number"
                 min={20}
                 max={200}
                 className="input mt-1 h-7 w-full fs-2 tabular-nums"
-                aria-label="今日提醒（张）"
+                aria-label={t('settings.llm.softDailyLabel')}
                 defaultValue={quota.settings.softDaily}
                 onBlur={(event) =>
                   void saveQuotaPatch({ softDaily: Number(event.target.value) })
                 }
               />
             </Field>
-            <Field label="今日上限（张）">
+            <Field label={t('settings.llm.hardDailyLabel')}>
               <input
                 type="number"
                 min={50}
                 max={500}
                 className="input mt-1 h-7 w-full fs-2 tabular-nums"
-                aria-label="今日上限（张）"
+                aria-label={t('settings.llm.hardDailyLabel')}
                 defaultValue={quota.settings.hardDaily}
                 onBlur={(event) => void saveQuotaPatch({ hardDaily: Number(event.target.value) })}
               />
             </Field>
           </div>
         ) : (
-          <Note>正在读取用量…</Note>
+          <Note>{t('settings.llm.loadingUsage')}</Note>
         )}
-        <Note>{LLM_QUOTA_NOTE}</Note>
+        <Note>{t('settings.llm.quotaNote')}</Note>
       </div>
 
       <div className="space-y-2">
-        <div className="fs-2 text-[var(--text)]">各能力缓存明细</div>
+        <div className="fs-2 text-[var(--text)]">{t('settings.llm.cacheDetailTitle')}</div>
         {cacheStats ? (
           cacheRows.length > 0 ? (
-            cacheRows.map((row) => (
-              <Note key={row.capabilityId}>
-                {llm.capabilities.find((capability) => capability.id === row.capabilityId)?.title ??
-                  row.capabilityId}
-                {' · '}
-                {row.entries} 条 / 命中 {row.hits} 次
-              </Note>
-            ))
+            cacheRows.map((row) => {
+              const cap = llm.capabilities.find((capability) => capability.id === row.capabilityId)
+              return (
+                <Note key={row.capabilityId}>
+                  {t('settings.llm.cacheRow', {
+                    title: cap ? t(CAPABILITY_TITLE_KEY[cap.id]) : row.capabilityId,
+                    entries: row.entries,
+                    hits: row.hits
+                  })}
+                </Note>
+              )
+            })
           ) : (
-            <Note>暂无各能力缓存明细。</Note>
+            <Note>{t('settings.llm.cacheEmpty')}</Note>
           )
         ) : (
-          <Note>正在读取缓存…</Note>
+          <Note>{t('settings.llm.loadingCache')}</Note>
         )}
-        <Note>{LLM_CACHE_NOTE}</Note>
+        <Note>{t('settings.llm.cacheNote')}</Note>
       </div>
 
       <div className="space-y-1">
-        <Note>{LLM_CHAIN_NOTE}</Note>
+        <Note>{t('settings.llm.chainNote')}</Note>
         {llm.lastCall && (
           <Note>
-            上次调用：{llm.lastCall.ok ? '成功' : '失败'} · {llm.lastCall.latencyMs} ms
+            {t('settings.llm.lastCall', {
+              status: llm.lastCall.ok ? t('settings.llm.callOk') : t('settings.llm.callFailed'),
+              ms: llm.lastCall.latencyMs
+            })}
           </Note>
         )}
       </div>
