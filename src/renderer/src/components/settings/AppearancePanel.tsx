@@ -3,6 +3,7 @@ import type { AppUseCase, ThemeMode } from '@shared/types'
 import { findSkin, SKINS, type SkinId } from '@shared/skins'
 import { THUMB_QUALITY_OPTIONS, type ThumbQualityPref } from '@shared/thumbs'
 import type { useAppearanceSettings } from './useAppearanceSettings'
+import LanguageSection from './LanguageSection'
 import { Collapsible, Note, PanelIntro, Section } from './shared'
 import {
   APPEARANCE_SKIN_DESC,
@@ -100,6 +101,8 @@ export function AppearancePanel({
         </div>
         <Note>{APPEARANCE_THEME_DESC}</Note>
       </Section>
+
+      <LanguageSection />
 
       <Section title="界面风格" hint={`当前：${activeSkin.name}`}>
         <div className="grid grid-cols-3 gap-2">

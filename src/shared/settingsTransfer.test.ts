@@ -33,6 +33,18 @@ describe('buildSettingsFile', () => {
       buildSettingsFile({ ...config, llm: { model: 'sk-abcdefgh12345678' } }, [])
     ).toThrow('疑似密钥')
   })
+
+  it('export and import pass the language preference through', () => {
+    const { payload } = buildSettingsFile({ ...config, language: 'en-US' }, [], 100)
+    expect(payload.config.language).toBe('en-US')
+    const text = JSON.stringify({
+      app: 'lunaris',
+      format: 1,
+      config: { theme: 'dark', language: 'en-US' },
+      gear: []
+    })
+    expect(parseSettingsFile(text).config.language).toBe('en-US')
+  })
 })
 
 describe('parseSettingsFile', () => {

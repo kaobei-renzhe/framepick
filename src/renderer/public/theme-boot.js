@@ -16,6 +16,10 @@
     if (skin && skin !== 'classic') {
       document.documentElement.dataset.skin = skin
     }
+    var locale = read('lunaris:locale', 'moonnest:locale')
+    if (locale === 'zh-CN' || locale === 'en-US') {
+      document.documentElement.lang = locale
+    }
   } catch (error) {
     document.documentElement.dataset.theme = 'dark'
   }

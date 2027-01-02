@@ -106,6 +106,7 @@
     "check:icon": "node scripts/check-icon.mjs",
     "stats": "node scripts/stats.mjs",
     "check:architecture": "node scripts/check-architecture.mjs",
+    "check:i18n": "node scripts/check-i18n.mjs",
     "check:screenshots": "node scripts/check-screenshots.mjs --check",
     "update:screenshots": "node scripts/check-screenshots.mjs --update",
     "perf:check": "node scripts/perf-check.mjs",

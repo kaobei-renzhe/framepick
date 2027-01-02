@@ -10,6 +10,7 @@ export const SETTINGS_FORMAT = 1
 export const SETTINGS_EXPORT_KEYS = [
   'theme',
   'skin',
+  'language',
   'layout',
   'thumbQuality',
   'thumbCacheLimitMB',

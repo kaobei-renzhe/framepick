@@ -17,13 +17,12 @@ import type {
   XmpSettings
 } from '../shared/types'
 import { PICK_WATERMARK_DEFAULT, normalizePickWatermark } from '../shared/pick'
-import type { LayoutSizes } from '../shared/layout'
-import { columnsFromThumbSize, normalizeLayout, normalizePortraitColumns, normalizePortraitThumb } from '../shared/layout'
-import type { ThumbQualityPref } from '../shared/thumbs'
-import { THUMB_CACHE_LIMIT_DEFAULT, THUMB_QUALITY_DEFAULT, isThumbQualityPref } from '../shared/thumbs'
+import { type LayoutSizes, columnsFromThumbSize, normalizeLayout, normalizePortraitColumns, normalizePortraitThumb } from '../shared/layout'
+import { THUMB_CACHE_LIMIT_DEFAULT, THUMB_QUALITY_DEFAULT, isThumbQualityPref, type ThumbQualityPref } from '../shared/thumbs'
 import type { LlmStoredSettings } from '../shared/llm'
 import type { LlmQuotaSettings, LlmQuotaState } from '../shared/quota'
 import { DEFAULT_SKIN, isSkinId, type SkinId } from '../shared/skins'
+import type { LanguageSetting } from '../shared/i18n'
 
 export interface AppConfig {
   library?: string
@@ -47,6 +46,7 @@ export interface AppConfig {
   grownFeatures?: GrownFeature[]
   relocate?: { lastDir?: string }
   theme?: ThemeMode
+  language?: LanguageSetting
   /** 左栏 / 右栏拖过的宽度 */
   layout?: Partial<LayoutSizes>
   /** 瀑布流缩略图清晰度（auto = 按卡片实际像素自动选档） */

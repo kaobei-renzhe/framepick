@@ -65,7 +65,7 @@ const SCENES = [
     id: '05-settings',
     file: '05-settings.png',
     description: '设置弹层（默认「外观」tab）',
-    state: '弹层打开：已取消灯箱留下的选中态（无详情面板），背景为 24 张瀑布流'
+    state: '弹层打开：已取消灯箱留下的选中态（无详情面板），背景为 24 张瀑布流；外观 tab 在主题下方含语言段（跟随系统 / 中文 / English）'
   },
   {
     id: '06-pick-delivery',

@@ -239,7 +239,7 @@ import type {
   ThemeMode,
   IndexMoveResult
 } from '../shared/types'
-import { SUPPORTED_EXT_LIST } from '../shared/formats'
+import { SUPPORTED_EXT_LIST } from '../shared/formats'; import type { LanguageSetting } from '../shared/i18n'; import { getLanguageState, saveLanguage } from './language'
 import type { LayoutSizes } from '../shared/layout'
 import type { ThumbQualityPref, ThumbCacheTarget } from '../shared/thumbs'
 import {
@@ -1387,9 +1387,11 @@ export function registerIpc(): void {
 
   ipcMain.handle('settings:grownFeatures:get', () => getGrownFeatures())
 
-  ipcMain.handle('settings:grownFeatures:save', (_e, features: GrownFeature[]) =>
-    saveGrownFeatures(features)
-  )
+  ipcMain.handle('settings:grownFeatures:save', (_e, features: GrownFeature[]) => saveGrownFeatures(features))
+
+  ipcMain.handle('settings:language:get', () => getLanguageState())
+
+  ipcMain.handle('settings:language:save', (_e, value: LanguageSetting) => { saveLanguage(value); return getLanguageState() })
 
   ipcMain.handle('app:info', () => {
     const userData = app.getPath('userData')

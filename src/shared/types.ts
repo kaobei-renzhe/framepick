@@ -1,4 +1,4 @@
-import type { SkinId } from './skins'
+import type { SkinId } from './skins'; import type { LanguageSetting, LanguageState } from './i18n'
 import type { LayoutSizes } from './layout'
 import type {
   ThumbCacheClearResult,
@@ -1083,10 +1083,10 @@ export interface Api {
     accessoryIds?: string[]
   }) => Promise<GearKit>
   deleteKit: (id: string) => Promise<void>
-  getTheme: () => Promise<ThemeMode>
-  saveTheme: (mode: ThemeMode) => Promise<ThemeMode>
-  getSkin: () => Promise<SkinId>
-  saveSkin: (id: SkinId) => Promise<SkinId>
+  getTheme: () => Promise<ThemeMode>; saveTheme: (mode: ThemeMode) => Promise<ThemeMode>
+  getSkin: () => Promise<SkinId>; saveSkin: (id: SkinId) => Promise<SkinId>
+  getLanguage: () => Promise<LanguageState>
+  saveLanguage: (value: LanguageSetting) => Promise<LanguageState>
   llmStatus: () => Promise<LlmStatus>
   /** AI 用量配额快照：今日已用、阈值、当前判定 */
   llmQuota: () => Promise<{

@@ -25,7 +25,8 @@ npm run dist:mac         # macOS dmg 打包，需在真机验证
 补充：
 
 - `package.json` **没有** `dist:win` 脚本；Windows 构建的真实命令是 `npm run dist`。不要调用不存在的别名。
-- 另可用 `npm run check:contrast`（对比度校验）、`npm run check:ui-guards`（界面守卫）与 `npm run verify:dist`（产物校验），涉及视觉/打包时按需执行。
+- 另可用 `npm run check:i18n`（i18n 字典对齐 / 未使用 key / 裸中文 ratchet 守卫）、`npm run check:contrast`（对比度校验）、`npm run check:ui-guards`（界面守卫）与 `npm run verify:dist`（产物校验），涉及视觉/打包时按需执行。
+- 新界面文案必须进 `src/shared/i18n` 字典，不得在 ts / tsx 写裸中文；改文案先跑 `npm run check:i18n`。
 - 打包用 `--publish never` 语义；不要主动触发发布。
 
 ---

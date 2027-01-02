@@ -43,6 +43,9 @@ jobs:
       - name: Architecture guard
         run: npm run check:architecture
 
+      - name: I18n guard
+        run: npm run check:i18n
+
       - name: Build installer
         shell: bash
         run: |
