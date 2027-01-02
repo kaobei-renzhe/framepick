@@ -80,7 +80,8 @@ const SCENES = [
     id: '05-settings',
     file: '05-settings.png',
     description: '设置弹层（默认「外观」tab）',
-    state: '弹层打开：已取消灯箱留下的选中态（无详情面板），背景为 24 张瀑布流；外观 tab 在主题下方含语言段（跟随系统 / 中文 / English）'
+    state: '弹层打开：已取消灯箱留下的选中态（无详情面板），背景为 24 张瀑布流；外观 tab 在主题下方含语言段（跟随系统 / 中文 / English）',
+    en: true
   },
   {
     id: '06-pick-delivery',
@@ -938,7 +939,7 @@ try {
   step('等待设置弹层打开')
   await waitFor(cdp, `!!document.querySelector('#settings-title')`, '设置弹层打开')
   step('等待外观 tab 内容')
-  await waitFor(cdp, `document.body.innerText.includes('界面风格')`, '外观 tab 内容')
+  await waitFor(cdp, `document.body.innerText.includes(${js(DICT['settings.appearance.skinSection'])})`, '外观 tab 内容')
   step('等待文字稳定')
   await waitStableText(cdp, 400, 6000)
   step('等待渲染静置')
@@ -950,7 +951,7 @@ try {
   // 18：设置弹层仍开着（外观 tab）→ 切「关于」tab → 等种子统计 6 行文案 → 截图；随后按既有流程关闭设置
   await cdp.eval(`(() => {
     const dialog = document.querySelector('#settings-title')?.closest('[role="dialog"]')
-    const btn = dialog ? [...dialog.querySelectorAll('nav button')].find((b) => b.textContent.includes('关于')) : null
+    const btn = dialog?.querySelector('[data-settings-tab="about"]') ?? null
     if (btn) btn.click()
     return !!btn
   })()`)
@@ -1005,7 +1006,7 @@ try {
   // 19：设置弹层仍开着（当前关于 tab）→ AI 助手接入 → 开总开关 → 点写开关 → 写确认弹窗
   await cdp.eval(`(() => {
     const dialog = document.querySelector('#settings-title')?.closest('[role="dialog"]')
-    const btn = dialog ? [...dialog.querySelectorAll('nav button')].find((b) => b.textContent.includes('AI 助手接入')) : null
+    const btn = dialog?.querySelector('[data-settings-tab="agent"]') ?? null
     if (btn) btn.click()
     const scroller = dialog?.querySelector('.flex-1.min-w-0.overflow-y-auto')
     if (scroller) scroller.scrollTop = 0
@@ -1079,7 +1080,7 @@ try {
   // 关闭设置 → 侧栏「选片交付」（空态：0 条选片单）
   step('关闭设置弹层')
   await cdp.eval(`(() => {
-    const close = document.querySelector('#settings-title')?.closest('[role="dialog"]')?.querySelector('button[aria-label="关闭"]')
+    const close = document.querySelector('#settings-title')?.closest('[role="dialog"]')?.querySelector('#settings-close')
     if (close) close.click()
     return !!close
   })()`)

@@ -1,16 +1,5 @@
 /** 设置页关键文案集中存放：方便测试断言与避免多处改漏，不改任何业务口径 */
 
-export const APPEARANCE_PURPOSE = '调整拾帧的界面外观与使用方式。'
-export const APPEARANCE_THEME_DESC = '选择后立即生效，下次启动沿用本次选择。'
-export const APPEARANCE_SKIN_DESC =
-  '除「默认」外，其余风格会固定深/浅，上方主题开关对它们不起作用。'
-export const APPEARANCE_THUMB_DESC = '只影响瀑布流小图，点开来看的始终是原图。'
-export const APPEARANCE_THUMB_DETAIL =
-  '选「自动」会按卡片大小与屏幕像素密度挑档，缩略图拉大或竖构图自动上高清；切换后立刻重新加载，偏好自动记住。'
-export const APPEARANCE_USECASE_DESC = '切换后只调整入口的摆放位置，功能不会减少。'
-export const APPEARANCE_USECASE_DETAIL =
-  '「整理照片」只是把摄影工作台入口收进侧栏的「更多」，用过一次后自动回到导航，功能不会少。'
-
 export const LLM_MAIN_SWITCH_DESC =
   '默认关闭。关闭后相册里不出现 AI 按钮，也不会联网；开启后只有你点 AI 按钮才会调用。'
 export const LLM_MAIN_SWITCH_TIP = '本机模型不联网，外部模型才会发送图片。'

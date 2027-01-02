@@ -1,43 +1,22 @@
 import { Camera, Check, Image as ImageIcon, Monitor, Moon, Sun } from 'lucide-react'
 import type { AppUseCase, ThemeMode } from '@shared/types'
+import type { MessageKey } from '@shared/i18n'
 import { findSkin, SKINS, type SkinId } from '@shared/skins'
 import { THUMB_QUALITY_OPTIONS, type ThumbQualityPref } from '@shared/thumbs'
+import { useI18n } from '../../hooks/useI18n'
 import type { useAppearanceSettings } from './useAppearanceSettings'
 import LanguageSection from './LanguageSection'
 import { Collapsible, Note, PanelIntro, Section } from './shared'
-import {
-  APPEARANCE_SKIN_DESC,
-  APPEARANCE_THEME_DESC,
-  APPEARANCE_THUMB_DESC,
-  APPEARANCE_THUMB_DETAIL,
-  APPEARANCE_USECASE_DESC,
-  APPEARANCE_USECASE_DETAIL
-} from './copy'
 
-const THEME_OPTIONS: Array<{
-  value: ThemeMode
-  label: string
-  hint: string
-  Icon: typeof Monitor
-}> = [
-  { value: 'system', label: '跟随系统', hint: '系统换成深色或浅色时，我也跟着变', Icon: Monitor },
-  { value: 'dark', label: '深色模式', hint: '深灰背景，夜里看图不刺眼', Icon: Moon },
-  { value: 'light', label: '浅色模式', hint: '亮色背景，白天看着更清爽', Icon: Sun }
+const THEME_OPTIONS: Array<{ value: ThemeMode; labelKey: MessageKey; hintKey: MessageKey; Icon: typeof Monitor }> = [
+  { value: 'system', labelKey: 'settings.appearance.theme.system.label', hintKey: 'settings.appearance.theme.system.hint', Icon: Monitor },
+  { value: 'dark', labelKey: 'settings.appearance.theme.dark.label', hintKey: 'settings.appearance.theme.dark.hint', Icon: Moon },
+  { value: 'light', labelKey: 'settings.appearance.theme.light.label', hintKey: 'settings.appearance.theme.light.hint', Icon: Sun }
 ]
 
-const USE_CASE_OPTIONS: Array<{
-  value: AppUseCase
-  label: string
-  hint: string
-  Icon: typeof Monitor
-}> = [
-  {
-    value: 'manage',
-    label: '整理照片',
-    hint: '导入、搜索、打标签；摄影工作台先收进「更多」',
-    Icon: ImageIcon
-  },
-  { value: 'pro', label: '拍片接单', hint: '人像工作台、选片交付、客户反馈都放出来', Icon: Camera }
+const USE_CASE_OPTIONS: Array<{ value: AppUseCase; labelKey: MessageKey; hintKey: MessageKey; Icon: typeof Monitor }> = [
+  { value: 'manage', labelKey: 'settings.appearance.usecase.manage.label', hintKey: 'settings.appearance.usecase.manage.hint', Icon: ImageIcon },
+  { value: 'pro', labelKey: 'settings.appearance.usecase.pro.label', hintKey: 'settings.appearance.usecase.pro.hint', Icon: Camera }
 ]
 
 interface AppearancePanelProps {
@@ -61,14 +40,15 @@ export function AppearancePanel({
 }: AppearancePanelProps) {
   const { saving, skinSaving, pick, pickSkin } = settings
   const activeSkin = findSkin(skin)
+  const { t } = useI18n()
 
   return (
     <>
-      <PanelIntro>调整拾帧的界面外观与使用方式。</PanelIntro>
+      <PanelIntro>{t('settings.appearance.purpose')}</PanelIntro>
 
-      <Section title="主题">
+      <Section title={t('settings.appearance.themeSection')}>
         <div className="grid grid-cols-3 gap-1.5">
-          {THEME_OPTIONS.map(({ value, label, hint, Icon }) => {
+          {THEME_OPTIONS.map(({ value, labelKey, hintKey, Icon }) => {
             const active = theme === value
             return (
               <button
@@ -85,7 +65,7 @@ export function AppearancePanel({
                 <div className="flex items-center gap-1.5">
                   <Icon size={14} color={active ? 'var(--accent-emphasis)' : 'var(--muted)'} />
                   <span className={`fs-2 ${active ? 'text-[var(--accent-text)]' : 'text-[var(--text)]'}`}>
-                    {label}
+                    {t(labelKey)}
                   </span>
                 </div>
                 <div
@@ -93,18 +73,21 @@ export function AppearancePanel({
                     active ? 'text-[var(--muted)]' : 'text-[var(--faint)]'
                   }`}
                 >
-                  {hint}
+                  {t(hintKey)}
                 </div>
               </button>
             )
           })}
         </div>
-        <Note>{APPEARANCE_THEME_DESC}</Note>
+        <Note>{t('settings.appearance.themeDesc')}</Note>
       </Section>
 
       <LanguageSection />
 
-      <Section title="界面风格" hint={`当前：${activeSkin.name}`}>
+      <Section
+        title={t('settings.appearance.skinSection')}
+        hint={t('settings.appearance.skinCurrent', { name: t(activeSkin.nameKey) })}
+      >
         <div className="grid grid-cols-3 gap-2">
           {SKINS.map((item) => {
             const active = item.id === skin
@@ -133,7 +116,7 @@ export function AppearancePanel({
                   <span
                     className={`fs-2 ${active ? 'text-[var(--accent-text)]' : 'text-[var(--text)]'}`}
                   >
-                    {item.name}
+                    {t(item.nameKey)}
                   </span>
                   {active && <Check size={14} color="var(--accent-emphasis)" />}
                 </div>
@@ -142,16 +125,16 @@ export function AppearancePanel({
                     active ? 'text-[var(--muted)]' : 'text-[var(--faint)]'
                   }`}
                 >
-                  {item.hint}
+                  {t(item.hintKey)}
                 </div>
               </button>
             )
           })}
         </div>
-        <Note>{APPEARANCE_SKIN_DESC}</Note>
+        <Note>{t('settings.appearance.skinDesc')}</Note>
       </Section>
 
-      <Section title="照片清晰度">
+      <Section title={t('settings.appearance.thumbSection')}>
         <div className="space-y-1.5">
           {THUMB_QUALITY_OPTIONS.map((item) => {
             const active = item.id === thumbQuality
@@ -175,14 +158,14 @@ export function AppearancePanel({
                   <span
                     className={`fs-2 ${active ? 'text-[var(--accent-text)]' : 'text-[var(--text)]'}`}
                   >
-                    {item.label}
+                    {t(item.labelKey)}
                   </span>
                   <div
                     className={`mt-0.5 fs-1 leading-4 ${
                       active ? 'text-[var(--muted)]' : 'text-[var(--faint)]'
                     }`}
                   >
-                    {item.hint}
+                    {t(item.hintKey)}
                   </div>
                 </div>
                 {active && (
@@ -192,12 +175,12 @@ export function AppearancePanel({
             )
           })}
         </div>
-        <Note>{APPEARANCE_THUMB_DESC}</Note>
+        <Note>{t('settings.appearance.thumbDesc')}</Note>
       </Section>
 
-      <Section title="使用方式">
+      <Section title={t('settings.appearance.usecaseSection')}>
         <div className="grid grid-cols-2 gap-1.5">
-          {USE_CASE_OPTIONS.map(({ value, label, hint, Icon }) => {
+          {USE_CASE_OPTIONS.map(({ value, labelKey, hintKey, Icon }) => {
             const active = useCase === value
             return (
               <button
@@ -213,7 +196,7 @@ export function AppearancePanel({
                 <div className="flex items-center gap-1.5">
                   <Icon size={14} color={active ? 'var(--accent-emphasis)' : 'var(--muted)'} />
                   <span className={`fs-2 ${active ? 'text-[var(--accent-text)]' : 'text-[var(--text)]'}`}>
-                    {label}
+                    {t(labelKey)}
                   </span>
                 </div>
                 <div
@@ -221,23 +204,27 @@ export function AppearancePanel({
                     active ? 'text-[var(--muted)]' : 'text-[var(--faint)]'
                   }`}
                 >
-                  {hint}
+                  {t(hintKey)}
                 </div>
               </button>
             )
           })}
         </div>
-        <Note>{APPEARANCE_USECASE_DESC}</Note>
+        <Note>{t('settings.appearance.usecaseDesc')}</Note>
       </Section>
 
       <Collapsible>
         <div>
-          <div className="fs-2 text-[var(--text)]">照片清晰度细节</div>
-          <Note className="mt-1">{APPEARANCE_THUMB_DETAIL}</Note>
+          <div className="fs-2 text-[var(--text)]">
+            {t('settings.appearance.thumbDetailTitle')}
+          </div>
+          <Note className="mt-1">{t('settings.appearance.thumbDetail')}</Note>
         </div>
         <div>
-          <div className="fs-2 text-[var(--text)]">使用方式细节</div>
-          <Note className="mt-1">{APPEARANCE_USECASE_DETAIL}</Note>
+          <div className="fs-2 text-[var(--text)]">
+            {t('settings.appearance.usecaseDetailTitle')}
+          </div>
+          <Note className="mt-1">{t('settings.appearance.usecaseDetail')}</Note>
         </div>
       </Collapsible>
     </>

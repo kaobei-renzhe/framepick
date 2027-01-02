@@ -192,8 +192,7 @@
     "src/renderer/src/components/settings/agentConnection.test.ts": 17,
     "src/renderer/src/components/settings/agentConnection.ts": 5,
     "src/renderer/src/components/settings/AgentPanel.tsx": 17,
-    "src/renderer/src/components/settings/AppearancePanel.tsx": 13,
-    "src/renderer/src/components/settings/copy.ts": 109,
+    "src/renderer/src/components/settings/copy.ts": 102,
     "src/renderer/src/components/settings/LlmAdvancedSection.tsx": 17,
     "src/renderer/src/components/settings/LlmCacheSummary.tsx": 5,
     "src/renderer/src/components/settings/LlmCapabilitiesSection.tsx": 13,
@@ -206,7 +205,6 @@
     "src/renderer/src/components/settings/SemanticPanel.tsx": 26,
     "src/renderer/src/components/settings/SemanticScopeSection.tsx": 9,
     "src/renderer/src/components/settings/settingsCopy.test.ts": 45,
-    "src/renderer/src/components/settings/shared.tsx": 1,
     "src/renderer/src/components/settings/StorageDataSection.tsx": 6,
     "src/renderer/src/components/settings/StoragePanel.tsx": 38,
     "src/renderer/src/components/settings/useAboutSettings.ts": 4,
@@ -218,7 +216,6 @@
     "src/renderer/src/components/settings/useSemanticModels.ts": 11,
     "src/renderer/src/components/settings/useStorageSettings.ts": 13,
     "src/renderer/src/components/settings/useXmpSettings.ts": 16,
-    "src/renderer/src/components/SettingsDialog.tsx": 8,
     "src/renderer/src/components/Sidebar.tsx": 104,
     "src/renderer/src/components/SmartFilterDialog.tsx": 28,
     "src/renderer/src/components/TitleBar.tsx": 2,
@@ -282,10 +279,9 @@
     "src/shared/settingsTransfer.test.ts": 8,
     "src/shared/settingsTransfer.ts": 4,
     "src/shared/skins.test.ts": 8,
-    "src/shared/skins.ts": 8,
     "src/shared/tagCategories.ts": 3,
     "src/shared/thumbs.test.ts": 12,
-    "src/shared/thumbs.ts": 6,
+    "src/shared/thumbs.ts": 1,
     "src/styles.tokens.test.ts": 6
   }
 }

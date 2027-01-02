@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
+import { useI18n } from '../../hooks/useI18n'
 
 /** 页首一句用途：六页统一的三段式第一层 */
 export function PanelIntro({ children }: { children: ReactNode }) {
@@ -75,7 +76,7 @@ export function Note({
 
 /** 高级设置折叠：button[aria-expanded] 控区块，默认收起，键盘可达 */
 export function Collapsible({
-  title = '高级设置',
+  title,
   defaultOpen = false,
   children
 }: {
@@ -85,6 +86,7 @@ export function Collapsible({
 }) {
   const [open, setOpen] = useState(defaultOpen)
   const regionId = useId()
+  const { t } = useI18n()
   return (
     <div className="border-t border-[var(--border)] pt-1">
       <button
@@ -98,7 +100,7 @@ export function Collapsible({
           size={14}
           className={`shrink-0 transition-transform ${open ? 'rotate-90' : ''}`}
         />
-        <span>{title}</span>
+        <span>{title ?? t('settings.advanced')}</span>
       </button>
       {open && (
         <div id={regionId} className="mt-2 space-y-3">

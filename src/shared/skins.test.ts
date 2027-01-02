@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_SKIN, findSkin, isSkinId, SKINS } from './skins'
+import { translate } from './i18n'
 
 describe('皮肤表', () => {
   it('id 唯一，且第一项就是默认皮肤', () => {
@@ -50,5 +51,19 @@ describe('findSkin', () => {
 
   it('找不到退回默认皮肤，不返回空', () => {
     expect(findSkin('ghost').id).toBe(DEFAULT_SKIN)
+  })
+})
+
+describe('skin text keys', () => {
+  it('skin text keys resolve in both locales', () => {
+    for (const skin of SKINS) {
+      for (const key of [skin.nameKey, skin.hintKey]) {
+        const zh = translate('zh-CN', key)
+        const en = translate('en-US', key)
+        expect(zh.trim().length).toBeGreaterThan(0)
+        expect(en.trim().length).toBeGreaterThan(0)
+        expect(zh).not.toBe(en)
+      }
+    }
   })
 })

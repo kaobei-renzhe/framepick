@@ -1,3 +1,5 @@
+import type { MessageKey } from './i18n'
+
 /** 瀑布流缩略图清晰度：低 = 260px，中 = 720px，高 = 1440px */
 export type ThumbQuality = 'low' | 'mid' | 'high'
 
@@ -88,17 +90,13 @@ export interface ThumbCacheLimitResult {
 
 export interface ThumbQualityOption {
   id: ThumbQualityPref
-  label: string
-  hint: string
+  labelKey: MessageKey
+  hintKey: MessageKey
 }
 
 export const THUMB_QUALITY_OPTIONS: ThumbQualityOption[] = [
-  {
-    id: 'auto',
-    label: '自动',
-    hint: '按卡片大小和屏幕像素密度选档；缩略图拉大、竖构图会自动上高清'
-  },
-  { id: 'low', label: '低', hint: '260px，最省资源；卡片放大后会偏糊，适合超大图库快速过图' },
-  { id: 'mid', label: '中', hint: '720px，固定中档；小卡片够用，竖构图或拉大后仍会偏软' },
-  { id: 'high', label: '高', hint: '1440px，最锐利；首次显示会生成缓存，更占磁盘' }
+  { id: 'auto', labelKey: 'settings.appearance.thumb.auto.label', hintKey: 'settings.appearance.thumb.auto.hint' },
+  { id: 'low', labelKey: 'settings.appearance.thumb.low.label', hintKey: 'settings.appearance.thumb.low.hint' },
+  { id: 'mid', labelKey: 'settings.appearance.thumb.mid.label', hintKey: 'settings.appearance.thumb.mid.hint' },
+  { id: 'high', labelKey: 'settings.appearance.thumb.high.label', hintKey: 'settings.appearance.thumb.high.hint' }
 ]

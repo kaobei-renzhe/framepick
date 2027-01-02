@@ -10,7 +10,9 @@ import {
   Sparkles,
   X
 } from 'lucide-react'
+import type { MessageKey } from '@shared/i18n'
 import { useModalFocus } from '../hooks/useModalFocus'
+import { useI18n } from '../hooks/useI18n'
 import { IconButton } from './ui'
 import type { SettingsDialogProps, SettingsTab } from './settings/types'
 import { useAppearanceSettings } from './settings/useAppearanceSettings'
@@ -33,13 +35,13 @@ import { AboutPanel } from './settings/AboutPanel'
 
 export type { SettingsDialogProps, SettingsTab } from './settings/types'
 
-const TABS: Array<{ id: SettingsTab; label: string; hint: string; Icon: typeof Monitor }> = [
-  { id: 'appearance', label: '外观', hint: '主题与界面风格', Icon: Palette },
-  { id: 'llm', label: '大模型', hint: '给拾帧内部 AI 接模型服务', Icon: Sparkles },
-  { id: 'agent', label: 'AI 助手接入', hint: '外部助手连接拾帧图库', Icon: Plug },
-  { id: 'semantic', label: '语义搜图', hint: '本地模型与自动归类', Icon: Cpu },
-  { id: 'storage', label: '存储位置', hint: '索引、缓存与备份', Icon: HardDrive },
-  { id: 'about', label: '关于', hint: '版本、目录与诊断', Icon: Info }
+const TABS: Array<{ id: SettingsTab; labelKey: MessageKey; hintKey: MessageKey; Icon: typeof Monitor }> = [
+  { id: 'appearance', labelKey: 'settings.tab.appearance.label', hintKey: 'settings.tab.appearance.hint', Icon: Palette },
+  { id: 'llm', labelKey: 'settings.tab.llm.label', hintKey: 'settings.tab.llm.hint', Icon: Sparkles },
+  { id: 'agent', labelKey: 'settings.tab.agent.label', hintKey: 'settings.tab.agent.hint', Icon: Plug },
+  { id: 'semantic', labelKey: 'settings.tab.semantic.label', hintKey: 'settings.tab.semantic.hint', Icon: Cpu },
+  { id: 'storage', labelKey: 'settings.tab.storage.label', hintKey: 'settings.tab.storage.hint', Icon: HardDrive },
+  { id: 'about', labelKey: 'settings.tab.about.label', hintKey: 'settings.tab.about.hint', Icon: Info }
 ]
 
 /** 设置弹层壳：只负责 dialog 容器、左侧六 tab 导航与数据 hook 托管；内容在 settings/ 六个 panel */
@@ -60,6 +62,7 @@ export default function SettingsDialog({
 }: SettingsDialogProps) {
   const modalRef = useModalFocus<HTMLDivElement>()
   const [tab, setTab] = useState<SettingsTab>(initialTab)
+  const { t } = useI18n()
 
   // 数据 hook 挂在壳层而不是各 panel：切换 tab 时状态与未保存草稿不丢，数据拉取时机与原实现一致
   const appearance = useAppearanceSettings({ theme, onChange, skin, onSkin })
@@ -100,21 +103,28 @@ export default function SettingsDialog({
         <div className="h-[48px] px-4 flex items-center gap-2 border-b border-[var(--border)] shrink-0">
           <SettingsIcon size={16} color="var(--accent-emphasis)" />
           <span id="settings-title" className="fs-4 font-bold">
-            设置
+            {t('settings.title')}
           </span>
-          <IconButton aria-label="关闭" size="sm" className="ml-auto" onClick={onClose}>
+          <IconButton
+            aria-label={t('settings.close')}
+            id="settings-close"
+            size="sm"
+            className="ml-auto"
+            onClick={onClose}
+          >
             <X size={16} />
           </IconButton>
         </div>
 
         <div className="flex-1 min-h-0 flex">
           <nav className="w-[172px] shrink-0 border-r border-[var(--border)] p-2 space-y-1 overflow-y-auto">
-            {TABS.map(({ id, label, hint, Icon }) => {
+            {TABS.map(({ id, labelKey, hintKey, Icon }) => {
               const active = tab === id
               return (
                 <button
                   key={id}
                   type="button"
+                  data-settings-tab={id}
                   className={`h-[56px] w-full overflow-hidden text-left rounded-2xl px-2.5 py-2 transition-colors ${
                     active ? 'settings-nav-active' : 'hover:bg-[var(--panel-2)]'
                   }`}
@@ -126,16 +136,16 @@ export default function SettingsDialog({
                     <span
                       className={`fs-3 ${active ? 'text-[var(--accent-text)]' : 'text-[var(--text)]'}`}
                     >
-                      {label}
+                      {t(labelKey)}
                     </span>
                   </div>
                   <div
                     className={`mt-0.5 truncate pl-[22px] fs-1 leading-4 ${
                       active ? 'text-[var(--muted)]' : 'text-[var(--faint)]'
                     }`}
-                    title={hint}
+                    title={t(hintKey)}
                   >
-                    {hint}
+                    {t(hintKey)}
                   </div>
                 </button>
               )

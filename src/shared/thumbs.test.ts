@@ -9,6 +9,7 @@ import {
   THUMB_SUFFIX,
   THUMB_WEBP_QUALITY
 } from './thumbs'
+import { translate } from './i18n'
 
 describe('缩略图档位规格', () => {
   it('三档长边与文件后缀固定', () => {
@@ -75,5 +76,19 @@ describe('档位校验', () => {
     expect(isThumbQualityPref('high')).toBe(true)
     expect(isThumbQualityPref('AUTO')).toBe(false)
     expect(isThumbQualityPref(null)).toBe(false)
+  })
+})
+
+describe('thumb quality text keys', () => {
+  it('thumb quality text keys resolve in both locales', () => {
+    for (const option of THUMB_QUALITY_OPTIONS) {
+      for (const key of [option.labelKey, option.hintKey]) {
+        const zh = translate('zh-CN', key)
+        const en = translate('en-US', key)
+        expect(zh.trim().length).toBeGreaterThan(0)
+        expect(en.trim().length).toBeGreaterThan(0)
+        expect(zh).not.toBe(en)
+      }
+    }
   })
 })
