@@ -132,8 +132,8 @@
     {
       "id": "21-settings-llm",
       "file": "21-settings-llm.png",
-      "description": "设置弹层 · 大模型页（默认无模型状态）",
-      "state": "18-about-metrics 后（设置弹层仍开着）→ 切「大模型」tab 并滚到顶部 → 关闭的 AI 总开关 + 空模型提示 + 5 条功能分配（英文/中文能力标题与短描述）+ 用量与限额（今日已用 0 / hardDaily 张）+ 结果缓存（0 条）+ 收起的高级设置"
+      "description": "设置弹层 · 大模型页（未配置模型状态）",
+      "state": "18-about-metrics 后（设置弹层仍开着）→ 切「大模型」tab 并滚到顶部 → 关闭的 AI 总开关 + 主进程默认模型条目卡片（默认模型 · Default / Vision ✓ / External · metered / No key / No model name / Test·Edit·Delete）+ 5 条功能分配（能力标题与短描述）+ 用量与限额（今日已用 0 / hardDaily 张）+ 结果缓存（0 条）+ 收起的高级设置"
     },
     {
       "id": "22-settings-agent",

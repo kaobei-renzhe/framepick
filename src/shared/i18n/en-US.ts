@@ -212,7 +212,7 @@ export const enUS: Record<MessageKey, string> = {
   'settings.llm.localityLocal': 'Local',
   'settings.llm.localityExternal': 'External',
   'settings.llm.routeNoVision': ' · no vision',
-  'settings.llm.maxItemsSuffix': ' · up to {n} photos at a time',
+  'settings.llm.maxItemsSuffix': ' · up to {n} photo(s) at a time',
   'settings.llm.autoTagRouteTip': 'This routing only affects custom-model tagging; default tagging still uses local zero-shot.',
   'settings.llm.currentRoute': 'Current: {name} · {locality}',
   'settings.llm.routeLocal': 'local, unmetered',
