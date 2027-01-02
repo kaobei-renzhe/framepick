@@ -38,7 +38,7 @@ describe('i18n runtime store', () => {
 
   it('writes html lang and localStorage cache, ignoring invalid values', () => {
     const store = new Map<string, string>()
-    const documentStub = { documentElement: { lang: 'zh-CN' } }
+    const documentStub = { documentElement: { lang: 'zh-CN' }, title: '' }
     vi.stubGlobal('document', documentStub)
     vi.stubGlobal('localStorage', {
       setItem: (key: string, value: string) => {
@@ -47,6 +47,7 @@ describe('i18n runtime store', () => {
     })
     mod.setLocale('zh-CN')
     expect(documentStub.documentElement.lang).toBe('zh-CN')
+    expect(documentStub.title).toBe(translate('zh-CN', 'app.name'))
     expect(store.get('lunaris:locale')).toBe('zh-CN')
 
     mod.setLocale('fr' as never)
@@ -55,6 +56,7 @@ describe('i18n runtime store', () => {
 
     mod.setLocale('en-US')
     expect(documentStub.documentElement.lang).toBe('en-US')
+    expect(documentStub.title).toBe('Framepick')
     expect(store.get('lunaris:locale')).toBe('en-US')
   })
 

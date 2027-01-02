@@ -2,8 +2,9 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { Search } from 'lucide-react'
 import { useModalFocus } from '../../hooks/useModalFocus'
+import { useI18n } from '../../hooks/useI18n'
 import {
-  PALETTE_GROUP_LABEL,
+  PALETTE_GROUP_LABEL_KEY,
   buildPaletteItems,
   filterPaletteItems,
   type PaletteBaseContext,
@@ -26,6 +27,7 @@ function nextEnabled(items: PaletteItem[], from: number, delta: number): number 
 }
 
 export default function CommandPalette({ context, onClose }: CommandPaletteProps) {
+  const { t, locale } = useI18n()
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
   const focusRef = useModalFocus<HTMLDivElement>()
@@ -40,7 +42,10 @@ export default function CommandPalette({ context, onClose }: CommandPaletteProps
   )
   const listId = useId()
 
-  const items = useMemo(() => buildPaletteItems({ ...context, query }), [context, query])
+  const items = useMemo(
+    () => buildPaletteItems({ ...context, query, locale }),
+    [context, query, locale]
+  )
   const visible = useMemo(() => filterPaletteItems(items, query), [items, query])
 
   // useModalFocus 先把焦点放到面板；等面板挂上后再把焦点移进输入框，打开即可输入
@@ -102,7 +107,7 @@ export default function CommandPalette({ context, onClose }: CommandPaletteProps
         ref={modalRef}
         role="dialog"
         aria-modal="true"
-        aria-label="命令面板"
+        aria-label={t('shell.palette.title')}
         data-command-palette
         tabIndex={-1}
         className="h-fit w-[560px] max-w-[92vw] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--panel)] shadow-[var(--shadow-3)] outline-none"
@@ -122,7 +127,7 @@ export default function CommandPalette({ context, onClose }: CommandPaletteProps
               aria-autocomplete="list"
               aria-activedescendant={activeItem ? `palette-item-${activeItem.id}` : undefined}
               className="input input-search h-9 w-full fs-3"
-              placeholder="搜索模式、动作或照片…"
+              placeholder={t('shell.palette.placeholder')}
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value)
@@ -136,14 +141,14 @@ export default function CommandPalette({ context, onClose }: CommandPaletteProps
           </kbd>
         </div>
 
-        <div id={listId} role="listbox" aria-label="命令列表" className="max-h-[52vh] overflow-y-auto py-1">
+        <div id={listId} role="listbox" aria-label={t('shell.palette.listAria')} className="max-h-[52vh] overflow-y-auto py-1">
           {visible.length === 0 ? (
-            <div className="px-3 py-8 text-center fs-2 text-[var(--faint)]">没有匹配的条目</div>
+            <div className="px-3 py-8 text-center fs-2 text-[var(--faint)]">{t('shell.palette.empty')}</div>
           ) : (
             groups.map((section) => (
               <div key={section.group}>
                 <div className="px-3 pb-1 pt-2 fs-1 text-[var(--faint)]">
-                  {PALETTE_GROUP_LABEL[section.group]}
+                  {t(PALETTE_GROUP_LABEL_KEY[section.group])}
                 </div>
                 {section.entries.map(({ item, index }) => {
                   const selected = index === activeIndex
@@ -179,7 +184,7 @@ export default function CommandPalette({ context, onClose }: CommandPaletteProps
         </div>
 
         <div className="border-t border-[var(--border)] px-3 py-2 fs-1 text-[var(--faint)]">
-          ↑↓ 选择 · ↵ 执行 · Esc 关闭
+          {t('shell.palette.footer')}
         </div>
       </div>
     </div>

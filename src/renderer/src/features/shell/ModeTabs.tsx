@@ -1,5 +1,7 @@
 import { Images, Send, SlidersHorizontal } from 'lucide-react'
+import type { MessageKey } from '@shared/i18n'
 import { isMac } from '../../lib/platform'
+import { useI18n } from '../../hooks/useI18n'
 import type { ShellMode } from './useShellMode'
 
 interface ModeTabsProps {
@@ -7,10 +9,10 @@ interface ModeTabsProps {
   onChange: (mode: ShellMode) => void
 }
 
-const MODES: Array<{ mode: ShellMode; label: string }> = [
-  { mode: 'library', label: '图库' },
-  { mode: 'cull', label: '挑片台' },
-  { mode: 'deliver', label: '交付' }
+const MODES: Array<{ mode: ShellMode; labelKey: MessageKey }> = [
+  { mode: 'library', labelKey: 'shell.mode.library' },
+  { mode: 'cull', labelKey: 'shell.mode.cull' },
+  { mode: 'deliver', labelKey: 'shell.mode.deliver' }
 ]
 
 function iconOf(mode: ShellMode) {
@@ -21,9 +23,10 @@ function iconOf(mode: ShellMode) {
 
 /** 顶栏三模式切换：纯灰阶，激活态用既有面板层次 + 粗体，不靠颜色区分 */
 export function ModeTabs({ mode, onChange }: ModeTabsProps) {
+  const { t } = useI18n()
   return (
     <nav
-      aria-label="主导航"
+      aria-label={t('shell.modeTabs.navAria')}
       className="flex items-center gap-0.5 rounded-xl border border-[var(--border)] bg-[var(--panel-2)] p-0.5"
     >
       {MODES.map((entry) => {
@@ -42,7 +45,7 @@ export function ModeTabs({ mode, onChange }: ModeTabsProps) {
             onClick={() => onChange(entry.mode)}
           >
             {iconOf(entry.mode)}
-            {entry.label}
+            {t(entry.labelKey)}
           </button>
         )
       })}
@@ -52,13 +55,14 @@ export function ModeTabs({ mode, onChange }: ModeTabsProps) {
 
 /** 标题栏右侧命令面板入口：按平台显示 ⌘K / Ctrl K */
 export function CommandPaletteButton({ onOpen }: { onOpen: () => void }) {
+  const { t } = useI18n()
   return (
     <button
       type="button"
       className="btn btn-sm btn-ghost h-7 px-1.5"
       onClick={onOpen}
-      title={isMac ? '命令面板（⌘K）' : '命令面板（Ctrl K）'}
-      aria-label="打开命令面板"
+      title={isMac ? t('shell.modeTabs.paletteTitleMac') : t('shell.modeTabs.paletteTitle')}
+      aria-label={t('shell.modeTabs.paletteAria')}
     >
       <kbd className="rounded border border-[var(--border)] bg-[var(--panel-2)] px-1.5 py-0.5 fs-1 leading-none tabular-nums text-[var(--faint)]">
         {isMac ? '⌘K' : 'Ctrl K'}

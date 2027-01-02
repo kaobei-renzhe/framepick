@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { translate } from '@shared/i18n'
 import { errorText, explainError, friendlyError } from './errorHint'
 
 describe('friendlyError', () => {
@@ -38,6 +39,18 @@ describe('friendlyError', () => {
   it('下载失败的人话二次映射保持稳定', () => {
     // download 规则必须先于 network：下载人话里含"网络"，否则二次映射会被换成网络提示
     expect(friendlyError(friendlyError('模型下载失败：404'))).toBe(friendlyError('模型下载失败：404'))
+  })
+
+  it('returns English hints when locale is en-US', () => {
+    expect(friendlyError('EACCES: permission denied', 'en-US')).toContain('No permission')
+    expect(friendlyError('ENOSPC: no space left on device', 'en-US')).toContain('Not enough disk space')
+    const downloadHint = translate('zh-CN', 'error.hint.modelDownload')
+    expect(friendlyError(downloadHint, 'en-US')).toContain('Model download failed')
+    expect(friendlyError('ECONNRESET', 'en-US')).toContain('Cannot reach the service')
+    expect(friendlyError('HEIC decode failed', 'en-US')).toContain('HEIF Image Extensions')
+    const cancelled = translate('zh-CN', 'shell.toolbar.clearSelection')
+    expect(friendlyError(cancelled, 'en-US')).toBe(cancelled)
+    expect(friendlyError('boom', 'en-US')).toBe('boom')
   })
 })
 

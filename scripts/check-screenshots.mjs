@@ -144,7 +144,8 @@ const SCENES = [
     id: '07-command-palette',
     file: '07-command-palette.png',
     description: '图库状态下按 Ctrl+K 打开的命令面板',
-    state: '空查询：模式 3 项 + 动作 9 项，高亮第一项「切到图库」'
+    state: '空查询：模式 3 项 + 动作 9 项，高亮第一项「切到图库」（英文基线为 Switch to Library）',
+    en: true
   },
   {
     id: '08-onboarding-steps',
@@ -273,6 +274,14 @@ const SCENES = [
     description: '设置弹层 · 关于页顶部（版本与更新 / 诊断日志 / 本地使用统计开头）',
     state:
       '24-settings-storage 后 → 切「关于」tab 并滚到顶部 → 拾帧 / 版本 0.10.1（脚本固定 FRAMEPICK_UPDATE_URL=off，开发态无更新入口）/ 诊断日志（说明 + 导出诊断日志 / 打开日志目录）/ 本地使用统计（说明 + 6 行统计开头）；随后滚到底截取 18-about-metrics',
+    en: true
+  },
+  {
+    id: '26-help-dialog',
+    file: '26-help-dialog.png',
+    description: '帮助弹窗（使用说明：三分钟上手 / 常用快捷键 19 行 / 大图说明 / 常见问题 5 组）',
+    state:
+      '07-command-palette 后（命令面板仍开着）在输入框填入「打开帮助」（en: Open help）→ 列表首项为该动作 → Enter 执行 → 帮助弹窗打开（滚动区停在顶部）：标题「使用说明」+ 三分钟上手 3 条 + 常用快捷键 19 行（含 {mod} 模板：mac ⌘ / 其他 Ctrl）+ 大图说明段 + 滚动区底部露出的「常见问题」标题 + 底部「在浏览器中打开完整文档 ↗」「关闭」；截图后 Esc 关闭',
     en: true
   }
 ]
@@ -847,7 +856,7 @@ try {
   await cdp.eval(`window.api.createLibrary(${js(library)})`)
   await cdp.send('Page.reload')
   await applyEmulation(cdp)
-  await waitFor(cdp, `!!document.querySelector('input[placeholder*="搜索文件名"]')`, '图库打开')
+  await waitFor(cdp, `!!document.querySelector('input[data-search-input]')`, '图库打开')
   await stabilizeGalleryScroll(cdp)
   await waitFor(cdp, `document.body.innerText.includes('图库还是空的')`, '空图库空态')
   await settle(cdp, 300)
@@ -866,7 +875,7 @@ try {
   )
   await cdp.send('Page.reload')
   await applyEmulation(cdp)
-  await waitFor(cdp, `!!document.querySelector('input[placeholder*="搜索文件名"]')`, '导入后图库打开')
+  await waitFor(cdp, `!!document.querySelector('input[data-search-input]')`, '导入后图库打开')
   await stabilizeGalleryScroll(cdp)
   await waitFor(cdp, `!!document.querySelector('[data-gallery-id]')`, '卡片渲染')
   await waitFor(
@@ -889,9 +898,9 @@ try {
     cards[1].dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }))
     return true
   })()`)
-  await waitFor(cdp, `document.body.innerText.includes('已选 2 张')`, '已选 2 张')
+  await waitFor(cdp, `document.body.innerText.includes(${js(tpl('shell.toolbar.selected', { count: 2 }))})`, '已选 2 张')
   await cdp.eval(`(() => {
-    const btn = document.querySelector('button[title="把选中的照片生成一个能直接点开的浏览页"]')
+    const btn = [...document.querySelectorAll('button')].find((b) => b.title === ${js(DICT['shell.toolbar.exportPickTitle'])})
     if (!btn) return false
     btn.click()
     return true
@@ -926,11 +935,11 @@ try {
   })()`)
   await waitFor(cdp, `!document.querySelector('#pick-export-title')`, '导出弹窗关闭')
   await cdp.eval(`(() => {
-    const clear = document.querySelector('button[title="取消选择"]')
+    const clear = document.querySelector('button[title="${DICT['shell.toolbar.clearSelection']}"]')
     if (clear) clear.click()
     return true
   })()`)
-  await waitFor(cdp, `!document.querySelector('button[title="取消选择"]')`, '选区已清空（13 之后）')
+  await waitFor(cdp, `!document.querySelector('button[title="${DICT['shell.toolbar.clearSelection']}"]')`, '选区已清空（13 之后）')
   step('场景 13-pick-export-pdf 完成，打开灯箱')
 
   // 打开第一张卡片的大图。沉浸态下 chromeVisible 取决于焦点/指针位置（不同环境会得到退隐或常显两种画面），
@@ -1003,18 +1012,18 @@ try {
   // 退出灯箱后仍处于选中态，右侧详情面板会露出导入时间与临时路径；截图前取消选择并关闭详情面板
   step('取消选择并关闭右侧详情面板')
   await cdp.eval(`(() => {
-    const clear = document.querySelector('button[title="取消选择"]')
+    const clear = document.querySelector('button[title="${DICT['shell.toolbar.clearSelection']}"]')
     if (clear) clear.click()
     const panelClose = document.querySelector('button[title="关闭"]')
     if (panelClose) panelClose.click()
     return true
   })()`)
-  await waitFor(cdp, `!document.querySelector('button[title="取消选择"]')`, '选区已清空')
+  await waitFor(cdp, `!document.querySelector('button[title="${DICT['shell.toolbar.clearSelection']}"]')`, '选区已清空')
   await waitFor(cdp, `!document.querySelector('button[title="关闭"]')`, '详情面板已关闭')
   await settle(cdp, 200)
   step('点击「更多操作」')
   await cdp.eval(`(() => {
-    const more = document.querySelector('button[title="更多操作"]')
+    const more = document.querySelector('button[title="${DICT['shell.sidebar.moreActions']}"]')
     if (!more) return false
     more.click()
     return true
@@ -1022,12 +1031,12 @@ try {
   step('等待更多菜单展开')
   await waitFor(
     cdp,
-    `[...document.querySelectorAll('button.menu-item')].some((b) => b.textContent.trim() === '设置')`,
+    `[...document.querySelectorAll('button.menu-item')].some((b) => b.textContent.trim() === ${js(DICT['shell.sidebar.more.settings'])})`,
     '更多菜单展开'
   )
   step('点击菜单里的「设置」')
   await cdp.eval(`(() => {
-    const item = [...document.querySelectorAll('button.menu-item')].find((b) => b.textContent.trim() === '设置')
+    const item = [...document.querySelectorAll('button.menu-item')].find((b) => b.textContent.trim() === ${js(DICT['shell.sidebar.more.settings'])})
     if (!item) return false
     item.click()
     return true
@@ -1246,7 +1255,7 @@ try {
   await waitFor(cdp, `!document.querySelector('#settings-title')`, '设置弹层关闭')
   step('设置弹层已关闭，点击选片交付')
   await cdp.eval(`(() => {
-    const entry = [...document.querySelectorAll('aside button')].find((b) => b.textContent.includes('选片交付'))
+    const entry = [...document.querySelectorAll('aside button')].find((b) => b.textContent.includes(${js(DICT['shell.sidebar.nav.delivery'])}))
     if (!entry) return false
     entry.click()
     return true
@@ -1266,7 +1275,7 @@ try {
 
   // 07：顶栏切回图库 → Ctrl+K 打开命令面板（空查询高亮第一项）
   await cdp.eval(`(() => {
-    const tab = document.querySelector('nav[aria-label="主导航"] button[data-mode="library"]')
+    const tab = document.querySelector('nav button[data-mode="library"]')
     if (!tab) return false
     tab.click()
     return true
@@ -1290,13 +1299,51 @@ try {
   if (shouldCapture('07-command-palette')) {
     captured.set('07-command-palette', await screenshot(cdp, '07-command-palette'))
   }
-  step('场景 07-command-palette 完成，Esc 关闭并切到挑片台')
+  step('场景 07-command-palette 完成，切到帮助弹窗截取 26-help-dialog')
+
+  // 26：命令面板输入框填入「打开帮助」→ 列表首项为该动作 → Enter 打开帮助弹窗
+  await cdp.eval(`(() => {
+    const input = document.querySelector('[data-command-palette] input[role="combobox"]')
+    if (!input) return false
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+    setter.call(input, ${js(DICT['shell.palette.item.help'])})
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    return true
+  })()`)
+  await waitFor(
+    cdp,
+    `(() => {
+      const rows = [...document.querySelectorAll('[data-command-palette] [role="option"]')]
+      return rows.length >= 1 && rows[0].textContent.trim() === ${js(DICT['shell.palette.item.help'])}
+    })()`,
+    '命令面板首项为「打开帮助」'
+  )
+  await pressKey(cdp, 'Enter', 'Enter', 13)
+  await waitFor(cdp, `!!document.querySelector('#help-title')`, '帮助弹窗打开')
+  await waitFor(
+    cdp,
+    `(document.querySelector('#help-title')?.textContent ?? '').includes(${js(DICT['shell.help.title'])})`,
+    '帮助弹窗标题'
+  )
+  await waitStableText(cdp, 300, 4000)
+  await cdp.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: VIEWPORT.width / 2,
+    y: 8
+  })
+  await settle(cdp, 300)
+  if (shouldCapture('26-help-dialog')) {
+    captured.set('26-help-dialog', await screenshot(cdp, '26-help-dialog'))
+  }
+  await pressEscape(cdp)
+  await waitFor(cdp, `!document.querySelector('#help-title')`, '帮助弹窗关闭')
+  step('场景 26-help-dialog 完成，Esc 关闭帮助并切到挑片台')
 
   // 09：Esc 关面板 → 顶栏「挑片台」工作台空态（尚无分析结果）
   await pressEscape(cdp)
   await waitFor(cdp, `!document.querySelector('[data-command-palette]')`, '命令面板关闭')
   await cdp.eval(`(() => {
-    const tab = document.querySelector('nav[aria-label="主导航"] button[data-mode="cull"]')
+    const tab = document.querySelector('nav button[data-mode="cull"]')
     if (!tab) return false
     tab.click()
     return true
@@ -1315,7 +1362,7 @@ try {
 
   // 10：顶栏「交付」→ 无选片单空态
   await cdp.eval(`(() => {
-    const tab = document.querySelector('nav[aria-label="主导航"] button[data-mode="deliver"]')
+    const tab = document.querySelector('nav button[data-mode="deliver"]')
     if (!tab) return false
     tab.click()
     return true
@@ -1335,7 +1382,7 @@ try {
 
   // 11/12：切回图库，往测试库写入确定性 cull 结果（similar 1 组 4 张 / burst 1 组 2 张 / blur 1 张）
   await cdp.eval(`(() => {
-    const tab = document.querySelector('nav[aria-label="主导航"] button[data-mode="library"]')
+    const tab = document.querySelector('nav button[data-mode="library"]')
     if (!tab) return false
     tab.click()
     return true
@@ -1368,7 +1415,7 @@ try {
   }
   await cdp.send('Page.reload')
   await applyEmulation(cdp)
-  await waitFor(cdp, `!!document.querySelector('input[placeholder*="搜索文件名"]')`, '注入后图库打开')
+  await waitFor(cdp, `!!document.querySelector('input[data-search-input]')`, '注入后图库打开')
   await waitFor(cdp, `!!document.querySelector('[data-cull-report]')`, '报告卡出现')
   await waitFor(cdp, `document.body.innerText.includes('这 24 张里：')`, '报告卡汇总文案')
   await waitStableText(cdp, 300, 4000)
@@ -1458,7 +1505,7 @@ try {
     db.close()
   }
   await cdp.eval(`(() => {
-    const tab = document.querySelector('nav[aria-label="主导航"] button[data-mode="deliver"]')
+    const tab = document.querySelector('nav button[data-mode="deliver"]')
     if (!tab) return false
     tab.click()
     return true

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useI18n } from '../../hooks/useI18n'
 
 export interface FieldProps {
   label: ReactNode
@@ -91,6 +92,7 @@ export function SwitchRow({
   footer,
   className
 }: SwitchRowProps) {
+  const { t } = useI18n()
   const track =
     size === 'sm'
       ? `relative mt-0.5 h-[19px] w-[34px] shrink-0 rounded-full transition-colors ${
@@ -122,7 +124,7 @@ export function SwitchRow({
         onClick={() => onChange(!checked)}
         aria-pressed={checked}
         disabled={disabled}
-        title={toggleTitle ?? (checked ? '关闭' : '开启')}
+        title={toggleTitle ?? (checked ? t('common.toggleOff') : t('common.toggleOn'))}
       >
         <span className={knob} />
       </button>

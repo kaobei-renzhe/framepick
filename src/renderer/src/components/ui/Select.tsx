@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
 import { initialActiveIndex, resolveSelectKey, type SelectOption } from './selectLogic'
+import { useI18n } from '../../hooks/useI18n'
 
 export type { SelectOption } from './selectLogic'
 
@@ -27,6 +28,7 @@ export function Select({
   title,
   className
 }: SelectProps) {
+  const { t } = useI18n()
   const listId = useId()
   const rootRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -122,7 +124,7 @@ export function Select({
         <span
           className={`min-w-0 flex-1 truncate ${current ? 'text-[var(--text)]' : 'text-[var(--faint)]'}`}
         >
-          {current?.label ?? '请选择'}
+          {current?.label ?? t('common.pleaseSelect')}
         </span>
         <ChevronDown size={14} className="shrink-0 text-[var(--faint)]" />
       </button>

@@ -68,7 +68,7 @@ import { TITLEBAR_OVERLAY_HEIGHT, titleBarColors } from './titlebar'
 import { refreshAgentGateway } from './agent/gateway'
 import { recentAudit } from './agent/audit'
 import { buildMcpClientConfig } from './agent/snippet'
-import { isMac, isWindows } from './platform'
+import { installAppMenu, isMac, isWindows } from './platform'
 import { quotaSnapshot, resetQuota, saveQuotaSettings } from './llm/quota'
 import type { LlmQuotaSettings } from '../shared/quota'
 import { startAutoBackup } from './scheduler'
@@ -239,7 +239,7 @@ import type {
   ThemeMode,
   IndexMoveResult
 } from '../shared/types'
-import { SUPPORTED_EXT_LIST } from '../shared/formats'; import type { LanguageSetting } from '../shared/i18n'; import { getLanguageState, saveLanguage } from './language'
+import { SUPPORTED_EXT_LIST } from '../shared/formats'; import { translate, type LanguageSetting, type MessageKey } from '../shared/i18n'; import { getLanguageState, saveLanguage } from './language'
 import type { LayoutSizes } from '../shared/layout'
 import type { ThumbQualityPref, ThumbCacheTarget } from '../shared/thumbs'
 import {
@@ -251,11 +251,11 @@ import {
 } from '../shared/llm'
 import { SKINS, type SkinId } from '../shared/skins'
 
-const IMAGE_FILTERS = [
-  {
-    name: '图片与 RAW',
-    extensions: SUPPORTED_EXT_LIST.map((ext) => ext.slice(1))
-  }
+/** 主进程界面文案（系统对话框 / 用户可见报错）：按当前语言取值 */
+const tr = (key: MessageKey, params?: Record<string, string | number>): string => translate(getLanguageState().locale, key, params)
+
+const imageFilters = (): Array<{ name: string; extensions: string[] }> => [
+  { name: tr('dialog.filter.rawPhotos'), extensions: SUPPORTED_EXT_LIST.map((ext) => ext.slice(1)) }
 ]
 
 function activeWindow(): BrowserWindow | null {
@@ -300,7 +300,7 @@ function askDialog(options: AppDialogOptions): Promise<AppDialogResult> {
   const win = activeWindow()
   // 界面还没加载完就发事件会丢，这时退回系统弹窗
   if (!win || win.webContents.isLoading()) {
-    const buttons = options.onlyConfirm ? [options.confirmText ?? '知道了'] : [options.cancelText ?? '取消', options.confirmText ?? '确定']
+    const buttons = options.onlyConfirm ? [options.confirmText ?? tr('dialog.gotIt')] : [options.cancelText ?? tr('dialog.cancel'), options.confirmText ?? tr('dialog.confirm')]
     return dialog
       .showMessageBox({
         type: options.kind === 'error' ? 'error' : options.kind === 'info' ? 'info' : 'warning',
@@ -362,7 +362,7 @@ export function registerIpc(): void {
   registerSelfHealIpc(); registerCullIpc(); registerProjectsIpc(); registerDeliveryIpc(); registerMetricsIpc(); registerAgentHardeningIpc(); registerReliabilityIpc()
   ipcMain.handle('library:pick', async () => {
     const result = await dialog.showOpenDialog({
-      title: '选择图库文件夹',
+      title: tr('dialog.pick.library'),
       properties: ['openDirectory', 'createDirectory']
     })
     if (result.canceled || !result.filePaths[0]) return null
@@ -381,8 +381,8 @@ export function registerIpc(): void {
   }
 
   ipcMain.handle('library:create', async (_e, dir: string) => {
-    if (isImportRunning()) throw new Error('正在导入图片，等导入结束后再切换图库')
-    if (!isKnownLibraryPath(dir)) throw new Error('请通过「选择文件夹」创建图库')
+    if (isImportRunning()) throw new Error(tr('dialog.error.importRunning'))
+    if (!isKnownLibraryPath(dir)) throw new Error(tr('dialog.error.mustPickCreate'))
     mkdirSync(dir, { recursive: true })
     // 新建的图库从零开始，索引就用这个文件夹，别沿用同路径下的旧映射
     setIndexDirFor(dir, null)
@@ -397,9 +397,9 @@ export function registerIpc(): void {
   })
 
   ipcMain.handle('library:open', async (_e, dir: string) => {
-    if (isImportRunning()) throw new Error('正在导入图片，等导入结束后再切换图库')
-    if (!isKnownLibraryPath(dir)) throw new Error('请通过「打开图库」选择文件夹')
-    if (!existsSync(dir)) throw new Error('图库目录不存在')
+    if (isImportRunning()) throw new Error(tr('dialog.error.importRunning'))
+    if (!isKnownLibraryPath(dir)) throw new Error(tr('dialog.error.mustPickOpen'))
+    if (!existsSync(dir)) throw new Error(tr('dialog.error.libraryMissing'))
     assertIndexHealthy(dir, existsSync(join(dir, 'library.db')))
     if (existsSync(join(dir, 'library.db'))) setIndexDirFor(dir, null)
     openLibrary(dir)
@@ -455,7 +455,7 @@ export function registerIpc(): void {
 
   ipcMain.handle('library:index:pick', async () => {
     const picked = await dialog.showOpenDialog({
-      title: '选择索引存放文件夹（只放索引与缓存，不动原图）',
+      title: tr('dialog.pick.indexDir'),
       properties: ['openDirectory', 'createDirectory']
     })
     if (picked.canceled || !picked.filePaths[0]) return { ok: false, cancelled: true }
@@ -465,7 +465,7 @@ export function registerIpc(): void {
 
   ipcMain.handle('library:index:move', (_e, target: string | null) => {
     if (target !== null && !isPickedPath(target) && !isInside(app.getPath('userData'), target)) {
-      return { ok: false, message: '请通过「选择文件夹」移动索引' }
+      return { ok: false, message: tr('dialog.error.mustPickMoveIndex') }
     }
     return moveIndex(target ?? null)
   })
@@ -544,7 +544,7 @@ export function registerIpc(): void {
 
   ipcMain.handle('libraries:relocate', async (_e, id: string) => {
     const picked = await dialog.showOpenDialog({
-      title: '选择这个图库现在所在的文件夹',
+      title: tr('dialog.pick.relocateLibrary'),
       properties: ['openDirectory']
     })
     if (picked.canceled || !picked.filePaths[0]) return { ok: false, cancelled: true }
@@ -732,7 +732,7 @@ export function registerIpc(): void {
 
   ipcMain.handle('pick:export', async (_e, input: PickExportInput) => {
     const request = normalizePickExportInput(input)
-    if (request.itemIds.length === 0) throw new Error('没有选中照片')
+    if (request.itemIds.length === 0) throw new Error(tr('dialog.error.noPhotosSelected'))
     const defaults = getPickDefaults()
     const startDir =
       defaults.lastDir && existsSync(defaults.lastDir) ? defaults.lastDir : app.getPath('documents')
@@ -774,8 +774,8 @@ export function registerIpc(): void {
     'pick:exportSession',
     async (_e, sessionId: number, input: PickExportInput) => {
       const session = getPickSessionSummary(Number(sessionId))
-      if (!session) throw new Error('选片单不存在')
-      if (session.sentAt) throw new Error('这单已经生成过选片页了')
+      if (!session) throw new Error(tr('dialog.error.pickSessionMissing'))
+      if (session.sentAt) throw new Error(tr('dialog.error.pickSessionSent'))
       const request = normalizePickExportInput(input)
       const defaults = getPickDefaults()
       const startDir =
@@ -785,7 +785,7 @@ export function registerIpc(): void {
         const picked = await dialog.showSaveDialog(
           pickbookSaveSpec({
             format: request.format ?? 'html',
-            title: request.title || session.title || '选片',
+            title: request.title || session.title || tr('dialog.pick.exportTitle'),
             client: request.client || session.client,
             token: session.token,
             startDir
@@ -821,9 +821,9 @@ export function registerIpc(): void {
 
   ipcMain.handle('pick:pickLogo', async () => {
     const picked = await dialog.showOpenDialog({
-      title: '选择水印 logo（建议透明 PNG）',
+      title: tr('dialog.pick.logo'),
       properties: ['openFile'],
-      filters: [{ name: '图片', extensions: ['png', 'jpg', 'jpeg', 'webp', 'svg'] }]
+      filters: [{ name: tr('dialog.filter.images'), extensions: ['png', 'jpg', 'jpeg', 'webp', 'svg'] }]
     })
     return picked.canceled ? null : picked.filePaths[0] ?? null
   })
@@ -861,7 +861,7 @@ export function registerIpc(): void {
       keepMetadata: Boolean(raw.keepMetadata),
       collision: raw.collision === 'skip' ? 'skip' : 'rename'
     }
-    if (request.itemIds.length === 0) throw new Error('没有选中照片')
+    if (request.itemIds.length === 0) throw new Error(tr('dialog.error.noPhotosSelected'))
 
     const defaults = getFinalsDefaults()
     const startDir =
@@ -869,7 +869,7 @@ export function registerIpc(): void {
         ? defaults.lastDir
         : app.getPath('pictures')
     const picked = await dialog.showOpenDialog({
-      title: '选择导出文件夹',
+      title: tr('dialog.pick.exportDir'),
       defaultPath: startDir,
       properties: ['openDirectory', 'createDirectory']
     })
@@ -897,16 +897,16 @@ export function registerIpc(): void {
 
   ipcMain.handle('import:pickImages', async () => {
     const result = await dialog.showOpenDialog({
-      title: '选择图片',
+      title: tr('dialog.pick.images'),
       properties: ['openFile', 'multiSelections'],
-      filters: IMAGE_FILTERS
+      filters: imageFilters()
     })
     return result.canceled ? [] : result.filePaths
   })
 
   ipcMain.handle('import:pickFolder', async () => {
     const result = await dialog.showOpenDialog({
-      title: '选择要导入的文件夹',
+      title: tr('dialog.pick.importFolder'),
       properties: ['openDirectory']
     })
     return result.canceled ? null : result.filePaths[0]
@@ -1164,35 +1164,35 @@ export function registerIpc(): void {
 
   ipcMain.handle('library:backup', async () => {
     const choice = await askDialog({
-      title: '备份整个图库',
-      detail: '会把图库的数据文件（标签、评分、备注、文件夹、堆叠）打包成 zip，原图不会被复制。',
-      confirmText: '开始备份',
-      checkboxLabel: '同时打包缩略图与预览（体积更大，恢复后无需重新生成）',
+      title: tr('dialog.backup.title'),
+      detail: tr('dialog.backup.detail'),
+      confirmText: tr('dialog.backup.confirm'),
+      checkboxLabel: tr('dialog.backup.checkbox'),
       checkboxChecked: true
     })
     if (!choice.confirmed) return null
 
     const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
     const result = await dialog.showSaveDialog({
-      title: '保存图库备份',
+      title: tr('dialog.save.backup'),
       defaultPath: join(app.getPath('documents'), `framepick-backup-${stamp}.zip`),
-      filters: [{ name: 'Zip 压缩包', extensions: ['zip'] }]
+      filters: [{ name: tr('dialog.filter.zip'), extensions: ['zip'] }]
     })
     if (result.canceled || !result.filePath) return null
     return createBackup(result.filePath, choice.checked)
   })
 
   ipcMain.handle('library:restore', async () => {
-    if (isImportRunning()) throw new Error('正在导入图片，等导入结束后再恢复图库')
+    if (isImportRunning()) throw new Error(tr('dialog.error.importRunningRestore'))
     const picked = await dialog.showOpenDialog({
-      title: '选择拾帧备份文件',
+      title: tr('dialog.restore.pickTitle'),
       properties: ['openFile'],
-      filters: [{ name: 'Zip 压缩包', extensions: ['zip'] }]
+      filters: [{ name: tr('dialog.filter.zip'), extensions: ['zip'] }]
     })
     if (picked.canceled || !picked.filePaths[0]) return null
 
     const target = await dialog.showOpenDialog({
-      title: '选择恢复到的文件夹（建议新建一个空文件夹）',
+      title: tr('dialog.restore.targetTitle'),
       properties: ['openDirectory', 'createDirectory']
     })
     if (target.canceled || !target.filePaths[0]) return null
@@ -1203,10 +1203,10 @@ export function registerIpc(): void {
     if (current && resolve(dir).toLowerCase() === resolve(current).toLowerCase()) {
       await askDialog({
         kind: 'error',
-        title: '不能恢复到当前正在使用的图库',
-        detail: '请选择另一个文件夹，或先用左上角「切换图库」关掉当前图库再恢复。',
+        title: tr('dialog.restore.sameTitle'),
+        detail: tr('dialog.restore.sameDetail'),
         onlyConfirm: true,
-        confirmText: '知道了'
+        confirmText: tr('dialog.gotIt')
       })
       return null
     }
@@ -1214,9 +1214,9 @@ export function registerIpc(): void {
     if (existsSync(join(dir, 'library.db'))) {
       const confirm = await askDialog({
         kind: 'warning',
-        title: '目标文件夹已经有图库',
-        detail: '继续会覆盖其中的图库数据与缓存文件，请确认没有需要的旧数据。',
-        confirmText: '覆盖',
+        title: tr('dialog.restore.existingTitle'),
+        detail: tr('dialog.restore.existingDetail'),
+        confirmText: tr('dialog.overwrite'),
         danger: true
       })
       if (!confirm.confirmed) return null
@@ -1242,9 +1242,9 @@ export function registerIpc(): void {
   ipcMain.handle('library:exportCsv', async () => {
     const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
     const result = await dialog.showSaveDialog({
-      title: '导出素材清单',
+      title: tr('dialog.save.exportCsv'),
       defaultPath: join(app.getPath('documents'), `framepick-list-${stamp}.csv`),
-      filters: [{ name: 'CSV 表格', extensions: ['csv'] }]
+      filters: [{ name: tr('dialog.filter.csv'), extensions: ['csv'] }]
     })
     if (result.canceled || !result.filePath) return null
     const { content, count } = buildCsv()
@@ -1327,7 +1327,7 @@ export function registerIpc(): void {
 
   ipcMain.handle('relocate:pick', async () => {
     const picked = await dialog.showOpenDialog({
-      title: '选择图片现在所在的文件夹',
+      title: tr('dialog.pick.relocateImages'),
       properties: ['openDirectory']
     })
     if (picked.canceled || !picked.filePaths[0]) return null
@@ -1391,7 +1391,7 @@ export function registerIpc(): void {
 
   ipcMain.handle('settings:language:get', () => getLanguageState())
 
-  ipcMain.handle('settings:language:save', (_e, value: LanguageSetting) => { saveLanguage(value); return getLanguageState() })
+  ipcMain.handle('settings:language:save', (_e, value: LanguageSetting) => { saveLanguage(value); const state = getLanguageState(); installAppMenu(state.locale); activeWindow()?.setTitle(translate(state.locale, 'app.name')); return state })
 
   ipcMain.handle('app:info', () => {
     const userData = app.getPath('userData')
@@ -1405,7 +1405,7 @@ export function registerIpc(): void {
   // 诊断包只收日志与运行环境，不碰 config.json / library.db / 照片 / 图库路径
   ipcMain.handle('diag:export', async () => {
     const picked = await dialog.showSaveDialog({
-      title: '导出诊断日志',
+      title: tr('dialog.save.diag'),
       defaultPath: join(app.getPath('documents'), 'framepick-diagnostic.zip'),
       filters: [{ name: 'ZIP', extensions: ['zip'] }]
     })
@@ -1440,7 +1440,7 @@ export function registerIpc(): void {
 
   ipcMain.handle('settings:export', async () => {
     const picked = await dialog.showSaveDialog({
-      title: '导出配置',
+      title: tr('dialog.save.exportConfig'),
       defaultPath: join(app.getPath('documents'), 'framepick-settings.json'),
       filters: [{ name: 'JSON', extensions: ['json'] }]
     })
@@ -1450,7 +1450,7 @@ export function registerIpc(): void {
 
   ipcMain.handle('settings:import', async () => {
     const picked = await dialog.showOpenDialog({
-      title: '导入配置',
+      title: tr('dialog.open.importConfig'),
       properties: ['openFile'],
       filters: [{ name: 'JSON', extensions: ['json'] }]
     })
@@ -1460,7 +1460,7 @@ export function registerIpc(): void {
 
   ipcMain.handle('shell:openPath', async (_e, path: string) => {
     if (typeof path !== 'string' || !path || !existsSync(path)) {
-      throw new Error('路径不可用')
+      throw new Error(tr('dialog.error.pathUnavailable'))
     }
     const library = getLibraryPath()
     const index = getIndexPath()
@@ -1472,9 +1472,9 @@ export function registerIpc(): void {
       library ? dirname(library) : ''
     ].filter(Boolean)
     if (!roots.some((root) => isInside(root, path))) {
-      throw new Error('只能打开应用自己的数据目录')
+      throw new Error(tr('dialog.error.onlyAppDataDir'))
     }
-    if (isBlockedExecutable(path)) throw new Error('不能打开可执行文件')
+    if (isBlockedExecutable(path)) throw new Error(tr('dialog.error.cannotOpenExecutable'))
     const error = await shell.openPath(path)
     if (error) throw new Error(error)
   })
@@ -1518,7 +1518,7 @@ export function registerIpc(): void {
 
   ipcMain.handle('settings:autoBackup:pickDir', async () => {
     const result = await dialog.showOpenDialog({
-      title: '选择自动备份保存位置',
+      title: tr('dialog.pick.autoBackup'),
       properties: ['openDirectory', 'createDirectory']
     })
     return result.canceled ? null : result.filePaths[0]
@@ -1550,7 +1550,7 @@ export function registerIpc(): void {
   ipcMain.handle('clip:status', () => clipStatus())
   ipcMain.handle('clip:models', () => listEmbeddingModels())
   ipcMain.handle('clip:selectModel', (_e, id: EmbeddingModelId) => {
-    if (!isEmbeddingModelId(id)) throw new Error('未知的语义模型')
+    if (!isEmbeddingModelId(id)) throw new Error(tr('dialog.error.unknownEmbeddingModel'))
     // 正在跑旧模型的索引就先停下，避免切完还在往旧 tag 里写
     cancelClipIndex()
     saveEmbeddingModel(id)
@@ -1620,9 +1620,9 @@ export function registerIpc(): void {
 
   ipcMain.handle('portrait:importModel', async () => {
     const result = await dialog.showOpenDialog({
-      title: '选择人像检测模型',
+      title: tr('dialog.pick.portraitModel'),
       properties: ['openFile'],
-      filters: [{ name: 'ONNX 模型', extensions: ['onnx'] }]
+      filters: [{ name: tr('dialog.filter.onnx'), extensions: ['onnx'] }]
     })
     if (result.canceled || !result.filePaths[0]) return null
     importPersonModel(result.filePaths[0])
@@ -1682,7 +1682,7 @@ export function registerIpc(): void {
   })
 
   ipcMain.handle('ui:confirm', async (_e, message: string, detail?: string) => {
-    const result = await askDialog({ title: message, detail, confirmText: '确定' })
+    const result = await askDialog({ title: message, detail, confirmText: tr('dialog.confirm') })
     return result.confirmed
   })
 
@@ -1710,7 +1710,7 @@ export function registerIpc(): void {
       return { ok: true, data: await run() }
     } catch (error) {
       const code = (error as { code?: LlmErrorCode }).code ?? 'unknown'
-      return { ok: false, code, message: (error as Error)?.message || '调用失败' }
+      return { ok: false, code, message: (error as Error)?.message || tr('dialog.error.callFailed') }
     }
   }
 

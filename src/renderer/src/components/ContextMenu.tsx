@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react'
 import { Check, ChevronRight } from 'lucide-react'
+import { useI18n } from '../hooks/useI18n'
 
 export interface ContextMenuEntry {
   id: string
@@ -42,6 +43,7 @@ function levelItems(menu: Element): HTMLElement[] {
  * 位置按鼠标坐标贴边翻转，外点 / Esc / 右键空白都能关闭；同一时间只渲染一份。
  */
 export default function ContextMenu({ x, y, items, onClose }: ContextMenuProps) {
+  const { t } = useI18n()
   const menuRef = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState({ x, y })
   const [sub, setSub] = useState<SubmenuState | null>(null)
@@ -243,7 +245,7 @@ export default function ContextMenu({ x, y, items, onClose }: ContextMenuProps) 
       <div
         ref={menuRef}
         role="menu"
-        aria-label="操作菜单"
+        aria-label={t('shell.contextMenu.aria')}
         data-context-menu="true"
         className="absolute min-w-[190px] rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-1 shadow-[var(--shadow-3)]"
         style={{ left: pos.x, top: pos.y }}

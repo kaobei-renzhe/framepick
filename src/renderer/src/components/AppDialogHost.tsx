@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CircleHelp, Info, TriangleAlert } from 'lucide-react'
 import type { AppDialogRequest } from '@shared/types'
 import { useModalFocus } from '../hooks/useModalFocus'
+import { useI18n } from '../hooks/useI18n'
 
 const ICON_STYLE: Record<string, { Icon: typeof Info; color: string }> = {
   question: { Icon: CircleHelp, color: 'var(--accent-emphasis)' },
@@ -15,6 +16,7 @@ const ICON_STYLE: Record<string, { Icon: typeof Info; color: string }> = {
  * 用 CSS 变量取色，跟随当前界面风格；系统弹窗只在窗口不存在时兜底。
  */
 export default function AppDialogHost() {
+  const { t } = useI18n()
   const [queue, setQueue] = useState<AppDialogRequest[]>([])
   const [checked, setChecked] = useState(false)
   const confirmRef = useRef<HTMLButtonElement | null>(null)
@@ -101,7 +103,7 @@ export default function AppDialogHost() {
         <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-[var(--border)] bg-[var(--panel-2)]">
           {!current.onlyConfirm && (
             <button className="btn" onClick={() => reply(false)}>
-              {current.cancelText ?? '取消'}
+              {current.cancelText ?? t('dialog.cancel')}
             </button>
           )}
           <button
@@ -109,7 +111,7 @@ export default function AppDialogHost() {
             className={`btn ${current.danger ? 'btn-danger-solid' : 'btn-primary'}`}
             onClick={() => reply(true)}
           >
-            {current.confirmText ?? '确定'}
+            {current.confirmText ?? t('dialog.confirm')}
           </button>
         </div>
       </div>

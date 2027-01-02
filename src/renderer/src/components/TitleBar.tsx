@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { EDIT_COMMANDS, MENU_SECTIONS, type MenuSectionId } from '@shared/menu'
+import { useI18n } from '../hooks/useI18n'
 
 interface Props {
   libraryName: string
@@ -12,6 +13,7 @@ const noDrag = { WebkitAppRegion: 'no-drag' } as React.CSSProperties
 
 /** 36px 自定义标题栏：Windows 文件/设置两菜单 + 齿轮；mac 红绿灯死区 + 图库名 + 齿轮 */
 export default function TitleBar({ libraryName, onMenuAction, onSwitch }: Props) {
+  const { t } = useI18n()
   const isMac = window.env?.platform === 'darwin'
   const [open, setOpen] = useState<MenuSectionId | null>(null)
 
@@ -56,7 +58,7 @@ export default function TitleBar({ libraryName, onMenuAction, onSwitch }: Props)
                 className="menu-item"
                 onClick={() => run(entry.id)}
               >
-                <span>{entry.label}</span>
+                <span>{t(entry.labelKey)}</span>
                 {entry.accelerator && (
                   <span className="ml-auto fs-1 tabular-nums text-[var(--faint)]">
                     {entry.accelerator.replace('CmdOrCtrl', isMac ? '⌘' : 'Ctrl')}
@@ -81,14 +83,14 @@ export default function TitleBar({ libraryName, onMenuAction, onSwitch }: Props)
       {isMac && <div className="w-[78px] shrink-0" />}
 
       <div className="flex items-center gap-2 pl-4" style={noDrag}>
-        <span className="fs-3 font-bold tracking-[0.06em] text-[var(--text)]">拾帧</span>
+        <span className="fs-3 font-bold tracking-[0.06em] text-[var(--text)]">{t('app.name')}</span>
         {isMac && (
           <>
             <span className="h-3 w-px bg-[var(--border)]" />
             <button
               className="max-w-[260px] truncate fs-2 text-[var(--faint)] hover:text-[var(--text)]"
               onClick={onSwitch}
-              title="切换图库"
+              title={t('shell.library.switch')}
             >
               {libraryName}
             </button>
@@ -110,7 +112,7 @@ export default function TitleBar({ libraryName, onMenuAction, onSwitch }: Props)
                 aria-haspopup="menu"
                 aria-expanded={open === entry.id}
               >
-                {entry.label}
+                {t(entry.labelKey)}
               </button>
               {dropdown(entry.id)}
             </div>

@@ -1,8 +1,10 @@
+import type { MessageKey } from './i18n'
+
 export type MenuSectionId = 'file' | 'settings' | 'help'
 
 export interface MenuAction {
   id: string
-  label: string
+  labelKey: MessageKey
   accelerator?: string
 }
 
@@ -10,7 +12,7 @@ export type MenuEntry = MenuAction | '---'
 
 export interface MenuSection {
   id: MenuSectionId
-  label: string
+  labelKey: MessageKey
   items: MenuEntry[]
 }
 
@@ -22,32 +24,32 @@ export interface MenuSection {
 export const MENU_SECTIONS: MenuSection[] = [
   {
     id: 'file',
-    label: '文件',
+    labelKey: 'shell.menu.file',
     items: [
-      { id: 'import.files', label: '导入照片…', accelerator: 'CmdOrCtrl+O' },
-      { id: 'import.folder', label: '导入文件夹…', accelerator: 'CmdOrCtrl+Shift+O' },
+      { id: 'import.files', labelKey: 'shell.menu.importFiles', accelerator: 'CmdOrCtrl+O' },
+      { id: 'import.folder', labelKey: 'shell.menu.importFolder', accelerator: 'CmdOrCtrl+Shift+O' },
       '---',
-      { id: 'library.switch', label: '切换图库…', accelerator: 'CmdOrCtrl+Shift+L' },
+      { id: 'library.switch', labelKey: 'shell.menu.switchLibrary', accelerator: 'CmdOrCtrl+Shift+L' },
       '---',
-      { id: 'app.quit', label: '退出', accelerator: 'CmdOrCtrl+Q' }
+      { id: 'app.quit', labelKey: 'shell.menu.quit', accelerator: 'CmdOrCtrl+Q' }
     ]
   },
   {
     id: 'settings',
-    label: '设置',
+    labelKey: 'shell.menu.settings',
     items: [
-      { id: 'settings.open.appearance', label: '外观', accelerator: 'CmdOrCtrl+,' },
-      { id: 'settings.open.llm', label: '大模型' },
-      { id: 'settings.open.semantic', label: '语义搜图' },
-      { id: 'settings.open.storage', label: '存储位置' },
+      { id: 'settings.open.appearance', labelKey: 'shell.menu.appearance', accelerator: 'CmdOrCtrl+,' },
+      { id: 'settings.open.llm', labelKey: 'shell.menu.llm' },
+      { id: 'settings.open.semantic', labelKey: 'shell.menu.semantic' },
+      { id: 'settings.open.storage', labelKey: 'shell.menu.storage' },
       '---',
-      { id: 'app.about', label: '关于拾帧' }
+      { id: 'app.about', labelKey: 'shell.menu.about' }
     ]
   },
   {
     id: 'help',
-    label: '帮助',
-    items: [{ id: 'app.help', label: '使用说明' }]
+    labelKey: 'shell.menu.help',
+    items: [{ id: 'app.help', labelKey: 'shell.menu.userGuide' }]
   }
 ]
 

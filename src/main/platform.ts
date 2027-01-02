@@ -1,4 +1,5 @@
 import { BrowserWindow, Menu, app, type MenuItemConstructorOptions } from 'electron'
+import { translate, type Locale } from '../shared/i18n'
 import { MENU_SECTIONS } from '../shared/menu'
 
 /**
@@ -23,47 +24,41 @@ const ROLE_BY_ID: Record<string, MenuItemConstructorOptions['role']> = {
 }
 
 /**
- * macOS 的 ⌘C / ⌘V / ⌘A / ⌘Z 只能由菜单 role 提供加速键：
- * 菜单可以不可见，但不能不存在，否则复制粘贴会真的失效。
- */
-const MAC_EDIT_MENU: MenuItemConstructorOptions = {
-  label: '编辑',
-  visible: false,
-  submenu: [
-    { role: 'undo', label: '撤销' },
-    { role: 'redo', label: '重做' },
-    { type: 'separator' },
-    { role: 'cut', label: '剪切' },
-    { role: 'copy', label: '复制' },
-    { role: 'paste', label: '粘贴' },
-    { role: 'selectAll', label: '全选' }
-  ]
-}
-
-/**
  * 菜单唯一来源：Windows 与 macOS 都安装同一份模板。
  * Windows 保留 autoHideMenuBar: true，原生菜单不可见但加速键仍生效；
  * 绝不能 setApplicationMenu(null)，否则 Ctrl+Z/C/V 会失去加速键来源。
  * 顶级是「文件 / 设置 / 帮助」；mac 额外挂 app 菜单与一个不可见的「编辑」撑住 role。
  */
-export function installAppMenu(): void {
+export function installAppMenu(locale: Locale): void {
+  /**
+   * macOS 的 ⌘C / ⌘V / ⌘A / ⌘Z 只能由菜单 role 提供加速键：
+   * 菜单可以不可见，但不能不存在，否则复制粘贴会真的失效。
+   */
+  const editMenu: MenuItemConstructorOptions = {
+    label: translate(locale, 'shell.menu.edit'),
+    visible: false,
+    submenu: [
+      { role: 'undo', label: translate(locale, 'shell.menu.undo') },
+      { role: 'redo', label: translate(locale, 'shell.menu.redo') },
+      { type: 'separator' },
+      { role: 'cut', label: translate(locale, 'shell.menu.cut') },
+      { role: 'copy', label: translate(locale, 'shell.menu.copy') },
+      { role: 'paste', label: translate(locale, 'shell.menu.paste') },
+      { role: 'selectAll', label: translate(locale, 'shell.menu.selectAll') }
+    ]
+  }
   const sections = MENU_SECTIONS.map((section) => ({
-    label: section.label,
+    label: translate(locale, section.labelKey),
     submenu: section.items.map((entry) => {
       if (entry === '---') return { type: 'separator' as const }
+      const label = translate(locale, entry.labelKey)
       const role = ROLE_BY_ID[entry.id]
-      if (role) {
-        return { role, label: entry.label, accelerator: entry.accelerator }
-      }
-      return {
-        label: entry.label,
-        accelerator: entry.accelerator,
-        click: () => sendMenuAction(entry.id)
-      }
+      if (role) return { role, label, accelerator: entry.accelerator }
+      return { label, accelerator: entry.accelerator, click: () => sendMenuAction(entry.id) }
     })
   }))
   const template = [
-    ...(isMac ? [{ role: 'appMenu' as const }, MAC_EDIT_MENU] : []),
+    ...(isMac ? [{ role: 'appMenu' as const }, editMenu] : []),
     ...sections
   ] as MenuItemConstructorOptions[]
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))

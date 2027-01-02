@@ -1,6 +1,7 @@
 import { useEffect, useId, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { useModalFocus } from '../../hooks/useModalFocus'
+import { useI18n } from '../../hooks/useI18n'
 import { IconButton } from './IconButton'
 
 export interface ModalProps {
@@ -15,6 +16,7 @@ export interface ModalProps {
 
 /** 弹层壳：role=dialog + aria-modal + useModalFocus 焦点循环与归还 + Esc / 遮罩关闭 */
 export function Modal({ open, onClose, title, children, className, showClose = true }: ModalProps) {
+  const { t } = useI18n()
   const modalRef = useModalFocus<HTMLDivElement>(open)
   const titleId = useId()
 
@@ -50,7 +52,7 @@ export function Modal({ open, onClose, title, children, className, showClose = t
             {title}
           </span>
           {showClose && (
-            <IconButton aria-label="关闭" size="sm" className="ml-auto" onClick={onClose}>
+            <IconButton aria-label={t('common.close')} size="sm" className="ml-auto" onClick={onClose}>
               <X size={16} />
             </IconButton>
           )}

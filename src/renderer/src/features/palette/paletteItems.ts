@@ -1,3 +1,5 @@
+import { translate, type Locale, type MessageKey } from '@shared/i18n'
+import { getLocale } from '../../lib/i18n'
 import type { ShellMode } from '../shell/useShellMode'
 
 export type PaletteGroup = 'mode' | 'action' | 'photo'
@@ -15,6 +17,8 @@ export interface PaletteItem {
 export interface PaletteContext {
   /** 平台修饰键文案：mac 为 ⌘，其余为 Ctrl */
   mod: string
+  /** 缺省取 getLocale()（既有中文用例 0 diff；CommandPalette 显式传当前 locale） */
+  locale?: Locale
   query?: string
   setMode: (mode: ShellMode) => void
   openSettings?: () => void
@@ -31,11 +35,13 @@ export interface PaletteContext {
 
 export type PaletteBaseContext = Omit<PaletteContext, 'query'>
 
-export const PALETTE_GROUP_LABEL: Record<PaletteGroup, string> = {
-  mode: '模式',
-  action: '动作',
-  photo: '照片'
+export const PALETTE_GROUP_LABEL_KEY: Record<PaletteGroup, MessageKey> = {
+  mode: 'shell.palette.group.mode',
+  action: 'shell.palette.group.action',
+  photo: 'shell.palette.group.photo'
 }
+
+const keywordsOf = (locale: Locale, key: MessageKey): string[] => translate(locale, key).split(',')
 
 function modKey(mod: string, key: string): string {
   return mod === '⌘' ? `⌘${key}` : `${mod}+${key}`
@@ -43,28 +49,29 @@ function modKey(mod: string, key: string): string {
 
 /** 按 ctx 生成可用条目：缺回调的动作不生成，避免出现点了没反应的假条目 */
 export function buildPaletteItems(ctx: PaletteContext): PaletteItem[] {
+  const locale = ctx.locale ?? getLocale()
   const items: PaletteItem[] = [
     {
       id: 'mode-library',
       group: 'mode',
-      title: '切到图库',
-      keywords: ['图库', 'library', 'gallery', '模式'],
+      title: translate(locale, 'shell.palette.item.modeLibrary'),
+      keywords: keywordsOf(locale, 'shell.palette.kw.modeLibrary'),
       shortcut: modKey(ctx.mod, '1'),
       run: () => ctx.setMode('library')
     },
     {
       id: 'mode-cull',
       group: 'mode',
-      title: '切到挑片台',
-      keywords: ['挑片台', '挑片', 'cull', '模式'],
+      title: translate(locale, 'shell.palette.item.modeCull'),
+      keywords: keywordsOf(locale, 'shell.palette.kw.modeCull'),
       shortcut: modKey(ctx.mod, '2'),
       run: () => ctx.setMode('cull')
     },
     {
       id: 'mode-deliver',
       group: 'mode',
-      title: '切到交付',
-      keywords: ['交付', '选片', 'deliver', '模式'],
+      title: translate(locale, 'shell.palette.item.modeDeliver'),
+      keywords: keywordsOf(locale, 'shell.palette.kw.modeDeliver'),
       shortcut: modKey(ctx.mod, '3'),
       run: () => ctx.setMode('deliver')
     }
@@ -72,64 +79,64 @@ export function buildPaletteItems(ctx: PaletteContext): PaletteItem[] {
 
   const actions: Array<{
     id: string
-    title: string
-    keywords: string[]
+    titleKey: MessageKey
+    keywordsKey: MessageKey
     shortcut?: string
     run: (() => void) | undefined
   }> = [
     {
       id: 'action-settings',
-      title: '打开设置',
-      keywords: ['设置', '偏好', 'settings', '选项'],
+      titleKey: 'shell.palette.item.settings',
+      keywordsKey: 'shell.palette.kw.settings',
       shortcut: modKey(ctx.mod, ','),
       run: ctx.openSettings
     },
     {
       id: 'action-import',
-      title: '导入照片…',
-      keywords: ['导入', '拖入', 'import'],
+      titleKey: 'shell.palette.item.import',
+      keywordsKey: 'shell.palette.kw.import',
       run: ctx.openImport
     },
     {
       id: 'action-refresh',
-      title: '刷新图库',
-      keywords: ['刷新', '同步', 'scan', 'sync', 'refresh'],
+      titleKey: 'shell.palette.item.refresh',
+      keywordsKey: 'shell.palette.kw.refresh',
       run: ctx.refreshLibrary
     },
     {
       id: 'action-switch-library',
-      title: '切换图库…',
-      keywords: ['切换图库', '打开图库', '图库列表', 'library', 'switch'],
+      titleKey: 'shell.palette.item.switchLibrary',
+      keywordsKey: 'shell.palette.kw.switchLibrary',
       run: ctx.switchLibrary
     },
     {
       id: 'action-backup',
-      title: '备份图库',
-      keywords: ['备份', 'backup'],
+      titleKey: 'shell.palette.item.backup',
+      keywordsKey: 'shell.palette.kw.backup',
       run: ctx.backupLibrary
     },
     {
       id: 'action-export-csv',
-      title: '导出素材清单',
-      keywords: ['导出', '素材清单', 'csv', 'export'],
+      titleKey: 'shell.palette.item.exportCsv',
+      keywordsKey: 'shell.palette.kw.exportCsv',
       run: ctx.exportCsv
     },
     {
       id: 'action-auto-backup',
-      title: '自动备份设置',
-      keywords: ['自动备份', '备份设置', 'auto backup'],
+      titleKey: 'shell.palette.item.autoBackup',
+      keywordsKey: 'shell.palette.kw.autoBackup',
       run: ctx.openAutoBackup
     },
     {
       id: 'action-equipment',
-      title: '设备与搭配',
-      keywords: ['设备', '器材', '搭配', 'gear', 'equipment'],
+      titleKey: 'shell.palette.item.equipment',
+      keywordsKey: 'shell.palette.kw.equipment',
       run: ctx.openEquipment
     },
     {
       id: 'action-help',
-      title: '打开帮助',
-      keywords: ['帮助', '使用说明', '快捷键', 'help'],
+      titleKey: 'shell.palette.item.help',
+      keywordsKey: 'shell.palette.kw.help',
       run: ctx.openHelp
     }
   ]
@@ -139,8 +146,8 @@ export function buildPaletteItems(ctx: PaletteContext): PaletteItem[] {
     items.push({
       id: action.id,
       group: 'action',
-      title: action.title,
-      keywords: action.keywords,
+      title: translate(locale, action.titleKey),
+      keywords: keywordsOf(locale, action.keywordsKey),
       ...(action.shortcut ? { shortcut: action.shortcut } : {}),
       run
     })
@@ -152,7 +159,7 @@ export function buildPaletteItems(ctx: PaletteContext): PaletteItem[] {
     items.push({
       id: 'photo-search',
       group: 'photo',
-      title: `在照片中搜索 “${query}”`,
+      title: translate(locale, 'shell.palette.item.photoSearch', { query }),
       keywords: [query],
       run: () => search(query)
     })

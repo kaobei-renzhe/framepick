@@ -22,6 +22,8 @@ import { stopAgentGateway } from './agent/gateway'
 import { LEGACY_APP_DIRS, migrateLegacyUserDataInto } from './legacyUserData'
 import { disposePool } from './workerpool/pool'
 import { configureMetrics, recordLaunch, recordStartup } from './metrics/store'; import { configureReliability, initSession, markCleanExit } from './reliability/session'
+import { getLanguageState } from './language'
+import { translate } from '../shared/i18n'
 
 const bootAt = Date.now()
 let startupRecorded = false
@@ -145,7 +147,7 @@ function createWindow(): void {
     minHeight: 680,
     backgroundColor: windowBackground(),
     autoHideMenuBar: true,
-    title: '拾帧',
+    title: translate(getLanguageState().locale, 'app.name'),
     titleBarStyle: 'hidden',
     ...(isMac
       ? { trafficLightPosition: { x: 16, y: 12 } }
@@ -267,7 +269,7 @@ app.whenReady().then(() => {
   nativeTheme.themeSource = skin.mode === 'auto' ? getTheme() : skin.mode
 
   // mac 上没有应用菜单，输入框里的 ⌘C / ⌘V / ⌘A / ⌘Z 会全部失效
-  installAppMenu()
+  installAppMenu(getLanguageState().locale)
   installNavigationGuards()
 
   protocol.handle('thumb', async (request) => {

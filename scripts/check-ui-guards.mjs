@@ -88,7 +88,10 @@ runCheck('模态弹层带 role="dialog"', () => {
 
 runCheck('帮助快捷键文案与实现一致', () => {
   const errors = []
-  const help = readFileSync(join(RENDERER, 'components', 'HelpDialog.tsx'), 'utf8')
+  // 6-F 起帮助文案迁入中文字典（shell.help.*），一并读取字典分片，避免与显示文案脱节
+  const help =
+    readFileSync(join(RENDERER, 'components', 'HelpDialog.tsx'), 'utf8') +
+    readFileSync(join(ROOT, 'src', 'shared', 'i18n', 'zh', 'shell.ts'), 'utf8')
   const globalKeys = readFileSync(join(RENDERER, 'hooks', 'useGlobalKeys.ts'), 'utf8')
   const shortcuts = readFileSync(join(RENDERER, 'hooks', 'useShortcuts.ts'), 'utf8')
   const helpTokens = [

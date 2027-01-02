@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
-import { buildPaletteItems, filterPaletteItems, type PaletteContext } from './paletteItems'
+import { translate } from '@shared/i18n'
+import {
+  PALETTE_GROUP_LABEL_KEY,
+  buildPaletteItems,
+  filterPaletteItems,
+  type PaletteContext
+} from './paletteItems'
 
 function makeContext(overrides: Partial<PaletteContext> = {}): PaletteContext {
   return {
@@ -135,5 +141,24 @@ describe('filterPaletteItems', () => {
   it('无匹配返回空数组', () => {
     const items = buildPaletteItems(makeContext())
     expect(filterPaletteItems(items, '绝对不存在的词')).toEqual([])
+  })
+})
+
+describe('palette localization', () => {
+  it('builds English titles and keywords for en-US', () => {
+    const items = buildPaletteItems(makeContext({ locale: 'en-US' }))
+    expect(items).toHaveLength(12)
+    expect(items.find((item) => item.id === 'mode-library')?.title).toBe(translate('en-US', 'shell.palette.item.modeLibrary')); expect(items.find((item) => item.id === 'action-settings')?.title).toBe(translate('en-US', 'shell.palette.item.settings'))
+    expect(filterPaletteItems(items, 'CSV').map((item) => item.id)).toEqual(['action-export-csv']); expect(filterPaletteItems(items, 'gear').map((item) => item.id)).toEqual(['action-equipment'])
+    expect(filterPaletteItems(items, 'backup').map((item) => item.id)).toEqual(['action-backup', 'action-auto-backup']); expect(filterPaletteItems(items, 'Gear').map((item) => item.id)).toEqual(['action-equipment'])
+    expect(filterPaletteItems(items, translate('zh-CN', 'shell.sidebar.more.settings'))).toEqual([])
+    const photo = buildPaletteItems(makeContext({ locale: 'en-US', query: 'sakura' })).find((item) => item.group === 'photo')
+    expect(photo?.title).toBe(translate('en-US', 'shell.palette.item.photoSearch', { query: 'sakura' }))
+  })
+
+  it('resolves palette group label keys in both locales', () => {
+    for (const key of Object.values(PALETTE_GROUP_LABEL_KEY)) {
+      expect(translate('zh-CN', key)).not.toBe(translate('en-US', key)); expect(translate('en-US', key).trim().length).toBeGreaterThan(0)
+    }
   })
 })

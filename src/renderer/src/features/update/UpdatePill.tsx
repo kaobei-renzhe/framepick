@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { UpdateStatus } from '@shared/types'
-import { UPDATE_COPY } from './copy'
+import { useI18n } from '../../hooks/useI18n'
 
 const pillClass =
   'inline-flex h-6 max-w-[240px] items-center truncate rounded-full border border-[var(--border)] bg-[var(--panel-2)] px-2.5 fs-1 text-[var(--muted)]'
 
 export default function UpdatePill() {
+  const { t } = useI18n()
   const [enabled, setEnabled] = useState(false)
   const [status, setStatus] = useState<UpdateStatus>({ state: 'idle' })
 
@@ -37,7 +38,9 @@ export default function UpdatePill() {
   if (status.state === 'available') {
     return (
       <span data-update-pill="available" role="status" aria-live="polite" className={pillClass}>
-        {UPDATE_COPY.available(status.version)}
+        {status.version
+          ? t('shell.update.availableVersion', { version: status.version })
+          : t('shell.update.available')}
       </span>
     )
   }
@@ -45,7 +48,7 @@ export default function UpdatePill() {
   if (status.state === 'downloading') {
     return (
       <span data-update-pill="downloading" role="status" aria-live="polite" className={pillClass}>
-        {UPDATE_COPY.downloading(status.percent ?? 0)}
+        {t('shell.update.downloading', { percent: status.percent ?? 0 })}
       </span>
     )
   }
@@ -55,11 +58,13 @@ export default function UpdatePill() {
       <button
         type="button"
         data-update-pill="downloaded"
-        title={UPDATE_COPY.restartHint}
+        title={t('shell.update.restartHint')}
         className={`${pillClass} text-[var(--text)] hover:border-[var(--border-strong)]`}
         onClick={() => void window.api.updateInstall()}
       >
-        {UPDATE_COPY.downloaded(status.version)}
+        {status.version
+          ? t('shell.update.downloadedVersion', { version: status.version })
+          : t('shell.update.downloaded')}
       </button>
     )
   }

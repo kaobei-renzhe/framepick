@@ -22,6 +22,7 @@ import {
 import type { ClipStatus, FilterState, Folder, SemanticCapMode } from '@shared/types'
 import { FLAG_FILTER_NOT_PICKED, FLAG_FILTER_NOT_REJECTED } from '@shared/types'
 import { COLOR_OPTIONS } from '../lib/format'
+import { useI18n } from '../hooks/useI18n'
 import SearchInput from './SearchInput'
 import { activeFilterCount, clearFilter, hasActiveFilter } from '@shared/filters'
 
@@ -132,6 +133,7 @@ export default function Toolbar({
   onExportPick,
   onExportFinals
 }: ToolbarProps) {
+  const { t } = useI18n()
   const [saving, setSaving] = useState(false)
   const [smartName, setSmartName] = useState('')
   /** 筛选条件收进抽屉，默认不占高度 */
@@ -197,8 +199,10 @@ export default function Toolbar({
 
   const pending = clipStatus ? Math.max(0, clipStatus.total - clipStatus.indexed) : 0
   const semanticTitle = semanticMode
-    ? `正在用画面语义搜索${clipStatus && pending > 0 ? `（已索引 ${clipStatus.indexed}/${clipStatus.total}）` : ''}，点此切回普通搜索`
-    : '用自然语言描述画面来找图（本地模型，不上传）'
+    ? clipStatus && pending > 0
+      ? t('shell.toolbar.semanticTitleActiveProgress', { indexed: clipStatus.indexed, total: clipStatus.total })
+      : t('shell.toolbar.semanticTitleActive')
+    : t('shell.toolbar.semanticTitle')
 
   return (
     <div className="relative z-20 shrink-0 bg-[var(--panel)] px-4 py-2">
@@ -207,10 +211,8 @@ export default function Toolbar({
           className="flex-1 max-w-[420px]"
           inputClassName="pr-9"
           dataSearchInput
-          ariaLabel={semanticMode ? '描述画面搜图' : '搜索照片'}
-          placeholder={
-            semanticMode ? '描述画面，比如「海边的日落」…' : '搜索文件名、标签、备注…'
-          }
+          ariaLabel={semanticMode ? t('shell.toolbar.searchAriaSemantic') : t('shell.toolbar.searchAria')}
+          placeholder={semanticMode ? t('shell.toolbar.searchPlaceholderSemantic') : t('shell.toolbar.searchPlaceholder')}
           value={filter.query ?? ''}
           onChange={(value) => patch({ query: value })}
           rightSlot={
@@ -241,9 +243,9 @@ export default function Toolbar({
             setFiltersOpen((open) => !open)
             setFilterMenu(null)
           }}
-          title={filtersOpen ? '收起筛选条件' : '展开筛选条件'}
+          title={filtersOpen ? t('shell.toolbar.filtersCollapse') : t('shell.toolbar.filtersExpand')}
         >
-          <SlidersHorizontal size={16} strokeWidth={1.75} /> 筛选
+          <SlidersHorizontal size={16} strokeWidth={1.75} /> {t('shell.toolbar.filters')}
           {activeCount > 0 && (
             <span className="ml-1 grid h-[16px] min-w-[16px] place-items-center rounded-full bg-[var(--accent)] px-1 fs-1 font-normal tabular-nums text-[var(--on-accent)]">
               {activeCount}
@@ -255,9 +257,9 @@ export default function Toolbar({
         {aiReady && aiVisionBlocked && (
           <span
             className="rounded-lg border border-[var(--warn)]/40 px-2 py-[3px] fs-1 leading-4 text-[var(--warn)]"
-            title="当前模型看不了图。到设置 → 大模型里换一个视觉模型后，AI 入口会恢复。"
+            title={t('shell.toolbar.visionBlockedTitle')}
           >
-            当前模型看不了图
+            {t('shell.toolbar.visionBlocked')}
           </span>
         )}
 
@@ -265,14 +267,14 @@ export default function Toolbar({
           className="input h-8 shrink-0 fs-3"
           value={filter.sort ?? 'added'}
           onChange={(e) => patch({ sort: e.target.value as FilterState['sort'] })}
-          title="排序方式"
+          title={t('shell.toolbar.sortTitle')}
         >
-          <option value="added">最新导入</option>
-          <option value="mtime">拍摄时间</option>
-          <option value="name">名称</option>
-          <option value="rating">星级</option>
-          <option value="size">文件大小</option>
-          {aiReady && canScore && <option value="ai">AI 评分</option>}
+          <option value="added">{t('shell.toolbar.sort.added')}</option>
+          <option value="mtime">{t('shell.toolbar.sort.mtime')}</option>
+          <option value="name">{t('shell.toolbar.sort.name')}</option>
+          <option value="rating">{t('shell.toolbar.sort.rating')}</option>
+          <option value="size">{t('shell.toolbar.sort.size')}</option>
+          {aiReady && canScore && <option value="ai">{t('shell.toolbar.sort.ai')}</option>}
         </select>
 
         <span className="tb-sep" />
@@ -283,16 +285,16 @@ export default function Toolbar({
               viewOpen ? 'border-[var(--accent)] text-[var(--accent-emphasis)]' : ''
             }`}
             onClick={() => setViewOpen((open) => !open)}
-            title="视图设置：缩略图大小与连拍展开"
+            title={t('shell.toolbar.viewTitle')}
           >
-            <LayoutGrid size={16} strokeWidth={1.75} /> 视图
+            <LayoutGrid size={16} strokeWidth={1.75} /> {t('shell.toolbar.view')}
             {viewOpen ? <ChevronUp size={16} strokeWidth={1.75} /> : <ChevronDown size={16} strokeWidth={1.75} />}
           </button>
           {viewOpen && (
             <>
               <div className="fixed inset-0 z-30" onClick={() => setViewOpen(false)} />
               <div className="absolute right-0 top-9 z-40 w-[226px] rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-3 shadow-[var(--shadow-3)]">
-                <label className="block fs-1 text-[var(--faint)]">缩略图大小</label>
+                <label className="block fs-1 text-[var(--faint)]">{t('shell.toolbar.thumbSize')}</label>
                 <input
                   type="range"
                   min={150}
@@ -307,9 +309,9 @@ export default function Toolbar({
                     filter.expandBursts ? 'border-[var(--accent)] text-[var(--accent-emphasis)]' : ''
                   }`}
                   onClick={() => patch({ expandBursts: !filter.expandBursts })}
-                  title="把连拍组拆开显示"
+                  title={t('shell.toolbar.burstTitle')}
                 >
-                  {filter.expandBursts ? '收起连拍' : '展开连拍'}
+                  {filter.expandBursts ? t('shell.toolbar.burstCollapse') : t('shell.toolbar.burstExpand')}
                 </button>
               </div>
             </>
@@ -320,20 +322,20 @@ export default function Toolbar({
           {loading ? (
             <span className="inline-block h-3 w-10 animate-pulse rounded bg-[var(--panel-2)]" />
           ) : semanticSearch && semanticCap !== 'all' && semanticMatched > total ? (
-            `最相关的 ${total} 张`
+            t('shell.toolbar.countTop', { total })
           ) : (
-            `${total} 张`
+            t('shell.toolbar.count', { total })
           )}
         </span>
       </div>
 
       {semanticSearch && (
         <div className="mt-2 flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-2.5 py-1.5 fs-2 text-[var(--muted)]">
-          <span className="text-[var(--faint)]">结果范围</span>
+          <span className="text-[var(--faint)]">{t('shell.toolbar.resultRange')}</span>
           {[
-            { id: 'precise' as const, label: '精确', hint: '最像的 50 张' },
-            { id: 'normal' as const, label: '标准', hint: '最相关的 200 张' },
-            { id: 'all' as const, label: '全部', hint: '不限条数' }
+            { id: 'precise' as const, label: t('shell.toolbar.cap.precise'), hint: t('shell.toolbar.cap.preciseHint') },
+            { id: 'normal' as const, label: t('shell.toolbar.cap.normal'), hint: t('shell.toolbar.cap.normalHint') },
+            { id: 'all' as const, label: t('shell.toolbar.cap.all'), hint: t('shell.toolbar.cap.allHint') }
           ].map((opt) => (
             <button
               key={opt.id}
@@ -351,8 +353,8 @@ export default function Toolbar({
           ))}
           <span className="ml-auto tabular-nums text-[var(--faint)]">
             {semanticCap !== 'all' && semanticMatched > total
-              ? `展示最相关的 ${total} 张 · 候选 ${semanticMatched} 张`
-              : `候选 ${semanticMatched} 张`}
+              ? t('shell.toolbar.showingTop', { total, matched: semanticMatched })
+              : t('shell.toolbar.candidates', { matched: semanticMatched })}
           </span>
         </div>
       )}
@@ -360,9 +362,9 @@ export default function Toolbar({
       {trashView && (
         <div className="mt-2 flex items-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-2.5 py-1.5 fs-2 text-[var(--muted)]">
           <Trash2 size={16} strokeWidth={1.75} className="shrink-0 text-[var(--faint)]" />
-          回收站里的照片可以恢复；彻底删除只删记录和缩略图，原图不动。
+          {t('shell.toolbar.trashNote')}
           <button className="btn btn-sm px-2 ml-auto" onClick={onPurgeAllTrashed}>
-            清空回收站
+            {t('shell.toolbar.emptyTrash')}
           </button>
         </div>
       )}
@@ -372,36 +374,32 @@ export default function Toolbar({
           <div className="flex flex-wrap items-center gap-2">
         <FilterSelect
           id="rating"
-          label="星级"
+          label={t('shell.toolbar.filter.rating')}
           value={filter.minRating ?? 0}
           defaultValue={0}
           options={[
-            { value: 0, label: '星级' },
-            { value: 1, label: '星级 · 1★以上' },
-            { value: 2, label: '星级 · 2★以上' },
-            { value: 3, label: '星级 · 3★以上' },
-            { value: 4, label: '星级 · 4★以上' },
-            { value: 5, label: '星级 · 5★' }
+            { value: 0, label: t('shell.toolbar.filter.ratingAll') }, { value: 1, label: t('shell.toolbar.filter.rating1') }, { value: 2, label: t('shell.toolbar.filter.rating2') },
+            { value: 3, label: t('shell.toolbar.filter.rating3') }, { value: 4, label: t('shell.toolbar.filter.rating4') }, { value: 5, label: t('shell.toolbar.filter.rating5') }
           ]}
           onChange={(value) => patch({ minRating: value })}
           open={filterMenu === 'rating'}
           onOpen={setFilterMenu}
-          title="按星级筛选"
+          title={t('shell.toolbar.filter.ratingTitle')}
         />
 
         {aiReady && canScore && (
           <FilterSelect
             id="aiScore"
-            label="AI 评分"
+            label={t('shell.toolbar.filter.aiScore')}
             value={filter.unscored ? 'unscored' : String(filter.minAiScore ?? 0)}
             defaultValue="0"
             options={[
-              { value: '0', label: 'AI 评分' },
-              { value: '60', label: 'AI 评分 · ≥60' },
-              { value: '70', label: 'AI 评分 · ≥70' },
-              { value: '80', label: 'AI 评分 · ≥80' },
-              { value: '90', label: 'AI 评分 · ≥90' },
-              { value: 'unscored', label: 'AI 评分 · 未评' }
+              { value: '0', label: t('shell.toolbar.filter.aiScoreAll') },
+              { value: '60', label: t('shell.toolbar.filter.aiScore60') },
+              { value: '70', label: t('shell.toolbar.filter.aiScore70') },
+              { value: '80', label: t('shell.toolbar.filter.aiScore80') },
+              { value: '90', label: t('shell.toolbar.filter.aiScore90') },
+              { value: 'unscored', label: t('shell.toolbar.filter.aiScoreUnscored') }
             ]}
             onChange={(value) => {
               if (value === 'unscored') patch({ unscored: true, minAiScore: 0 })
@@ -409,52 +407,52 @@ export default function Toolbar({
             }}
             open={filterMenu === 'aiScore'}
             onOpen={setFilterMenu}
-            title="按大模型质量评分筛选"
+            title={t('shell.toolbar.filter.aiScoreTitle')}
           />
         )}
 
         <FilterSelect
           id="orientation"
-          label="构图"
+          label={t('shell.toolbar.filter.orientation')}
           value={filter.orientation ?? ''}
           defaultValue=""
           options={[
-            { value: '', label: '构图' },
-            { value: 'landscape', label: '构图 · 横向' },
-            { value: 'portrait', label: '构图 · 纵向' },
-            { value: 'square', label: '构图 · 方形' }
+            { value: '', label: t('shell.toolbar.filter.orientationAll') },
+            { value: 'landscape', label: t('shell.toolbar.filter.orientationLandscape') },
+            { value: 'portrait', label: t('shell.toolbar.filter.orientationPortrait') },
+            { value: 'square', label: t('shell.toolbar.filter.orientationSquare') }
           ]}
           onChange={(value) => patch({ orientation: (value || null) as FilterState['orientation'] })}
           open={filterMenu === 'orientation'}
           onOpen={setFilterMenu}
-          title="按画面构图筛选"
+          title={t('shell.toolbar.filter.orientationTitle')}
         />
 
         <FilterSelect
           id="flag"
-          label="旗标"
+          label={t('shell.toolbar.filter.flag')}
           value={filter.flag ?? 0}
           defaultValue={0}
           options={[
-            { value: 0, label: '旗标' },
-            { value: 1, label: '旗标 · 留用' },
-            { value: -1, label: '旗标 · 淘汰' },
-            { value: FLAG_FILTER_NOT_REJECTED, label: '旗标 · 非淘汰' },
-            { value: FLAG_FILTER_NOT_PICKED, label: '旗标 · 非留用' }
+            { value: 0, label: t('shell.toolbar.filter.flagAll') },
+            { value: 1, label: t('shell.toolbar.filter.flagPicked') },
+            { value: -1, label: t('shell.toolbar.filter.flagRejected') },
+            { value: FLAG_FILTER_NOT_REJECTED, label: t('shell.toolbar.filter.flagNotRejected') },
+            { value: FLAG_FILTER_NOT_PICKED, label: t('shell.toolbar.filter.flagNotPicked') }
           ]}
           onChange={(value) => patch({ flag: value })}
           open={filterMenu === 'flag'}
           onOpen={setFilterMenu}
-          title="按旗标筛选"
+          title={t('shell.toolbar.filter.flagTitle')}
         />
 
         {filter.missing && (
           <button
             className="btn btn-sm px-2"
             onClick={onClearMissing}
-            title="把文件已丢失的索引记录移出图库；磁盘上的原图不受影响，可撤销"
+            title={t('shell.toolbar.clearMissingTitle')}
           >
-            <Trash2 size={16} strokeWidth={1.75} /> 清理丢失记录
+            <Trash2 size={16} strokeWidth={1.75} /> {t('shell.toolbar.clearMissing')}
           </button>
         )}
 
@@ -464,9 +462,9 @@ export default function Toolbar({
               aiRule ? 'border-transparent bg-[var(--accent-soft)] text-[var(--accent-text)]' : ''
             }`}
             onClick={onOpenSmartFilter}
-            title="用一句话描述要挑哪些图，让大模型帮你筛（会调用模型）"
+            title={t('shell.toolbar.aiFilterTitle')}
           >
-            <Sparkles size={16} strokeWidth={1.75} /> AI 筛选
+            <Sparkles size={16} strokeWidth={1.75} /> {t('shell.toolbar.aiFilter')}
           </button>
         )}
 
@@ -484,7 +482,7 @@ export default function Toolbar({
             }`}
             onClick={() => setColorOpen((open) => !open)}
             aria-expanded={colorOpen}
-            title="按照片画面的主色筛图，点开选一个色块"
+            title={t('shell.toolbar.colorFilterTitle')}
           >
             <span
               className="w-[10px] h-[10px] rounded-full shrink-0"
@@ -493,7 +491,7 @@ export default function Toolbar({
                 boxShadow: '0 0 0 1px rgba(255,255,255,0.18)'
               }}
             />
-            主色
+            {t('shell.toolbar.colorFilter')}
             {colorOpen ? <ChevronUp size={14} strokeWidth={1.75} /> : <ChevronDown size={14} strokeWidth={1.75} />}
           </button>
           {filter.colorFamily && (
@@ -504,8 +502,8 @@ export default function Toolbar({
                 patch({ colorFamily: null })
                 setColorOpen(false)
               }}
-              title="清除主色筛选"
-              aria-label="清除主色筛选"
+              title={t('shell.toolbar.colorClear')}
+              aria-label={t('shell.toolbar.colorClear')}
             >
               <X size={12} strokeWidth={2} />
             </button>
@@ -528,7 +526,7 @@ export default function Toolbar({
           <button
             className="btn btn-sm px-2 max-w-[260px] border-transparent bg-[var(--accent-soft)] text-[var(--accent-text)]"
             onClick={onClearAi}
-            title={`AI 筛选：${aiRule}（点击取消）`}
+            title={t('shell.toolbar.aiRuleTitle', { rule: aiRule })}
           >
             <Sparkles size={16} strokeWidth={1.75} />
             <span className="truncate">{aiRule}</span>
@@ -542,16 +540,16 @@ export default function Toolbar({
               <button
                 className="btn btn-sm px-2"
                 onClick={onRetryErrors}
-                title="重新读取这批文件，修好的会自动回到图库"
+                title={t('shell.toolbar.retryTitle')}
               >
-                <RefreshCw size={16} strokeWidth={1.75} /> 重试这 {total} 张
+                <RefreshCw size={16} strokeWidth={1.75} /> {t('shell.toolbar.retry', { total })}
               </button>
             )}
             <button
               className="btn btn-sm px-2 border-[var(--danger-border)] text-[var(--danger-text)]"
               onClick={() => patch({ errors: false })}
             >
-              导入异常
+              {t('shell.toolbar.errors')}
               <X size={16} strokeWidth={1.75} />
             </button>
           </>
@@ -565,7 +563,7 @@ export default function Toolbar({
               onFilter(clearFilter(filter))
             }}
           >
-            <X size={16} strokeWidth={1.75} /> 清除筛选
+            <X size={16} strokeWidth={1.75} /> {t('shell.toolbar.clearFilters')}
           </button>
         )}
 
@@ -575,7 +573,7 @@ export default function Toolbar({
               <input
                 autoFocus
                 className="input h-7 w-[150px] fs-2"
-                placeholder="智能文件夹名称"
+                placeholder={t('shell.toolbar.smartName')}
                 value={smartName}
                 onChange={(e) => setSmartName(e.target.value)}
                 onKeyDown={(e) => {
@@ -587,7 +585,7 @@ export default function Toolbar({
                 }}
               />
               <button className="btn btn-sm px-2" onClick={commitSmart}>
-                保存
+                {t('common.save')}
               </button>
             </>
           ) : (
@@ -595,9 +593,9 @@ export default function Toolbar({
               className="btn btn-sm btn-ghost px-2"
               disabled={!hasFilter}
               onClick={() => setSaving(true)}
-              title="把当前筛选条件保存成智能文件夹"
+              title={t('shell.toolbar.saveSmartTitle')}
             >
-              <Save size={16} strokeWidth={1.75} /> 保存筛选
+              <Save size={16} strokeWidth={1.75} /> {t('shell.toolbar.saveSmart')}
             </button>
           )}
         </div>
@@ -606,7 +604,7 @@ export default function Toolbar({
           {colorOpen && (
             <div className="mt-2 rounded-2xl border border-[var(--border)] bg-[var(--panel)] px-3 py-2">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="fs-1 text-[var(--faint)]">按照片画面的主色筛图：</span>
+                <span className="fs-1 text-[var(--faint)]">{t('shell.toolbar.colorPanelLabel')}</span>
                 <button
                   className={`h-[24px] px-2 rounded-lg border fs-2 transition-colors ${
                     filter.colorFamily
@@ -615,7 +613,7 @@ export default function Toolbar({
                   }`}
                   onClick={() => patch({ colorFamily: null })}
                 >
-                  不限
+                  {t('shell.toolbar.colorAny')}
                 </button>
                 {COLOR_OPTIONS.map((option) => {
                   const active = filter.colorFamily === option.value
@@ -637,7 +635,7 @@ export default function Toolbar({
                 })}
               </div>
               <div className="mt-1.5 fs-1 leading-4 text-[var(--faint)]">
-                主色是导入照片时从画面里提取的。点一个色块，只留下以这个色系为主的照片；再点同一个色块或「不限」就取消。这个条件也会一起存进智能文件夹。
+                {t('shell.toolbar.colorHelp')}
               </div>
             </div>
           )}
@@ -649,22 +647,22 @@ export default function Toolbar({
           className="flex flex-wrap items-center gap-2 mt-2 rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-2.5 py-1.5"
           style={{ boxShadow: 'inset 2px 0 0 var(--accent)' }}
         >
-          <span className="fs-2 text-[var(--accent-text)]">已选 {selectedIds.length} 张</span>
+          <span className="fs-2 text-[var(--accent-text)]">{t('shell.toolbar.selected', { count: selectedIds.length })}</span>
           {trashView ? (
             <div className="ml-auto flex items-center gap-1">
               <button
                 className="btn btn-sm btn-ghost px-2"
                 onClick={onRestoreSelected}
-                title="把选中的照片恢复到主图库"
+                title={t('shell.toolbar.restoreTitle')}
               >
-                <RefreshCw size={16} strokeWidth={1.75} /> 恢复
+                <RefreshCw size={16} strokeWidth={1.75} /> {t('shell.toolbar.restore')}
               </button>
               <button
                 className="btn btn-sm btn-ghost btn-danger px-2"
                 onClick={onPurgeSelected}
-                title="删除记录与缩略图缓存；磁盘上的原图不受影响，且无法撤销"
+                title={t('shell.toolbar.purgeTitle')}
               >
-                <Trash2 size={16} strokeWidth={1.75} /> 彻底删除
+                <Trash2 size={16} strokeWidth={1.75} /> {t('shell.toolbar.purge')}
               </button>
             </div>
           ) : (
@@ -686,9 +684,9 @@ export default function Toolbar({
                   noteOpen ? 'border-[var(--accent)] text-[var(--accent-emphasis)]' : ''
                 }`}
                 onClick={() => setNoteOpen((open) => !open)}
-                title="给选中的照片批量写备注"
+                title={t('shell.toolbar.noteTitle')}
               >
-                <NotebookPen size={16} strokeWidth={1.75} /> 备注
+                <NotebookPen size={16} strokeWidth={1.75} /> {t('shell.toolbar.note')}
               </button>
               {folders.length > 0 && (
                 <div className="flex items-center gap-1 pl-2 border-l border-[var(--border)]">
@@ -700,7 +698,7 @@ export default function Toolbar({
                       if (e.target.value) onAddToFolder(Number(e.target.value))
                     }}
                   >
-                    <option value="">加入文件夹</option>
+                    <option value="">{t('shell.toolbar.addToFolder')}</option>
                     {folders.map((f) => (
                       <option key={f.id} value={f.id}>
                         {f.name}
@@ -712,21 +710,21 @@ export default function Toolbar({
               <div className="flex items-center gap-1 pl-2 border-l border-[var(--border)]">
                 <button
                   className="w-[20px] fs-2 text-[var(--success)] hover:text-[var(--text)]"
-                  title="标为留用"
+                  title={t('shell.toolbar.flagPick')}
                   onClick={() => onFlagSelected(1)}
                 >
                   ✓
                 </button>
                 <button
                   className="w-[20px] fs-2 text-[var(--danger-text)] hover:text-[var(--text)]"
-                  title="标为淘汰"
+                  title={t('shell.toolbar.flagReject')}
                   onClick={() => onFlagSelected(-1)}
                 >
                   ✕
                 </button>
                 <button
                   className="w-[20px] fs-2 text-[var(--muted)] hover:text-white"
-                  title="清除旗标"
+                  title={t('shell.toolbar.flagClear')}
                   onClick={() => onFlagSelected(0)}
                 >
                   –
@@ -736,32 +734,32 @@ export default function Toolbar({
                 <button
                   className="btn btn-sm btn-ghost px-2"
                   onClick={onSaveDraft}
-                  title="先存成「待交付」，之后在侧栏「选片交付」里生成浏览页"
+                  title={t('shell.toolbar.saveDraftTitle')}
                 >
-                  <Archive size={16} strokeWidth={1.75} /> 存为待交付
+                  <Archive size={16} strokeWidth={1.75} /> {t('shell.toolbar.saveDraft')}
                 </button>
                 <button
                   className="btn btn-sm btn-ghost px-2"
                   onClick={onExportPick}
-                  title="把选中的照片生成一个能直接点开的浏览页"
+                  title={t('shell.toolbar.exportPickTitle')}
                 >
-                  <FileImage size={16} strokeWidth={1.75} /> 生成浏览页
+                  <FileImage size={16} strokeWidth={1.75} /> {t('shell.toolbar.exportPick')}
                 </button>
                 <button
                   className="btn btn-sm btn-ghost px-2"
                   onClick={onExportFinals}
-                  title="按尺寸/质量导出 JPEG，或原样复制原件到文件夹"
+                  title={t('shell.toolbar.exportFinalsTitle')}
                 >
-                  <Download size={16} strokeWidth={1.75} /> 导出成品
+                  <Download size={16} strokeWidth={1.75} /> {t('shell.toolbar.exportFinals')}
                 </button>
                 {aiReady && canScore && (
                   <button
                     className="btn btn-sm btn-ghost px-2"
                     disabled={aiScoring}
                     onClick={onScoreSelected}
-                    title="用 AI 给选中的图评分（一次最多 12 张），结果会存进图库；本机模型不计额度"
+                    title={t('shell.toolbar.scoreTitle')}
                   >
-                    <Sparkles size={16} strokeWidth={1.75} /> {aiScoring ? '评分中…' : 'AI 评分'}
+                    <Sparkles size={16} strokeWidth={1.75} /> {aiScoring ? t('shell.toolbar.scoring') : t('shell.toolbar.score')}
                   </button>
                 )}
                 {aiReady && canAutoTag && onAutoTagSelected && (
@@ -769,25 +767,25 @@ export default function Toolbar({
                     className="btn btn-sm btn-ghost px-2"
                     disabled={aiAutoTagging}
                     onClick={onAutoTagSelected}
-                    title="AI 分类（自定义模型，最多 12 张）。比本地零样本准；本机模型不计额度，外部服务会计入额度。"
+                    title={t('shell.toolbar.autoTagTitle')}
                   >
-                    <Tag size={16} strokeWidth={1.75} /> {aiAutoTagging ? '分类中…' : 'AI 分类'}
+                    <Tag size={16} strokeWidth={1.75} /> {aiAutoTagging ? t('shell.toolbar.autoTagging') : t('shell.toolbar.autoTag')}
                   </button>
                 )}
                 {selectedIds.length >= 2 && (
                   <button
                     className="btn btn-sm btn-ghost px-2"
                     onClick={onStackSelected}
-                    title="把选中的照片堆成一组"
+                    title={t('shell.toolbar.stackTitle')}
                   >
-                    <Layers size={16} strokeWidth={1.75} /> 堆叠
+                    <Layers size={16} strokeWidth={1.75} /> {t('shell.toolbar.stack')}
                   </button>
                 )}
                 <button
                   className="btn btn-sm btn-ghost btn-danger px-2"
                   onClick={onDeleteSelected}
                 >
-                  <Trash2 size={16} strokeWidth={1.75} /> 移除
+                  <Trash2 size={16} strokeWidth={1.75} /> {t('shell.toolbar.remove')}
                 </button>
               </div>
             </>
@@ -796,7 +794,7 @@ export default function Toolbar({
             <div className="flex w-full items-center gap-2 border-t border-[var(--border)] pt-1.5">
               <input
                 className="input h-7 min-w-[160px] flex-1 fs-2"
-                placeholder={`写给这 ${selectedIds.length} 张的备注…`}
+                placeholder={t('shell.toolbar.notePlaceholder', { count: selectedIds.length })}
                 value={noteText}
                 onChange={(event) => setNoteText(event.target.value)}
                 onKeyDown={(event) => {
@@ -816,8 +814,8 @@ export default function Toolbar({
               />
               <div className="flex shrink-0 rounded-lg border border-[var(--border)] p-0.5">
                 {[
-                  { value: true, label: '追加' },
-                  { value: false, label: '替换' }
+                  { value: true, label: t('shell.toolbar.noteAppend') },
+                  { value: false, label: t('shell.toolbar.noteReplace') }
                 ].map((entry) => (
                   <button
                     key={entry.label}
@@ -828,7 +826,7 @@ export default function Toolbar({
                     }`}
                     onClick={() => setNoteAppend(entry.value)}
                     disabled={noteBusy}
-                    title={entry.value ? '接在已有备注后面，空备注直接写入' : '覆盖原有备注'}
+                    title={entry.value ? t('shell.toolbar.noteAppendTitle') : t('shell.toolbar.noteReplaceTitle')}
                   >
                     {entry.label}
                   </button>
@@ -839,11 +837,11 @@ export default function Toolbar({
                 disabled={!noteText.trim() || noteBusy}
                 onClick={() => void applyNote()}
               >
-                {noteBusy ? '写入中…' : '应用'}
+                {noteBusy ? t('shell.toolbar.noteBusy') : t('shell.toolbar.noteApply')}
               </button>
             </div>
           )}
-          <button className="btn btn-sm btn-ghost px-1.5" onClick={onClearSelection} title="取消选择">
+          <button className="btn btn-sm btn-ghost px-1.5" onClick={onClearSelection} title={t('shell.toolbar.clearSelection')}>
             <X size={16} strokeWidth={1.75} />
           </button>
         </div>
@@ -877,6 +875,7 @@ function FilterSelect<T extends string | number>({
   onOpen: (id: string | null) => void
   title?: string
 }) {
+  const { t } = useI18n()
   const active = value !== defaultValue
   const current = options.find((option) => option.value === value) ?? options[0]
   return (
@@ -914,8 +913,8 @@ function FilterSelect<T extends string | number>({
               onChange(defaultValue)
               onOpen(null)
             }}
-            title={`清除${label}筛选`}
-            aria-label={`清除${label}筛选`}
+            title={t('shell.toolbar.filter.clear', { label })}
+            aria-label={t('shell.toolbar.filter.clear', { label })}
           >
             <X size={12} strokeWidth={2} />
           </button>

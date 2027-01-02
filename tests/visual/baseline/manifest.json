@@ -49,7 +49,7 @@
       "id": "07-command-palette",
       "file": "07-command-palette.png",
       "description": "图库状态下按 Ctrl+K 打开的命令面板",
-      "state": "空查询：模式 3 项 + 动作 9 项，高亮第一项「切到图库」"
+      "state": "空查询：模式 3 项 + 动作 9 项，高亮第一项「切到图库」（英文基线为 Switch to Library）"
     },
     {
       "id": "08-onboarding-steps",
@@ -158,6 +158,12 @@
       "file": "25-settings-about.png",
       "description": "设置弹层 · 关于页顶部（版本与更新 / 诊断日志 / 本地使用统计开头）",
       "state": "24-settings-storage 后 → 切「关于」tab 并滚到顶部 → 拾帧 / 版本 0.10.1（脚本固定 FRAMEPICK_UPDATE_URL=off，开发态无更新入口）/ 诊断日志（说明 + 导出诊断日志 / 打开日志目录）/ 本地使用统计（说明 + 6 行统计开头）；随后滚到底截取 18-about-metrics"
+    },
+    {
+      "id": "26-help-dialog",
+      "file": "26-help-dialog.png",
+      "description": "帮助弹窗（使用说明：三分钟上手 / 常用快捷键 19 行 / 大图说明 / 常见问题 5 组）",
+      "state": "07-command-palette 后（命令面板仍开着）在输入框填入「打开帮助」（en: Open help）→ 列表首项为该动作 → Enter 执行 → 帮助弹窗打开（滚动区停在顶部）：标题「使用说明」+ 三分钟上手 3 条 + 常用快捷键 19 行（含 {mod} 模板：mac ⌘ / 其他 Ctrl）+ 大图说明段 + 滚动区底部露出的「常见问题」标题 + 底部「在浏览器中打开完整文档 ↗」「关闭」；截图后 Esc 关闭"
     }
   ]
 }

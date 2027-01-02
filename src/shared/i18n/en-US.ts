@@ -2,10 +2,18 @@ import type { MessageKey } from './zh-CN'
 import { enCommon } from './en/common.ts'
 import { enSettingsAi } from './en/settings-ai.ts'
 import { enSettingsData } from './en/settings-data.ts'
+import { enShell } from './en/shell.ts'
+import { enSidebar } from './en/sidebar.ts'
+import { enToolbar } from './en/toolbar.ts'
+import { enDialogs } from './en/dialogs.ts'
 
 // Record<MessageKey, string> 让缺 key / 多 key / 拼错 key 在 typecheck 直接报错
 export const enUS: Record<MessageKey, string> = {
   ...enCommon,
   ...enSettingsAi,
-  ...enSettingsData
+  ...enSettingsData,
+  ...enShell,
+  ...enSidebar,
+  ...enToolbar,
+  ...enDialogs
 }

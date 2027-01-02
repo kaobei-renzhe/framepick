@@ -1,3 +1,5 @@
+import { useI18n } from '../hooks/useI18n'
+
 interface LogoProps {
   size?: number
   className?: string
@@ -11,8 +13,9 @@ interface LogoProps {
  * 避免 28px 时糊成一片。
  */
 export default function Logo({ size = 28, className = '', decorative = false }: LogoProps) {
+  const { t } = useI18n()
   const detailed = size >= 44
-  const a11y = decorative ? {} : { role: 'img' as const, 'aria-label': '拾帧' }
+  const a11y = decorative ? {} : { role: 'img' as const, 'aria-label': t('app.name') }
   return (
     <svg width={size} height={size} viewBox="0 0 512 512" className={className} {...a11y}>
       <defs>

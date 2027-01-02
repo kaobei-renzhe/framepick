@@ -23,6 +23,7 @@ export function setLocale(next: Locale): void {
   const changed = next !== locale
   locale = next
   if (typeof document !== 'undefined') document.documentElement.lang = locale
+  if (typeof document !== 'undefined') document.title = translate(locale, 'app.name')
   try {
     localStorage.setItem(CACHE_KEY, locale)
   } catch {

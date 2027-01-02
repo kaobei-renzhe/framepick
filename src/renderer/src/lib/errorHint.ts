@@ -1,24 +1,27 @@
+import { translate, type Locale, type MessageKey } from '@shared/i18n'
+import { getLocale } from './i18n'
+
 /** 错误关键词 → 用户能看懂的话 + 下一步（一句话，塞得进纯文本 toast） */
-const HINTS: Array<{ keywords: string[]; hint: string }> = [
+const HINTS: Array<{ keywords: string[]; hintKey: MessageKey }> = [
   {
     keywords: ['heic', 'heif', 'hevc'],
-    hint: 'HEIC 需要系统解码器：Windows 设置 → 应用 → 可选功能 → 安装「HEIF 图像扩展」'
+    hintKey: 'error.hint.heic'
   },
   {
     keywords: ['enospc', '空间不足', 'no space'],
-    hint: '磁盘空间不够，清理后再试'
+    hintKey: 'error.hint.noSpace'
   },
   {
     keywords: ['eacces', 'permission denied', '拒绝访问'],
-    hint: '没有权限访问这个位置，换个目录或检查文件占用'
+    hintKey: 'error.hint.permission'
   },
   {
     keywords: ['模型下载', '下载失败', 'download'],
-    hint: '模型下载失败，检查网络后重试；也可换镜像源'
+    hintKey: 'error.hint.modelDownload'
   },
   {
     keywords: ['econnreset', 'etimedout', 'enotfound', '网络', 'network'],
-    hint: '连不上服务，检查网络或代理后重试'
+    hintKey: 'error.hint.network'
   }
 ]
 
@@ -26,13 +29,13 @@ const HINTS: Array<{ keywords: string[]; hint: string }> = [
 const CANCEL_KEYWORDS = ['取消', 'cancelled', 'abort']
 
 /** 原始错误 → 用户能看懂的话 + 下一步（一句话，塞得进 toast） */
-export function friendlyError(raw: string): string {
+export function friendlyError(raw: string, locale: Locale = getLocale()): string {
   const text = String(raw ?? '')
   const lower = text.toLowerCase()
   // 取消优先判定：否则"模型下载已取消"会被翻译成下载失败
   if (CANCEL_KEYWORDS.some((keyword) => lower.includes(keyword))) return text
   const rule = HINTS.find((entry) => entry.keywords.some((keyword) => lower.includes(keyword)))
-  return rule ? rule.hint : text
+  return rule ? translate(locale, rule.hintKey) : text
 }
 
 /** 从 unknown 错误里取出干净的文本：剥 IPC 前缀 + 剥 Error: 前缀 */
@@ -47,6 +50,6 @@ export function errorText(error: unknown): string {
 }
 
 /** 一步到位：unknown 错误 → 可直接 notify 的人话 */
-export function explainError(error: unknown): string {
-  return friendlyError(errorText(error))
+export function explainError(error: unknown, locale: Locale = getLocale()): string {
+  return friendlyError(errorText(error), locale)
 }
