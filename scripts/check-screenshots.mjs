@@ -272,7 +272,7 @@ const SCENES = [
     file: '25-settings-about.png',
     description: '设置弹层 · 关于页顶部（版本与更新 / 诊断日志 / 本地使用统计开头）',
     state:
-      '24-settings-storage 后 → 切「关于」tab 并滚到顶部 → 拾帧 / 版本 0.10.1 / 检查更新按钮 / 诊断日志（说明 + 导出诊断日志 / 打开日志目录）/ 本地使用统计（说明 + 6 行统计开头）；随后滚到底截取 18-about-metrics',
+      '24-settings-storage 后 → 切「关于」tab 并滚到顶部 → 拾帧 / 版本 0.10.1（脚本固定 FRAMEPICK_UPDATE_URL=off，开发态无更新入口）/ 诊断日志（说明 + 导出诊断日志 / 打开日志目录）/ 本地使用统计（说明 + 6 行统计开头）；随后滚到底截取 18-about-metrics',
     en: true
   }
 ]
@@ -712,7 +712,10 @@ try {
   const childEnv = {
     ...process.env,
     IMAGENEST_USER_DATA: userData,
-    IMAGENEST_DEBUG_PORT: String(pagePort)
+    IMAGENEST_DEBUG_PORT: String(pagePort),
+    // 更新入口固定关闭（updatesEnabled() 恒 false）：是否打包 / 宿主环境变量在不同执行环境可能不同，
+    // 6-E 验收时曾出现一端显示「检查更新」按钮、另一端不显示的 25-settings-about 环境差异；off 让关于页顶部恒定。
+    FRAMEPICK_UPDATE_URL: 'off'
     // 不设 LUNARIS_HEADLESS：隐藏窗口下遇到全屏弹层叠加时 CDP 截图实测会阻塞上百秒，
     // 可见窗口（show: true）出帧稳定，单次全流程可压到 1 分钟内。
   }
