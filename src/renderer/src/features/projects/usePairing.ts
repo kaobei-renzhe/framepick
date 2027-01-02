@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { PairCandidate, ProjectPhoto } from '@shared/types'
 import { explainError } from '../../lib/errorHint'
-import { PROJECTS_COPY } from './copy'
+import { useI18n } from '../../hooks/useI18n'
 import type { ProjectsController } from './useProjects'
 
 export type PairingTab = 'pending' | 'paired'
@@ -12,6 +12,7 @@ export function usePairing(
   onChanged?: () => void,
   onNotify?: (text: string) => void
 ) {
+  const { t } = useI18n()
   const loadPhotos = controller.photos
   const loadCandidates = controller.candidates
   const [loading, setLoading] = useState(true)
@@ -50,7 +51,7 @@ export function usePairing(
         setSkippedIds(new Set())
       })
       .catch((err) => {
-        if (!cancelled) setError(PROJECTS_COPY.pairingLoadError(explainError(err)))
+        if (!cancelled) setError(t('flow.projects.pairingLoadError', { message: explainError(err) }))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -58,7 +59,7 @@ export function usePairing(
     return () => {
       cancelled = true
     }
-  }, [projectId, loadPhotos])
+  }, [projectId, loadPhotos, t])
 
   useEffect(() => {
     if (tab !== 'pending' || currentId === null) {
@@ -76,7 +77,7 @@ export function usePairing(
       .catch((err) => {
         if (cancelled) return
         setCandidates([])
-        setError(PROJECTS_COPY.pairingLoadError(explainError(err)))
+        setError(t('flow.projects.pairingLoadError', { message: explainError(err) }))
       })
       .finally(() => {
         if (!cancelled) setCandidatesLoading(false)
@@ -84,7 +85,7 @@ export function usePairing(
     return () => {
       cancelled = true
     }
-  }, [tab, currentId, projectId, loadCandidates, tick])
+  }, [tab, currentId, projectId, loadCandidates, tick, t])
 
   const pending = useMemo(
     () => retouched.filter((item) => item.derivedFrom === null),
@@ -130,10 +131,10 @@ export function usePairing(
       setCurrentId(next?.id ?? null)
       setTick((value) => value + 1)
       const originalName = originals.find((item) => item.id === originalId)?.name ?? ''
-      onNotify?.(PROJECTS_COPY.pairingPairedToast(originalName))
+      onNotify?.(t('flow.projects.pairingPairedToast', { name: originalName }))
       onChanged?.()
     } catch (err) {
-      setError(PROJECTS_COPY.pairingPairFailed(explainError(err)))
+      setError(t('flow.projects.pairingPairFailed', { message: explainError(err) }))
     } finally {
       setBusy(false)
     }
@@ -164,7 +165,7 @@ export function usePairing(
       await reloadPhotos()
       setTick((value) => value + 1)
       const originalName = originals.find((item) => item.id === originalId)?.name ?? ''
-      onNotify?.(PROJECTS_COPY.pairingPairedToast(originalName))
+      onNotify?.(t('flow.projects.pairingPairedToast', { name: originalName }))
       onChanged?.()
     } finally {
       setBusy(false)
@@ -179,7 +180,7 @@ export function usePairing(
       await controller.unpair({ projectId, retouchedId })
       await reloadPhotos()
       setTick((value) => value + 1)
-      onNotify?.(PROJECTS_COPY.pairingUnpairedToast)
+      onNotify?.(t('flow.projects.pairingUnpairedToast'))
       onChanged?.()
     } finally {
       setBusy(false)

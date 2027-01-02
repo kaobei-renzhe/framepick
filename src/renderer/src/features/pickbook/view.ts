@@ -1,6 +1,7 @@
 import type { PickExportProgress, PickExportResult } from '@shared/types'
+import { translate, type Locale } from '@shared/i18n'
 import { formatBytes } from '../../lib/format'
-import { PICKBOOK_UI_COPY } from './copy'
+import { getLocale } from '../../lib/i18n'
 
 export const SPLIT_SUGGEST_COUNT = 300
 export const SPLIT_SUGGEST_BYTES = 20 * 1024 * 1024
@@ -15,12 +16,20 @@ export function isExportCancelled(error: unknown): boolean {
   return false
 }
 
-export function progressText(progress: PickExportProgress | null): string {
-  if (!progress) return PICKBOOK_UI_COPY.progressPreparing
-  if (progress.phase === 'compose') return PICKBOOK_UI_COPY.progressCompose
-  if (progress.phase === 'write') return PICKBOOK_UI_COPY.progressWrite
-  if (progress.phase === 'render') return PICKBOOK_UI_COPY.progressRender(progress.done, progress.total)
-  return PICKBOOK_UI_COPY.progressHtml
+export function progressText(
+  progress: PickExportProgress | null,
+  locale: Locale = getLocale()
+): string {
+  if (!progress) return translate(locale, 'flow.pickbook.progressPreparing')
+  if (progress.phase === 'compose') return translate(locale, 'flow.pickbook.progressCompose')
+  if (progress.phase === 'write') return translate(locale, 'flow.pickbook.progressWrite')
+  if (progress.phase === 'render') {
+    return translate(locale, 'flow.pickbook.progressRender', {
+      done: progress.done,
+      total: progress.total
+    })
+  }
+  return translate(locale, 'flow.pickbook.progressHtml')
 }
 
 /** 进度条百分比：PDF 按阶段分段（render 0–70 / compose 70–90 / write 90–100），HTML 保持原算法 */
@@ -33,19 +42,32 @@ export function exportPercent(progress: PickExportProgress | null): number {
   return Math.round(ratio * 100)
 }
 
-export function resultSummary(result: PickExportResult): string {
+export function resultSummary(result: PickExportResult, locale: Locale = getLocale()): string {
   const size = formatBytes(result.bytes)
-  if (result.format === 'pdf') return PICKBOOK_UI_COPY.resultPdf(result.count, size, result.pages ?? 1)
-  return PICKBOOK_UI_COPY.resultHtml(result.count, size)
+  if (result.format === 'pdf') {
+    return translate(locale, 'flow.pickbook.resultPdf', {
+      count: result.count,
+      size,
+      pages: result.pages ?? 1
+    })
+  }
+  return translate(locale, 'flow.pickbook.resultHtml', { count: result.count, size })
 }
 
-export function pickExportNotice(result: PickExportResult): string {
+export function pickExportNotice(result: PickExportResult, locale: Locale = getLocale()): string {
   const size = formatBytes(result.bytes)
-  const failed = result.failed.length ? PICKBOOK_UI_COPY.noticeFailed(result.failed.length) : ''
+  const failed = result.failed.length
+    ? translate(locale, 'flow.pickbook.noticeFailed', { count: result.failed.length })
+    : ''
   if (result.format === 'pdf') {
-    return `${PICKBOOK_UI_COPY.noticePdf(result.count, size, result.pages ?? 1)}${failed}`
+    const notice = translate(locale, 'flow.pickbook.noticePdf', {
+      count: result.count,
+      size,
+      pages: result.pages ?? 1
+    })
+    return `${notice}${failed}`
   }
-  return `${PICKBOOK_UI_COPY.noticeHtml(result.count, size)}${failed}`
+  return `${translate(locale, 'flow.pickbook.noticeHtml', { count: result.count, size })}${failed}`
 }
 
 export function shouldSuggestSplit(count: number, bytes: number): boolean {

@@ -6,43 +6,62 @@ import type {
   ProjectPhoto,
   ProjectStats
 } from '@shared/types'
-import { PROJECTS_COPY } from './copy'
+import { translate, type Locale, type MessageKey } from '@shared/i18n'
+import { getLocale } from '../../lib/i18n'
 
 export type ProjectFlowKey = 'originals' | 'retouchedOriginals' | 'selected' | 'delivered'
 
 const FLOW_KEYS: ProjectFlowKey[] = ['originals', 'retouchedOriginals', 'selected', 'delivered']
 const CHIP_IDS: ProjectChip[] = ['original', 'retouched', 'pending', 'delivered']
 
+const STEP_LABEL_KEY: Record<ProjectFlowKey, MessageKey> = { originals: 'flow.projects.steps.originals', retouchedOriginals: 'flow.projects.steps.retouchedOriginals', selected: 'flow.projects.steps.selected', delivered: 'flow.projects.steps.delivered' }
+
+const CHIP_LABEL_KEY: Record<ProjectChip, MessageKey> = { original: 'flow.projects.chips.original', retouched: 'flow.projects.chips.retouched', pending: 'flow.projects.chips.pending', delivered: 'flow.projects.chips.delivered' }
+
+const CHIP_EMPTY_KEY: Record<ProjectChip, MessageKey> = { original: 'flow.projects.photosEmpty.original', retouched: 'flow.projects.photosEmpty.retouched', pending: 'flow.projects.photosEmpty.pending', delivered: 'flow.projects.photosEmpty.delivered' }
+
+const SOURCE_BADGE_KEY: Record<string, MessageKey> = { explicit: 'flow.projects.sourceBadges.explicit', basename: 'flow.projects.sourceBadges.basename', exif: 'flow.projects.sourceBadges.exif', manual: 'flow.projects.sourceBadges.manual', pending: 'flow.projects.sourceBadges.pending' }
+
 export function projectFlowSteps(
-  stats: ProjectStats
+  stats: ProjectStats,
+  locale: Locale = getLocale()
 ): Array<{ key: ProjectFlowKey; label: string; value: number }> {
   return FLOW_KEYS.map((key) => ({
     key,
-    label: PROJECTS_COPY.steps[key],
+    label: translate(locale, STEP_LABEL_KEY[key]),
     value: stats[key]
   }))
 }
 
-export function projectChips(): Array<{ id: ProjectChip; label: string }> {
-  return CHIP_IDS.map((id) => ({ id, label: PROJECTS_COPY.chips[id] }))
+export function projectChips(
+  locale: Locale = getLocale()
+): Array<{ id: ProjectChip; label: string }> {
+  return CHIP_IDS.map((id) => ({ id, label: translate(locale, CHIP_LABEL_KEY[id]) }))
 }
 
-export function projectStatsLine(stats: ProjectStats): string {
-  return PROJECTS_COPY.statsLine(stats)
+export function projectStatsLine(stats: ProjectStats, locale: Locale = getLocale()): string {
+  return translate(locale, 'flow.projects.statsLine', {
+    originals: stats.originals,
+    retouchedOriginals: stats.retouchedOriginals,
+    selected: stats.selected,
+    delivered: stats.delivered
+  })
 }
 
-export function projectPhotoEmptyText(chip: ProjectChip): string {
-  return PROJECTS_COPY.photosEmpty[chip]
+export function projectPhotoEmptyText(chip: ProjectChip, locale: Locale = getLocale()): string {
+  return translate(locale, CHIP_EMPTY_KEY[chip])
 }
 
-export function ungroupedHintText(count: number): string {
-  return count > 0 ? PROJECTS_COPY.ungroupedHint : PROJECTS_COPY.ungroupedNone
+export function ungroupedHintText(count: number, locale: Locale = getLocale()): string {
+  return count > 0
+    ? translate(locale, 'flow.projects.ungroupedHint')
+    : translate(locale, 'flow.projects.ungroupedNone')
 }
 
-export function nameError(name: string): string | null {
+export function nameError(name: string, locale: Locale = getLocale()): string | null {
   const trimmed = name.trim()
-  if (!trimmed) return PROJECTS_COPY.nameRequired
-  if (trimmed.length > 120) return PROJECTS_COPY.nameTooLong
+  if (!trimmed) return translate(locale, 'flow.projects.nameRequired')
+  if (trimmed.length > 120) return translate(locale, 'flow.projects.nameTooLong')
   return null
 }
 
@@ -62,11 +81,18 @@ export function canSubmitEdit(name: string, note: string): boolean {
   return !nameError(name) && note.trim().length <= 500
 }
 
-export function importProgressText(progress: ImportProgress | null): string {
+export function importProgressText(
+  progress: ImportProgress | null,
+  locale: Locale = getLocale()
+): string {
   if (!progress || progress.phase === 'scanning' || progress.total === 0) {
-    return PROJECTS_COPY.importScanning
+    return translate(locale, 'flow.projects.importScanning')
   }
-  return PROJECTS_COPY.importProgress(progress.done, progress.total, progress.current)
+  return translate(locale, 'flow.projects.importProgress', {
+    done: progress.done,
+    total: progress.total,
+    current: progress.current ? ` · ${progress.current}` : ''
+  })
 }
 
 export function importPercent(progress: ImportProgress | null): number {
@@ -75,79 +101,104 @@ export function importPercent(progress: ImportProgress | null): number {
 }
 
 export function backfillSummaryLines(
-  report: BackfillReport
+  report: BackfillReport,
+  locale: Locale = getLocale()
 ): Array<{ key: string; text: string }> {
   const lines = [
     {
       key: 'claim',
-      text: PROJECTS_COPY.backfillClaimLine(
-        report.claimed,
-        report.linked.explicit,
-        report.linked.basename,
-        report.linked.exif
-      )
+      text: translate(locale, 'flow.projects.backfillClaimLine', {
+        claimed: report.claimed,
+        explicit: report.linked.explicit,
+        basename: report.linked.basename,
+        exif: report.linked.exif
+      })
     },
     {
       key: 'pending',
-      text: PROJECTS_COPY.backfillPendingLine(
-        report.pending,
-        report.ambiguous,
-        report.unmatched
-      )
+      text: translate(locale, 'flow.projects.backfillPendingLine', {
+        pending: report.pending,
+        ambiguous: report.ambiguous,
+        unmatched: report.unmatched
+      })
     },
-    { key: 'missing', text: PROJECTS_COPY.backfillMissingLine(report.originalsWithoutRetouched) },
-    { key: 'multi', text: PROJECTS_COPY.backfillMultiLine(report.multiPerOriginal) }
+    {
+      key: 'missing',
+      text: translate(locale, 'flow.projects.backfillMissingLine', {
+        count: report.originalsWithoutRetouched
+      })
+    },
+    {
+      key: 'multi',
+      text: translate(locale, 'flow.projects.backfillMultiLine', {
+        count: report.multiPerOriginal
+      })
+    }
   ]
   if (report.skippedExisting > 0) {
     lines.push({
       key: 'skippedExisting',
-      text: PROJECTS_COPY.backfillSkippedExistingLine(report.skippedExisting)
+      text: translate(locale, 'flow.projects.backfillSkippedExistingLine', {
+        count: report.skippedExisting
+      })
     })
   }
   if (report.skippedOriginal > 0) {
     lines.push({
       key: 'skippedOriginal',
-      text: PROJECTS_COPY.backfillSkippedOriginalLine(report.skippedOriginal)
+      text: translate(locale, 'flow.projects.backfillSkippedOriginalLine', {
+        count: report.skippedOriginal
+      })
     })
   }
   return lines
 }
 
 export function sourceBadgeText(
-  photo: Pick<ProjectPhoto, 'role' | 'linkMethod' | 'derivedFrom'>
+  photo: Pick<ProjectPhoto, 'role' | 'linkMethod' | 'derivedFrom'>,
+  locale: Locale = getLocale()
 ): string | null {
   if (photo.role !== 'retouched') return null
-  if (photo.derivedFrom === null || !photo.linkMethod) return PROJECTS_COPY.sourceBadges.pending
-  return PROJECTS_COPY.sourceBadges[photo.linkMethod] ?? PROJECTS_COPY.sourceBadges.pending
+  if (photo.derivedFrom === null || !photo.linkMethod) {
+    return translate(locale, 'flow.projects.sourceBadges.pending')
+  }
+  return translate(
+    locale,
+    SOURCE_BADGE_KEY[photo.linkMethod] ?? 'flow.projects.sourceBadges.pending'
+  )
 }
 
-export function candidateClueText(candidates: PairCandidate[]): string {
-  if (candidates.length === 0) return PROJECTS_COPY.pairingClueNone
+export function candidateClueText(candidates: PairCandidate[], locale: Locale = getLocale()): string {
+  if (candidates.length === 0) return translate(locale, 'flow.projects.pairingClueNone')
   const reason = candidates[0].reason ?? 'basename'
   if (reason === 'exif') {
     return candidates.length === 1
-      ? PROJECTS_COPY.pairingClueExifUnique
-      : PROJECTS_COPY.pairingClueExifMulti(candidates.length)
+      ? translate(locale, 'flow.projects.pairingClueExifUnique')
+      : translate(locale, 'flow.projects.pairingClueExifMulti', { count: candidates.length })
   }
   return candidates.length === 1
-    ? PROJECTS_COPY.pairingClueSameName(candidates[0].name)
-    : PROJECTS_COPY.pairingClueSameNameMulti(candidates.length)
+    ? translate(locale, 'flow.projects.pairingClueSameName', { name: candidates[0].name })
+    : translate(locale, 'flow.projects.pairingClueSameNameMulti', { count: candidates.length })
 }
 
-export function multiBadgeText(count: number): string | null {
-  return count >= 2 ? PROJECTS_COPY.multiRetouchedBadge(count) : null
+export function multiBadgeText(count: number, locale: Locale = getLocale()): string | null {
+  return count >= 2 ? translate(locale, 'flow.projects.multiRetouchedBadge', { count }) : null
 }
 
-export function existingRetouchedBadge(count: number): string | null {
-  return count > 0 ? PROJECTS_COPY.pairingCandidateExisting(count) : null
+export function existingRetouchedBadge(count: number, locale: Locale = getLocale()): string | null {
+  return count > 0 ? translate(locale, 'flow.projects.pairingCandidateExisting', { count }) : null
 }
 
-export function pairProgressText(remaining: number, total: number): string {
-  return PROJECTS_COPY.pairingProgress(remaining, total)
+export function pairProgressText(
+  remaining: number,
+  total: number,
+  locale: Locale = getLocale()
+): string {
+  return translate(locale, 'flow.projects.pairingProgress', { remaining, total })
 }
 
 export function confidenceText(confidence: number | null): string {
-  return confidence === null ? '' : PROJECTS_COPY.pairingConfidence(confidence)
+  return confidence === null ? '' : `${Math.round(confidence * 100)}%`
 }
 
 export function canBackfill(originals: number): boolean {

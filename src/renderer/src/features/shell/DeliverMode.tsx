@@ -9,7 +9,7 @@ import { pickExportNotice } from '../pickbook/view'
 import ProjectList from '../projects/ProjectList'
 import ProjectDetail from '../projects/ProjectDetail'
 import { useProjects } from '../projects/useProjects'
-import { PROJECTS_COPY } from '../projects/copy'
+import { useI18n } from '../../hooks/useI18n'
 
 interface DeliverModeProps {
   hasLibrary: boolean
@@ -44,6 +44,7 @@ export default function DeliverMode({
   onBump,
   onModalChange
 }: DeliverModeProps) {
+  const { t } = useI18n()
   const [tab, setTab] = useState<DeliverTab>('projects')
   const [activeProjectId, setActiveProjectId] = useState<number | null>(null)
   const [projectDialogOpen, setProjectDialogOpen] = useState(false)
@@ -75,12 +76,12 @@ export default function DeliverMode({
     return (
       <div className="flex-1 min-h-0 border-t border-[var(--border)] bg-[var(--bg)] grid place-items-center">
         <div className="max-w-[420px] text-center">
-          <div className="fs-4 text-[var(--text)]">{PROJECTS_COPY.noLibraryTitle}</div>
+          <div className="fs-4 text-[var(--text)]">{t('flow.projects.noLibraryTitle')}</div>
           <div className="mt-1.5 fs-2 leading-5 text-[var(--faint)]">
-            {PROJECTS_COPY.noLibraryBody}
+            {t('flow.projects.noLibraryBody')}
           </div>
           <button type="button" className="btn mt-4 px-3" onClick={onBack}>
-            {PROJECTS_COPY.backToLibrary}
+            {t('flow.projects.backToLibrary')}
           </button>
         </div>
       </div>
@@ -93,7 +94,7 @@ export default function DeliverMode({
         <div
           className="flex h-[44px] shrink-0 items-center gap-1.5 border-b border-[var(--border)] bg-[var(--panel)] px-4"
           role="group"
-          aria-label={PROJECTS_COPY.tabsLabel}
+          aria-label={t('flow.projects.tabsLabel')}
         >
           {(['projects', 'sessions'] as const).map((id) => {
             const active = tab === id
@@ -110,7 +111,7 @@ export default function DeliverMode({
                     : 'btn-ghost text-[var(--muted)]'
                 }`}
               >
-                {id === 'projects' ? PROJECTS_COPY.tabProjects : PROJECTS_COPY.tabSessions}
+                {id === 'projects' ? t('flow.projects.tabProjects') : t('flow.projects.tabSessions')}
               </button>
             )
           })}

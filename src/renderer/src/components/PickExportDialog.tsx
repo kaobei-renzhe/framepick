@@ -1,17 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ChevronDown, ChevronUp, FolderOpen, ImagePlus, Palette, X } from 'lucide-react'
 import type { PickExportFormat, PickExportProgress, PickExportResult, PickWatermarkStyle, PickbookLocale } from '@shared/types'
-import {
-  PICK_WATERMARK_DEFAULT,
-  PICK_WATERMARK_POSITIONS,
-  normalizePickWatermark
-} from '@shared/pick'
+import { PICK_WATERMARK_DEFAULT, PICK_WATERMARK_POSITIONS, normalizePickWatermark } from '@shared/pick'
 import { useModalFocus } from '../hooks/useModalFocus'
 import { explainError } from '../lib/errorHint'
 import ExportFormatPicker from '../features/pickbook/ExportFormatPicker'
 import ExportResultPanel from '../features/pickbook/ExportResultPanel'
 import ExportRunPanel from '../features/pickbook/ExportRunPanel'
-import { PICKBOOK_UI_COPY } from '../features/pickbook/copy'
+import { useI18n } from '../hooks/useI18n'
 import { isExportCancelled } from '../features/pickbook/view'
 
 interface PickExportDialogProps {
@@ -39,6 +35,7 @@ export default function PickExportDialog({
   onClose,
   onExported
 }: PickExportDialogProps) {
+  const { t } = useI18n()
   const modalRef = useModalFocus<HTMLDivElement>()
   const [title, setTitle] = useState(defaultTitle)
   const [client, setClient] = useState(defaultClient ?? '')
@@ -146,7 +143,7 @@ export default function PickExportDialog({
         <div className="h-[46px] shrink-0 px-4 flex items-center gap-2 border-b border-[var(--border)]">
           <FolderOpen size={16} color="var(--accent-emphasis)" />
           <span id="pick-export-title" className="fs-4 font-bold">
-            {format === 'pdf' ? PICKBOOK_UI_COPY.dialogTitlePdf : PICKBOOK_UI_COPY.dialogTitleHtml}
+            {format === 'pdf' ? t('flow.pickbook.dialogTitlePdf') : t('flow.pickbook.dialogTitleHtml')}
           </span>
           <span className="fs-2 text-[var(--faint)]">已选 {itemIds.length} 张</span>
           <button
@@ -367,7 +364,7 @@ export default function PickExportDialog({
 
               {cancelledNotice && (
                 <div className="mt-3 rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-2 fs-2 leading-5 text-[var(--muted)]">
-                  {PICKBOOK_UI_COPY.cancelled}
+                  {t('flow.pickbook.cancelled')}
                 </div>
               )}
 
@@ -405,10 +402,10 @@ export default function PickExportDialog({
                   onClick={() => void run()}
                 >
                   {exporting
-                    ? PICKBOOK_UI_COPY.submitBusy
+                    ? t('flow.pickbook.submitBusy')
                     : format === 'pdf'
-                      ? PICKBOOK_UI_COPY.submitPdf
-                      : PICKBOOK_UI_COPY.submitHtml}
+                      ? t('flow.pickbook.submitPdf')
+                      : t('flow.pickbook.submitHtml')}
                 </button>
               </>
             )}

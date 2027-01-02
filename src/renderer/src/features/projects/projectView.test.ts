@@ -202,3 +202,20 @@ describe('回填摘要 / 来源徽标 / 配对线索', () => {
     expect(canBackfill(3)).toBe(true)
   })
 })
+
+describe('projectView English', () => {
+  it('returns English labels and text when locale is en-US', () => {
+    const photo = (overrides: Partial<ProjectPhoto>): Pick<ProjectPhoto, 'role' | 'linkMethod' | 'derivedFrom'> => ({ role: 'retouched', linkMethod: null, derivedFrom: null, ...overrides })
+    const candidate: PairCandidate = { itemId: 1, name: 'DSC001.jpg', reason: 'basename', alreadyRetouched: 0 }
+    const importing: ImportProgress = { phase: 'importing', total: 4, done: 1, remaining: 0, added: 0, skipped: 0, failed: 0, current: 'a.jpg', paused: false }
+    expect(projectFlowSteps(stats, 'en-US').map((step) => step.label)).toEqual(['Originals', 'Retouched', 'Selected', 'Delivered'])
+    expect(projectChips('en-US').map((item) => item.label)).toEqual(['Originals', 'Retouched', 'To retouch', 'Delivered'])
+    expect(projectStatsLine(stats, 'en-US')).toBe('Originals 5 · Retouched 3 · Selected 2 · Delivered 1')
+    expect(projectPhotoEmptyText('pending', 'en-US')).toBe('No originals waiting for retouching')
+    expect(ungroupedHintText(0, 'en-US')).toBe('All photos are in projects')
+    expect(nameError('', 'en-US')).toBe('Enter a project name')
+    expect(importProgressText(importing, 'en-US')).toBe('Importing 1 / 4 · a.jpg')
+    expect(sourceBadgeText(photo({ linkMethod: 'explicit', derivedFrom: 1 }), 'en-US')).toBe('Explicit')
+    expect(candidateClueText([candidate], 'en-US')).toBe('Same name as original DSC001.jpg')
+  })
+})

@@ -12,8 +12,8 @@ import type {
 import Progress from '../../components/Progress'
 import { useModalFocus } from '../../hooks/useModalFocus'
 import { explainError } from '../../lib/errorHint'
+import { useI18n } from '../../hooks/useI18n'
 import BundleResultPanel from './BundleResultPanel'
-import { DELIVERY_COPY } from './copy'
 import {
   canSubmitBundle,
   defaultScope,
@@ -35,6 +35,7 @@ export default function ProjectDeliverDialog({
   onClose,
   onDelivered
 }: ProjectDeliverDialogProps) {
+  const { t, locale } = useI18n()
   const modalRef = useModalFocus<HTMLDivElement>()
   const selected = retouchedSelectedCount(retouched)
   const all = retouched.length
@@ -91,7 +92,7 @@ export default function ProjectDeliverDialog({
       setResult(outcome)
       onDelivered()
     } catch (err) {
-      setError(DELIVERY_COPY.bundleFailed(explainError(err)))
+      setError(t('flow.delivery.bundleFailed', { message: explainError(err) }))
     } finally {
       setRunning(false)
       setProgress(null)
@@ -114,7 +115,7 @@ export default function ProjectDeliverDialog({
       >
         <div className="flex h-[48px] shrink-0 items-center gap-2 border-b border-[var(--border)] px-4">
           <span id="project-deliver-title" className="fs-4 font-bold">
-            {DELIVERY_COPY.dialogTitle}
+            {t('flow.delivery.dialogTitle')}
           </span>
           <span className="truncate fs-2 text-[var(--faint)]">
             {project.name}
@@ -125,8 +126,8 @@ export default function ProjectDeliverDialog({
             className="btn btn-sm btn-ghost ml-auto px-1.5"
             onClick={close}
             disabled={running}
-            title={DELIVERY_COPY.close}
-            aria-label={DELIVERY_COPY.close}
+            title={t('flow.delivery.close')}
+            aria-label={t('flow.delivery.close')}
           >
             <X size={16} />
           </button>
@@ -137,14 +138,14 @@ export default function ProjectDeliverDialog({
             <BundleResultPanel result={result} onClose={close} />
           ) : (
             <div className="space-y-3">
-              <p className="fs-2 leading-5 text-[var(--muted)]">{DELIVERY_COPY.intro}</p>
+              <p className="fs-2 leading-5 text-[var(--muted)]">{t('flow.delivery.intro')}</p>
 
               <div>
-                <div className="fs-2 font-bold text-[var(--text)]">{DELIVERY_COPY.scopeTitle}</div>
+                <div className="fs-2 font-bold text-[var(--text)]">{t('flow.delivery.scopeTitle')}</div>
                 <div
                   className="mt-1.5 space-y-1.5"
                   role="group"
-                  aria-label={DELIVERY_COPY.scopeTitle}
+                  aria-label={t('flow.delivery.scopeTitle')}
                 >
                   <label className="flex items-start gap-2 rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-2">
                     <input
@@ -158,12 +159,12 @@ export default function ProjectDeliverDialog({
                     />
                     <span className="min-w-0">
                       <span className="block fs-2 text-[var(--text)]">
-                        {scopeLabel('selected', selected)}
+                        {scopeLabel('selected', selected, locale)}
                       </span>
                       <span className="block fs-1 text-[var(--faint)]">
                         {selected === 0
-                          ? DELIVERY_COPY.scopeDisabledHint
-                          : DELIVERY_COPY.scopeSelectedHint}
+                          ? t('flow.delivery.scopeDisabledHint')
+                          : t('flow.delivery.scopeSelectedHint')}
                       </span>
                     </span>
                   </label>
@@ -179,10 +180,10 @@ export default function ProjectDeliverDialog({
                     />
                     <span className="min-w-0">
                       <span className="block fs-2 text-[var(--text)]">
-                        {scopeLabel('all', all)}
+                        {scopeLabel('all', all, locale)}
                       </span>
                       <span className="block fs-1 text-[var(--faint)]">
-                        {DELIVERY_COPY.scopeAllHint}
+                        {t('flow.delivery.scopeAllHint')}
                       </span>
                     </span>
                   </label>
@@ -190,16 +191,16 @@ export default function ProjectDeliverDialog({
               </div>
 
               <div className="rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-2.5">
-                <div className="fs-2 text-[var(--text)]">{DELIVERY_COPY.settingsTitle}</div>
+                <div className="fs-2 text-[var(--text)]">{t('flow.delivery.settingsTitle')}</div>
                 <div className="mt-1 fs-2 text-[var(--muted)]">
-                  {defaults ? settingsSummary(defaults) : DELIVERY_COPY.settingsLoading}
+                  {defaults ? settingsSummary(defaults, locale) : t('flow.delivery.settingsLoading')}
                 </div>
                 <div className="mt-1 fs-1 leading-4 text-[var(--faint)]">
-                  {DELIVERY_COPY.settingsHint}
+                  {t('flow.delivery.settingsHint')}
                 </div>
               </div>
 
-              <p className="fs-2 leading-5 text-[var(--muted)]">{DELIVERY_COPY.bundleNote}</p>
+              <p className="fs-2 leading-5 text-[var(--muted)]">{t('flow.delivery.bundleNote')}</p>
 
               <label className="flex items-start gap-2">
                 <input
@@ -211,10 +212,10 @@ export default function ProjectDeliverDialog({
                 />
                 <span>
                   <span className="block fs-2 text-[var(--text)]">
-                    {DELIVERY_COPY.markDeliveredTitle}
+                    {t('flow.delivery.markDeliveredTitle')}
                   </span>
                   <span className="block fs-1 text-[var(--faint)]">
-                    {DELIVERY_COPY.markDeliveredHint}
+                    {t('flow.delivery.markDeliveredHint')}
                   </span>
                 </span>
               </label>
@@ -224,10 +225,10 @@ export default function ProjectDeliverDialog({
                   <div className="flex items-center justify-between fs-2 text-[var(--muted)]">
                     <span className="flex items-center gap-1.5">
                       <Loader2 size={14} className="animate-spin" />
-                      {DELIVERY_COPY.runningTitle}
+                      {t('flow.delivery.runningTitle')}
                     </span>
                     <span className="tabular-nums">
-                      {progress ? `${progress.done}/${progress.total}` : DELIVERY_COPY.preparing}
+                      {progress ? `${progress.done}/${progress.total}` : t('flow.delivery.preparing')}
                     </span>
                   </div>
                   <Progress
@@ -236,11 +237,11 @@ export default function ProjectDeliverDialog({
                         ? Math.round((progress.done / progress.total) * 100)
                         : 0
                     }
-                    label={DELIVERY_COPY.progressLabel}
+                    label={t('flow.delivery.progressLabel')}
                     className="mt-2"
                   />
                   <div className="mt-1.5 truncate fs-1 text-[var(--faint)]">
-                    {progress?.current || DELIVERY_COPY.preparing}
+                    {progress?.current || t('flow.delivery.preparing')}
                   </div>
                 </div>
               )}
@@ -257,7 +258,7 @@ export default function ProjectDeliverDialog({
         {!result && (
           <div className="flex shrink-0 items-center justify-end gap-1.5 border-t border-[var(--border)] px-4 py-2.5">
             <button type="button" className="btn btn-sm btn-ghost px-2.5" onClick={close} disabled={running}>
-              {DELIVERY_COPY.cancel}
+              {t('flow.delivery.cancel')}
             </button>
             <button
               type="button"
@@ -265,7 +266,7 @@ export default function ProjectDeliverDialog({
               disabled={running || !defaults || !canSubmitBundle(scope, selected, all)}
               onClick={() => void submit()}
             >
-              {running ? DELIVERY_COPY.submitting : DELIVERY_COPY.submit}
+              {running ? t('flow.delivery.submitting') : t('flow.delivery.submit')}
             </button>
           </div>
         )}

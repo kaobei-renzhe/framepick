@@ -6,7 +6,7 @@ import type { BackfillInput, BackfillReport, ImportProgress } from '@shared/type
 import { Button, Modal } from '../../components/ui'
 import Progress from '../../components/Progress'
 import { explainError } from '../../lib/errorHint'
-import { PROJECTS_COPY } from './copy'
+import { useI18n } from '../../hooks/useI18n'
 import { backfillSummaryLines, importPercent, importProgressText } from './projectView'
 
 interface RetouchedBackfillDialogProps {
@@ -28,6 +28,7 @@ export default function RetouchedBackfillDialog({
   onDone,
   onGoPairing
 }: RetouchedBackfillDialogProps) {
+  const { t, locale } = useI18n()
   const [phase, setPhase] = useState<BackfillPhase>('claim')
   const [result, setResult] = useState<BackfillReport | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -39,7 +40,7 @@ export default function RetouchedBackfillDialog({
   const start = async (paths: string[]): Promise<void> => {
     if (phase === 'running') return
     if (paths.length === 0) {
-      setError(PROJECTS_COPY.backfillDropEmpty)
+      setError(t('flow.projects.backfillDropEmpty'))
       return
     }
     setPhase('running')
@@ -51,7 +52,7 @@ export default function RetouchedBackfillDialog({
       setPhase('done')
       onDone(report)
     } catch (err) {
-      setError(PROJECTS_COPY.backfillFailed(explainError(err)))
+      setError(t('flow.projects.backfillFailed', { message: explainError(err) }))
       setPhase('claim')
     }
   }
@@ -63,7 +64,7 @@ export default function RetouchedBackfillDialog({
       const picked = await window.api.pickFolder()
       if (picked) await start([picked])
     } catch (err) {
-      setError(PROJECTS_COPY.backfillFailed(explainError(err)))
+      setError(t('flow.projects.backfillFailed', { message: explainError(err) }))
     }
   }
 
@@ -75,7 +76,7 @@ export default function RetouchedBackfillDialog({
     const files = Array.from(event.dataTransfer?.files ?? [])
     const paths = files.map((file) => window.api.getPathForFile(file)).filter(Boolean)
     if (paths.length === 0) {
-      setError(PROJECTS_COPY.backfillDropEmpty)
+      setError(t('flow.projects.backfillDropEmpty'))
       return
     }
     void start(paths)
@@ -87,20 +88,20 @@ export default function RetouchedBackfillDialog({
     event.nativeEvent.stopPropagation()
   }
 
-  const summaryLines = result ? backfillSummaryLines(result) : []
+  const summaryLines = result ? backfillSummaryLines(result, locale) : []
 
   return createPortal(
-    <Modal open onClose={close} title={PROJECTS_COPY.backfillTitle} showClose={phase !== 'running'}>
+    <Modal open onClose={close} title={t('flow.projects.backfillTitle')} showClose={phase !== 'running'}>
       {phase === 'claim' && (
         <div className="space-y-3">
-          <p className="fs-2 leading-5 text-[var(--muted)]">{PROJECTS_COPY.backfillHint}</p>
+          <p className="fs-2 leading-5 text-[var(--muted)]">{t('flow.projects.backfillHint')}</p>
           <Button
             variant="primary"
             className="px-3"
             icon={<FolderOpen size={14} />}
             onClick={() => void pickFolder()}
           >
-            {PROJECTS_COPY.pickRetouchedFolder}
+            {t('flow.projects.pickRetouchedFolder')}
           </Button>
           <div
             data-backfill-drop
@@ -111,8 +112,8 @@ export default function RetouchedBackfillDialog({
             onDrop={onDrop}
           >
             <Upload size={22} className="mx-auto text-[var(--faint)]" />
-            <div className="mt-2 fs-2 text-[var(--text)]">{PROJECTS_COPY.backfillDropTitle}</div>
-            <div className="mt-1 fs-1 text-[var(--faint)]">{PROJECTS_COPY.backfillDropSub}</div>
+            <div className="mt-2 fs-2 text-[var(--text)]">{t('flow.projects.backfillDropTitle')}</div>
+            <div className="mt-1 fs-1 text-[var(--faint)]">{t('flow.projects.backfillDropSub')}</div>
           </div>
           {error && (
             <div className="rounded-2xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-3 py-2 fs-2 leading-5 text-[var(--danger-text)]">
@@ -127,14 +128,14 @@ export default function RetouchedBackfillDialog({
           <div className="flex items-center gap-2 fs-2 text-[var(--muted)]">
             <Loader2 size={14} className="animate-spin" />
             <span>
-              {importProgress ? importProgressText(importProgress) : PROJECTS_COPY.backfillMatching}
+              {importProgress ? importProgressText(importProgress, locale) : t('flow.projects.backfillMatching')}
             </span>
           </div>
           {importProgress && (
             <div>
               <Progress
                 value={importPercent(importProgress)}
-                label={PROJECTS_COPY.importProgressLabel}
+                label={t('flow.projects.importProgressLabel')}
               />
               <div className="mt-1.5 flex items-center justify-between fs-1 text-[var(--faint)]">
                 <span className="truncate">{importProgress.current}</span>
@@ -149,7 +150,7 @@ export default function RetouchedBackfillDialog({
 
       {phase === 'done' && result && (
         <div className="space-y-3">
-          <div className="fs-3 text-[var(--text)]">{PROJECTS_COPY.backfillSummaryTitle}</div>
+          <div className="fs-3 text-[var(--text)]">{t('flow.projects.backfillSummaryTitle')}</div>
           <div className="space-y-1.5 rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-3">
             {summaryLines.map((line) => (
               <div key={line.key} className="fs-2 leading-5 tabular-nums text-[var(--text)]">
@@ -165,11 +166,11 @@ export default function RetouchedBackfillDialog({
                 className="px-3"
                 onClick={() => onGoPairing(result)}
               >
-                {PROJECTS_COPY.backfillGoPairing(result.pending)}
+                {t('flow.projects.backfillGoPairing', { count: result.pending })}
               </Button>
             )}
             <Button size="sm" className="px-3" onClick={close}>
-              {PROJECTS_COPY.backfillDone}
+              {t('flow.projects.backfillDone')}
             </Button>
           </div>
         </div>

@@ -144,3 +144,14 @@ describe('delivery view 纯函数', () => {
     expect(finalsFileDims({ width: 0, height: 0 })).toBe('原件')
   })
 })
+
+describe('delivery view English', () => {
+  it('returns English delivery labels when locale is en-US', () => {
+    expect(modeLabel('copy', 'en-US')).toBe('Copy original')
+    expect(settingsSummary(defaults({ mode: 'jpeg', maxEdge: null, quality: 90, watermark: ' Moon ' }), 'en-US')).toBe('JPEG · Original size · Quality 90 · Watermark "Moon" · Strip EXIF/GPS')
+    expect(scopeLabel('selected', 2, 'en-US')).toBe('Client picks · 2')
+    expect(bundleScopeLine(result, 'en-US')).toBe('Delivery scope: Client picks · 2')
+    expect(verifyLine({ count: 3, failed: [] }, 'en-US')).toBe('Read-back after write passed for all 3')
+    expect(finalsFileDims({ width: null, height: null }, 'en-US')).toBe('Original')
+  })
+})

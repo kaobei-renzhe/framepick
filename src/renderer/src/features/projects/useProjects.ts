@@ -15,7 +15,7 @@ import type {
   UnpairInput
 } from '@shared/types'
 import { explainError } from '../../lib/errorHint'
-import { PROJECTS_COPY } from './copy'
+import { useI18n } from '../../hooks/useI18n'
 
 export interface ProjectsController {
   list: ProjectSummary[] | null
@@ -39,6 +39,7 @@ export interface ProjectsController {
 
 /** 项目域状态与 IPC 调用；列表 / 未分组在写操作后自动刷新 */
 export function useProjects(onNotify?: (text: string) => void): ProjectsController {
+  const { t } = useI18n()
   const [list, setList] = useState<ProjectSummary[] | null>(null)
   const [ungrouped, setUngrouped] = useState(0)
   const [error, setError] = useState<string | null>(null)
@@ -53,12 +54,12 @@ export function useProjects(onNotify?: (text: string) => void): ProjectsControll
       setUngrouped(result.ungrouped)
       setError(null)
     } catch (err) {
-      const message = PROJECTS_COPY.listError(explainError(err))
+      const message = t('flow.projects.listError', { message: explainError(err) })
       setList([])
       setError(message)
       notifyRef.current?.(message)
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     void refresh()

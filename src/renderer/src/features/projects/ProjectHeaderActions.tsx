@@ -1,7 +1,7 @@
 import { Check, ImagePlus, Package, Pencil, Trash2 } from 'lucide-react'
 import type { ProjectSummary } from '@shared/types'
 import { Button } from '../../components/ui'
-import { PROJECTS_COPY } from './copy'
+import { useI18n } from '../../hooks/useI18n'
 import { canBackfill } from './projectView'
 
 interface ProjectHeaderActionsProps {
@@ -23,22 +23,23 @@ export default function ProjectHeaderActions({
   onEdit,
   onDelete
 }: ProjectHeaderActionsProps) {
+  const { t } = useI18n()
   const canBackfillNow = canBackfill(summary.stats.originals)
   const canBundle = summary.stats.retouched > 0
   return (
     <div className="ml-auto flex items-center gap-1.5">
       {!canBackfillNow && (
-        <span className="fs-1 text-[var(--faint)]">{PROJECTS_COPY.backfillNeedsOriginals}</span>
+        <span className="fs-1 text-[var(--faint)]">{t('flow.projects.backfillNeedsOriginals')}</span>
       )}
       <Button
         size="sm"
         variant="primary"
         icon={<ImagePlus size={14} />}
         disabled={!canBackfillNow}
-        title={canBackfillNow ? PROJECTS_COPY.backfillAction : PROJECTS_COPY.backfillNeedsOriginals}
+        title={canBackfillNow ? t('flow.projects.backfillAction') : t('flow.projects.backfillNeedsOriginals')}
         onClick={onBackfill}
       >
-        {PROJECTS_COPY.backfillAction}
+        {t('flow.projects.backfillAction')}
       </Button>
       <Button
         size="sm"
@@ -46,10 +47,10 @@ export default function ProjectHeaderActions({
         icon={<Package size={14} />}
         data-project-action="bundle"
         disabled={!canBundle}
-        title={canBundle ? PROJECTS_COPY.bundleAction : PROJECTS_COPY.bundleNeedsRetouched}
+        title={canBundle ? t('flow.projects.bundleAction') : t('flow.projects.bundleNeedsRetouched')}
         onClick={onBundle}
       >
-        {PROJECTS_COPY.bundleAction}
+        {t('flow.projects.bundleAction')}
       </Button>
       <Button
         size="sm"
@@ -58,13 +59,13 @@ export default function ProjectHeaderActions({
         disabled={updatingDelivery}
         onClick={onToggleDelivered}
       >
-        {summary.deliveredAt === null ? PROJECTS_COPY.markDelivered : PROJECTS_COPY.unmarkDelivered}
+        {summary.deliveredAt === null ? t('flow.projects.markDelivered') : t('flow.projects.unmarkDelivered')}
       </Button>
       <Button size="sm" variant="ghost" icon={<Pencil size={14} />} onClick={onEdit}>
-        {PROJECTS_COPY.edit}
+        {t('flow.projects.edit')}
       </Button>
       <Button size="sm" variant="danger" icon={<Trash2 size={14} />} onClick={onDelete}>
-        {PROJECTS_COPY.delete}
+        {t('flow.projects.delete')}
       </Button>
     </div>
   )

@@ -27,7 +27,7 @@ function placeholdersOf(template: string): string[] {
 describe('dictionary alignment', () => {
   it('zh-CN and en-US expose the same key set', () => {
     expect(Object.keys(zhCN).sort()).toEqual(Object.keys(enUS).sort())
-    expect(Object.keys(zhCN)).toHaveLength(1026)
+    expect(Object.keys(zhCN)).toHaveLength(1292)
   })
 
   it('all values are non-empty strings after trim', () => {

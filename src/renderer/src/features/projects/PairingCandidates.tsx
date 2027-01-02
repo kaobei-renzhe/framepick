@@ -3,7 +3,7 @@ import { Loader2 } from 'lucide-react'
 import type { PairCandidate, ProjectPhoto } from '@shared/types'
 import SearchInput from '../../components/SearchInput'
 import { thumbUrl } from '../../lib/format'
-import { PROJECTS_COPY } from './copy'
+import { useI18n } from '../../hooks/useI18n'
 import { existingRetouchedBadge } from './projectView'
 
 interface PairingCandidatesProps {
@@ -29,6 +29,7 @@ export default function PairingCandidates({
   onCancel,
   cancelLabel
 }: PairingCandidatesProps) {
+  const { t, locale } = useI18n()
   const [query, setQuery] = useState('')
   const byId = useMemo(() => new Map(originals.map((item) => [item.id, item])), [originals])
   const useCandidates = (candidates?.length ?? 0) > 0
@@ -56,7 +57,7 @@ export default function PairingCandidates({
     <div className="flex min-h-0 flex-col">
       <div className="flex shrink-0 items-center gap-2">
         <div className="fs-2 font-bold text-[var(--text)]">{title}</div>
-        <span className="fs-1 text-[var(--faint)]">{PROJECTS_COPY.pairingPickHint}</span>
+        <span className="fs-1 text-[var(--faint)]">{t('flow.projects.pairingPickHint')}</span>
         {onCancel && (
           <button
             type="button"
@@ -64,31 +65,31 @@ export default function PairingCandidates({
             disabled={disabled}
             onClick={onCancel}
           >
-            {cancelLabel ?? PROJECTS_COPY.pairingReassignCancel}
+            {cancelLabel ?? t('flow.projects.pairingReassignCancel')}
           </button>
         )}
       </div>
       {!useCandidates && (
         <SearchInput
           className="mt-2 w-full"
-          ariaLabel={PROJECTS_COPY.pairingCandidateSearchAria}
-          placeholder={PROJECTS_COPY.pairingCandidateSearchPlaceholder}
+          ariaLabel={t('flow.projects.pairingCandidateSearchAria')}
+          placeholder={t('flow.projects.pairingCandidateSearchPlaceholder')}
           value={query}
           onChange={setQuery}
         />
       )}
       {loading ? (
         <div className="mt-3 flex items-center gap-2 py-6 fs-2 text-[var(--muted)]">
-          <Loader2 size={14} className="animate-spin" /> {PROJECTS_COPY.pairingLoading}
+          <Loader2 size={14} className="animate-spin" /> {t('flow.projects.pairingLoading')}
         </div>
       ) : items.length === 0 ? (
         <div className="mt-3 rounded-2xl border border-dashed border-[var(--border)] px-3 py-6 text-center fs-2 text-[var(--faint)]">
-          {originals.length === 0 ? PROJECTS_COPY.pairingNoOriginals : PROJECTS_COPY.pairingNoCandidates}
+          {originals.length === 0 ? t('flow.projects.pairingNoOriginals') : t('flow.projects.pairingNoCandidates')}
         </div>
       ) : (
         <div className="mt-2 grid grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">
           {items.map((item) => {
-            const badge = existingRetouchedBadge(item.already)
+            const badge = existingRetouchedBadge(item.already, locale)
             return (
               <button
                 key={item.id}

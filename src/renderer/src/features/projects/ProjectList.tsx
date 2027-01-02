@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { ChevronRight, Images, Loader2, Plus } from 'lucide-react'
 import { Button } from '../../components/ui'
 import NewProjectDialog from './NewProjectDialog'
-import { PROJECTS_COPY } from './copy'
+import { useI18n } from '../../hooks/useI18n'
 import { projectStatsLine, ungroupedHintText } from './projectView'
 import type { ProjectsController } from './useProjects'
 
@@ -21,6 +21,7 @@ export default function ProjectList({
   onModalOpenChange,
   onNotify
 }: ProjectListProps) {
+  const { t, locale } = useI18n()
   const [dialogOpen, setDialogOpen] = useState(false)
 
   useEffect(() => {
@@ -34,9 +35,9 @@ export default function ProjectList({
   return (
     <div className="flex h-full min-h-0 flex-col bg-[var(--bg)]">
       <header className="flex h-[52px] shrink-0 items-center gap-3 border-b border-[var(--border)] bg-[var(--panel)] px-4">
-        <div className="fs-4 font-bold text-[var(--text)]">{PROJECTS_COPY.listTitle}</div>
+        <div className="fs-4 font-bold text-[var(--text)]">{t('flow.projects.listTitle')}</div>
         <span className="fs-2 text-[var(--faint)]">
-          {projects === null ? PROJECTS_COPY.listLoading : PROJECTS_COPY.listSubtitle(projects.length)}
+          {projects === null ? t('flow.projects.listLoading') : t('flow.projects.listSubtitle', { count: projects.length })}
         </span>
         <Button
           variant="primary"
@@ -45,7 +46,7 @@ export default function ProjectList({
           icon={<Plus size={14} />}
           onClick={() => setDialogOpen(true)}
         >
-          {PROJECTS_COPY.newProject}
+          {t('flow.projects.newProject')}
         </Button>
       </header>
 
@@ -58,13 +59,13 @@ export default function ProjectList({
 
         {projects === null ? (
           <div className="flex items-center gap-2 fs-2 text-[var(--muted)]">
-            <Loader2 size={14} className="animate-spin" /> {PROJECTS_COPY.listLoading}
+            <Loader2 size={14} className="animate-spin" /> {t('flow.projects.listLoading')}
           </div>
         ) : projects.length === 0 ? (
           <div className="mx-auto max-w-[420px] py-8 text-center">
-            <div className="fs-4 text-[var(--text)]">{PROJECTS_COPY.listEmptyTitle}</div>
+            <div className="fs-4 text-[var(--text)]">{t('flow.projects.listEmptyTitle')}</div>
             <div className="mt-1.5 fs-2 leading-5 text-[var(--faint)]">
-              {PROJECTS_COPY.listEmptyBody}
+              {t('flow.projects.listEmptyBody')}
             </div>
             <Button
               variant="primary"
@@ -73,7 +74,7 @@ export default function ProjectList({
               icon={<Plus size={14} />}
               onClick={() => setDialogOpen(true)}
             >
-              {PROJECTS_COPY.listEmptyAction}
+              {t('flow.projects.listEmptyAction')}
             </Button>
           </div>
         ) : (
@@ -90,7 +91,7 @@ export default function ProjectList({
                   <span className="truncate fs-3 font-bold text-[var(--text)]">{project.name}</span>
                   {project.deliveredAt !== null && (
                     <span className="shrink-0 rounded-lg border border-[var(--success-border)] bg-[var(--success-soft)] px-1.5 py-0.5 fs-1 text-[var(--success)]">
-                      {PROJECTS_COPY.deliveredBadge}
+                      {t('flow.projects.deliveredBadge')}
                     </span>
                   )}
                   {project.client && (
@@ -99,7 +100,7 @@ export default function ProjectList({
                   <ChevronRight size={16} className="ml-auto shrink-0 text-[var(--faint)]" />
                 </div>
                 <div className="mt-1 fs-2 tabular-nums text-[var(--muted)]">
-                  {projectStatsLine(project.stats)}
+                  {projectStatsLine(project.stats, locale)}
                 </div>
               </button>
             ))}
@@ -110,12 +111,12 @@ export default function ProjectList({
           <div className="flex flex-wrap items-center gap-2">
             <Images size={14} className="shrink-0 text-[var(--faint)]" />
             <span className="fs-2 text-[var(--text)]">
-              {PROJECTS_COPY.ungroupedTitle(ungrouped)}
+              {t('flow.projects.ungroupedTitle', { count: ungrouped })}
             </span>
-            <span className="fs-1 text-[var(--faint)]">{ungroupedHintText(ungrouped)}</span>
+            <span className="fs-1 text-[var(--faint)]">{ungroupedHintText(ungrouped, locale)}</span>
             {ungrouped > 0 && (
               <Button size="sm" className="ml-auto px-2" onClick={onGoLibrary}>
-                {PROJECTS_COPY.ungroupedAction}
+                {t('flow.projects.ungroupedAction')}
               </Button>
             )}
           </div>

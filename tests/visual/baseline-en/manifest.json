@@ -22,6 +22,12 @@
       "state": "弹层打开：已取消灯箱留下的选中态（无详情面板），背景为 24 张瀑布流；外观 tab 在主题下方含语言段（跟随系统 / 中文 / English）"
     },
     {
+      "id": "06-pick-delivery",
+      "file": "06-pick-delivery.png",
+      "description": "交付模式（侧栏「选片交付」入口切入，默认「项目」子页签）",
+      "state": "空态：0 个项目（「还没有项目」+ 未分组 24 张 + 顶部「项目 | 选片单」子页签条）"
+    },
+    {
       "id": "07-command-palette",
       "file": "07-command-palette.png",
       "description": "图库状态下按 Ctrl+K 打开的命令面板",
@@ -34,6 +40,30 @@
       "state": "空态：尚未创建图库；三步都未完成，当前步「建库」高亮"
     },
     {
+      "id": "10-deliver-empty",
+      "file": "10-deliver-empty.png",
+      "description": "交付模式默认项目页签空态（顶栏「交付」切入）",
+      "state": "空态：0 个项目（「还没有项目」+ 未分组 24 张 + 顶部「项目 | 选片单」子页签条）"
+    },
+    {
+      "id": "14-project-detail",
+      "file": "14-project-detail.png",
+      "description": "项目详情（批次 4-E 更新：头部新增打包交付按钮）",
+      "state": "确定性 fixture：项目「冬日街拍」/ 客户「林小满」/ 6 张原片其中 3 张 flag=1；回填后 6 张成片（显式 1 / 基名 2 / EXIF 1 / 人工 1 / 待配对 1）；进度四步 入围 6 · 已修 4 · 已选 3 · 已交付 0，待配对提示条 1 张 + 成片 chip 的 6 张缩略图与来源徽标；头部含回填成片 / 打包交付 / 取消已交付 / 编辑 / 删除"
+    },
+    {
+      "id": "15-pairing",
+      "file": "15-pairing.png",
+      "description": "人工配对页（批次 4-B 新增）",
+      "state": "项目「冬日街拍」1 张待配对成片 → 2 张同名候选原片（其中 1 张带「已有 2 张成片」角标）；顶栏 待配对 1 / 6 + 待配对/已配对页签 + 成片大图 + 匹配线索行"
+    },
+    {
+      "id": "17-delivery-bundle",
+      "file": "17-delivery-bundle.png",
+      "description": "项目打包交付弹窗（批次 4-E 新增）",
+      "state": "16 fixture 后 Esc 关回传弹窗，DB 把 2 张成片置 flag=1 → 交付「项目」→ 冬日街拍 → 点「打包交付」：交付范围 客户要的成片 · 2 张（默认选中）/ 全部成片 · 3 张 + 导出设置摘要 + 清单说明 + 标记已交付勾选"
+    },
+    {
       "id": "18-about-metrics",
       "file": "18-about-metrics.png",
       "description": "设置 → 关于页「本地使用统计」（批次 5-B 新增）",
@@ -44,6 +74,12 @@
       "file": "19-agent-write-confirm.png",
       "description": "AI 助手接入页写权限二次确认弹窗（批次 5-C 新增）",
       "state": "18-about-metrics 后（设置弹层仍开着）→ 点「AI 助手接入」tab → 开总开关（等生效）→ 点「允许整理照片信息」写开关 → 弹「允许 AI 助手整理照片信息？」Modal：正文含 标签 / 星级 / 旗标 / 文件夹归属 / 备注 / 智能文件夹 与「不动磁盘原图、不写 XMP、不进撤销栈」+ 取消 / 确认开启；截图后点取消断言弹窗关闭且写开关 aria-pressed=false"
+    },
+    {
+      "id": "20-crash-recovery",
+      "file": "20-crash-recovery.png",
+      "description": "崩溃后诊断包引导弹窗（批次 5-D 新增）",
+      "state": "启动前写 userData/session.json 种子 { pid: 424242, startedAt: 2027-01-01T00:00:00.000Z, fatal: true, summary: TypeError: Cannot read properties of undefined (reading \"id\") } → 欢迎页固定 dark/classic 后断言 [data-crash-guide] 含标题「上次运行异常退出」/「错误摘要」/ 固定摘要 / 导出诊断包… / 打开日志目录 / 知道了 → 截图 → 点「知道了」断言崩溃引导消失（crashAck）→ 继续 01–19 场景（后续 reload crashReport 返回 null，不再出现；背景欢迎页 dark classic 无引导条）"
     },
     {
       "id": "21-settings-llm",

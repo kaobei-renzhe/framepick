@@ -2,7 +2,7 @@ import { X } from 'lucide-react'
 import type { ProjectChip, ProjectPhoto } from '@shared/types'
 import { thumbUrl } from '../../lib/format'
 import { IconButton } from '../../components/ui'
-import { PROJECTS_COPY } from './copy'
+import { useI18n } from '../../hooks/useI18n'
 import {
   multiBadgeText,
   projectPhotoEmptyText,
@@ -28,17 +28,18 @@ export default function ProjectPhotoGrid({
   retouchedCounts,
   onOpenPairing
 }: ProjectPhotoGridProps) {
+  const { t, locale } = useI18n()
   if (loading && photos === null) {
     return (
       <div className="rounded-2xl border border-dashed border-[var(--border)] px-3 py-10 text-center fs-2 text-[var(--faint)]">
-        {PROJECTS_COPY.photosLoading}
+        {t('flow.projects.photosLoading')}
       </div>
     )
   }
   if (photos && photos.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-[var(--border)] px-3 py-10 text-center fs-2 text-[var(--faint)]">
-        {projectPhotoEmptyText(chip)}
+        {projectPhotoEmptyText(chip, locale)}
       </div>
     )
   }
@@ -46,10 +47,10 @@ export default function ProjectPhotoGrid({
     <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
       {(photos ?? []).map((photo) => {
         const removing = removingId === photo.id
-        const badge = sourceBadgeText(photo)
+        const badge = sourceBadgeText(photo, locale)
         const multi =
           photo.role === 'original'
-            ? multiBadgeText(retouchedCounts?.[photo.id] ?? 0)
+            ? multiBadgeText(retouchedCounts?.[photo.id] ?? 0, locale)
             : null
         const pending = photo.role === 'retouched' && photo.derivedFrom === null
         return (
@@ -75,13 +76,13 @@ export default function ProjectPhotoGrid({
               )}
               {photo.missing === 1 && (
                 <span className="absolute bottom-1.5 left-1.5 rounded-lg bg-black/65 px-1.5 py-0.5 fs-1 text-white">
-                  {PROJECTS_COPY.missingBadge}
+                  {t('flow.projects.missingBadge')}
                 </span>
               )}
               <div className="absolute right-1 top-1">
                 <IconButton
-                  aria-label={`${PROJECTS_COPY.removePhoto} ${photo.name}`}
-                  title={PROJECTS_COPY.removePhoto}
+                  aria-label={`${t('flow.projects.removePhoto')} ${photo.name}`}
+                  title={t('flow.projects.removePhoto')}
                   size="sm"
                   disabled={removing}
                   className="bg-black/55 text-white hover:bg-black/75"
@@ -101,7 +102,7 @@ export default function ProjectPhotoGrid({
                   className="shrink-0 fs-1 text-[var(--accent-emphasis)] hover:underline"
                   onClick={onOpenPairing}
                 >
-                  {PROJECTS_COPY.goPairing}
+                  {t('flow.projects.goPairing')}
                 </button>
               )}
             </div>

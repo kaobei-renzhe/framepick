@@ -3,7 +3,7 @@ import type { PairCandidate, ProjectPhoto } from '@shared/types'
 import { Button } from '../../components/ui'
 import { explainError } from '../../lib/errorHint'
 import { thumbUrl } from '../../lib/format'
-import { PROJECTS_COPY } from './copy'
+import { useI18n } from '../../hooks/useI18n'
 import { confidenceText, sourceBadgeText } from './projectView'
 import PairingCandidates from './PairingCandidates'
 
@@ -28,6 +28,7 @@ export default function PairingPairedList({
   onUnpair,
   busy
 }: PairingPairedListProps) {
+  const { t, locale } = useI18n()
   const [reassignId, setReassignId] = useState<number | null>(null)
   const [reassignCandidates, setReassignCandidates] = useState<PairCandidate[] | null>(null)
   const [reassignLoading, setReassignLoading] = useState(false)
@@ -47,7 +48,7 @@ export default function PairingPairedList({
       setReassignCandidates(list)
     } catch (err) {
       setReassignCandidates([])
-      setError(PROJECTS_COPY.pairingLoadError(explainError(err)))
+      setError(t('flow.projects.pairingLoadError', { message: explainError(err) }))
     } finally {
       setReassignLoading(false)
     }
@@ -60,7 +61,7 @@ export default function PairingPairedList({
       setReassignId(null)
       setReassignCandidates(null)
     } catch (err) {
-      setError(PROJECTS_COPY.pairingPairFailed(explainError(err)))
+      setError(t('flow.projects.pairingPairFailed', { message: explainError(err) }))
     }
   }
 
@@ -70,7 +71,7 @@ export default function PairingPairedList({
       await onUnpair(retouchedId)
       if (reassignId === retouchedId) setReassignId(null)
     } catch (err) {
-      setError(PROJECTS_COPY.pairingUnpairFailed(explainError(err)))
+      setError(t('flow.projects.pairingUnpairFailed', { message: explainError(err) }))
     }
   }
 
@@ -83,14 +84,14 @@ export default function PairingPairedList({
       )}
       {paired.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[var(--border)] px-3 py-10 text-center fs-2 text-[var(--faint)]">
-          {PROJECTS_COPY.pairingNoPaired}
+          {t('flow.projects.pairingNoPaired')}
         </div>
       ) : (
         <div className="mx-auto max-w-[920px] space-y-2">
-          <div className="fs-2 font-bold text-[var(--text)]">{PROJECTS_COPY.pairingPairedListTitle}</div>
+          <div className="fs-2 font-bold text-[var(--text)]">{t('flow.projects.pairingPairedListTitle')}</div>
           {paired.map((photo) => {
             const original = photo.derivedFrom !== null ? originalById.get(photo.derivedFrom) : undefined
-            const badge = sourceBadgeText(photo)
+            const badge = sourceBadgeText(photo, locale)
             const expanded = reassignId === photo.id
             return (
               <div
@@ -131,7 +132,7 @@ export default function PairingPairedList({
                       disabled={busy}
                       onClick={() => void openReassign(photo.id)}
                     >
-                      {PROJECTS_COPY.pairingReassign}
+                      {t('flow.projects.pairingReassign')}
                     </Button>
                     <Button
                       size="sm"
@@ -139,14 +140,14 @@ export default function PairingPairedList({
                       disabled={busy}
                       onClick={() => void handleUnpair(photo.id)}
                     >
-                      {PROJECTS_COPY.pairingUnpair}
+                      {t('flow.projects.pairingUnpair')}
                     </Button>
                   </div>
                 </div>
                 {expanded && (
                   <div className="mt-3 border-t border-[var(--border)] pt-3">
                     <PairingCandidates
-                      title={PROJECTS_COPY.pairingReassignHint}
+                      title={t('flow.projects.pairingReassignHint')}
                       candidates={reassignCandidates}
                       originals={originals}
                       counts={counts}
@@ -157,7 +158,7 @@ export default function PairingPairedList({
                         setReassignId(null)
                         setReassignCandidates(null)
                       }}
-                      cancelLabel={PROJECTS_COPY.pairingReassignCancel}
+                      cancelLabel={t('flow.projects.pairingReassignCancel')}
                     />
                   </div>
                 )}

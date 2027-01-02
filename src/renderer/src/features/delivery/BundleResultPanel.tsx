@@ -1,7 +1,7 @@
 import { Check, FolderOpen } from 'lucide-react'
 import type { DeliveryBundleResult } from '@shared/types'
 import { formatBytes } from '../../lib/format'
-import { DELIVERY_COPY } from './copy'
+import { useI18n } from '../../hooks/useI18n'
 import { bundleScopeLine, verifyLine } from './view'
 
 interface BundleResultPanelProps {
@@ -10,33 +10,34 @@ interface BundleResultPanelProps {
 }
 
 export default function BundleResultPanel({ result, onClose }: BundleResultPanelProps) {
+  const { t, locale } = useI18n()
   return (
     <div>
       <div className="flex items-start gap-2 rounded-2xl border border-[var(--success)]/40 bg-[var(--panel-2)] px-3 py-3">
         <Check size={16} className="mt-0.5 shrink-0 text-[var(--success)]" />
         <div className="min-w-0">
           <div className="fs-3 text-[var(--text)]">
-            {DELIVERY_COPY.bundleDeliveredTitle(result.count, formatBytes(result.bytes))}
+            {t('flow.delivery.bundleDeliveredTitle', { count: result.count, size: formatBytes(result.bytes) })}
           </div>
           <div className="mt-1 break-all fs-1 leading-4 text-[var(--faint)]">{result.dir}</div>
         </div>
       </div>
 
       <div className="mt-2 space-y-1 fs-2 text-[var(--muted)]">
-        <div>{bundleScopeLine(result)}</div>
-        <div>{DELIVERY_COPY.manifestNote}</div>
+        <div>{bundleScopeLine(result, locale)}</div>
+        <div>{t('flow.delivery.manifestNote')}</div>
         <div className="text-[var(--text)]">
           {result.deliveredAt !== null
-            ? DELIVERY_COPY.deliveredState
-            : DELIVERY_COPY.undeliveredState}
+            ? t('flow.delivery.deliveredState')
+            : t('flow.delivery.undeliveredState')}
         </div>
-        <div data-verify-line>{verifyLine(result)}</div>
+        <div data-verify-line>{verifyLine(result, locale)}</div>
       </div>
 
       {result.failed.length > 0 && (
         <div className="mt-3 rounded-2xl border border-[var(--warn)]/40 bg-[var(--panel-2)] px-3 py-2.5">
           <div className="fs-2 text-[var(--warn)]">
-            {DELIVERY_COPY.failedBundleTitle(result.failed.length)}
+            {t('flow.delivery.failedBundleTitle', { count: result.failed.length })}
           </div>
           <div className="mt-1 space-y-0.5">
             {result.failed.slice(0, 5).map((item) => (
@@ -54,10 +55,10 @@ export default function BundleResultPanel({ result, onClose }: BundleResultPanel
           className="btn btn-sm px-2.5"
           onClick={() => void window.api.showInFolder(result.dir)}
         >
-          <FolderOpen size={14} /> {DELIVERY_COPY.openFolder}
+          <FolderOpen size={14} /> {t('flow.delivery.openFolder')}
         </button>
         <button type="button" className="btn btn-sm px-2.5" onClick={onClose}>
-          {DELIVERY_COPY.done}
+          {t('flow.delivery.done')}
         </button>
       </div>
     </div>

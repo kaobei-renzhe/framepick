@@ -83,3 +83,14 @@ describe('结果摘要与取消判定', () => {
     expect(shouldSuggestSplit(200, 2 * 1024 * 1024)).toBe(false)
   })
 })
+
+describe('pickbook view English', () => {
+  it('returns English export text when locale is en-US', () => {
+    expect(progressText(null, 'en-US')).toBe('Preparing…')
+    expect(progressText({ done: 2, total: 10, current: 'a.jpg', phase: 'render' }, 'en-US')).toBe('Processing photos 2 / 10')
+    expect(progressText({ done: 1, total: 4, current: 'a.jpg' }, 'en-US')).toBe('Compressing and adding watermark')
+    expect(resultSummary(result({ format: 'pdf', pages: 4, count: 30 }), 'en-US')).toBe('Created a pickbook with 30 photos · 1.0 MB · 4 pages')
+    expect(pickExportNotice(result(), 'en-US')).toBe('Client page created · 5 · 1.0 MB')
+    expect(pickExportNotice(result({ failed: [{ id: 1, name: 'a.jpg', message: 'bad' }] }), 'en-US')).toBe('Client page created · 5 · 1.0 MB (1 failed to read and were skipped)')
+  })
+})

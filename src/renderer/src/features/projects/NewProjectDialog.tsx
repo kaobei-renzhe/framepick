@@ -13,7 +13,7 @@ import Progress from '../../components/Progress'
 import SearchInput from '../../components/SearchInput'
 import { explainError } from '../../lib/errorHint'
 import { thumbUrl } from '../../lib/format'
-import { PROJECTS_COPY } from './copy'
+import { useI18n } from '../../hooks/useI18n'
 import {
   canCreateProject,
   importPercent,
@@ -41,6 +41,7 @@ export default function NewProjectDialog({
   importProgress,
   onNotify
 }: NewProjectDialogProps) {
+  const { t, locale } = useI18n()
   const ids = useId()
   const [name, setName] = useState('')
   const [client, setClient] = useState('')
@@ -68,7 +69,7 @@ export default function NewProjectDialog({
           .catch((err) => {
             if (cancelled) return
             setCandidates([])
-            setError(PROJECTS_COPY.listError(explainError(err)))
+            setError(t('flow.projects.listError', { message: explainError(err) }))
           })
           .finally(() => {
             if (!cancelled) setLoadingCandidates(false)
@@ -83,9 +84,9 @@ export default function NewProjectDialog({
   }, [source, query])
 
   const selectedCount = selected.size
-  const nameProblem = name.trim() ? nameError(name) : null
+  const nameProblem = name.trim() ? nameError(name, locale) : null
   const canSubmit = canCreateProject(name, source, selectedCount, dir)
-  const title = PROJECTS_COPY.newTitle
+  const title = t('flow.projects.newTitle')
 
   const close = (): void => {
     if (!busy) onClose()
@@ -106,7 +107,7 @@ export default function NewProjectDialog({
       const picked = await window.api.pickFolder()
       if (picked) setDir(picked)
     } catch (err) {
-      setError(PROJECTS_COPY.importFailed(explainError(err)))
+      setError(t('flow.projects.importFailed', { message: explainError(err) }))
     }
   }
 
@@ -122,7 +123,7 @@ export default function NewProjectDialog({
           note: note.trim(),
           itemIds: [...selected]
         })
-        onNotify(PROJECTS_COPY.createdToast(project.name))
+        onNotify(t('flow.projects.createdToast', { name: project.name }))
         onCreated(project)
       } else if (dir) {
         const result = await createFromFolder({
@@ -132,19 +133,19 @@ export default function NewProjectDialog({
           dir
         })
         onNotify(
-          PROJECTS_COPY.importedToast(
-            result.imported.added,
-            result.imported.skipped,
-            result.imported.failed
-          )
+          t('flow.projects.importedToast', {
+            added: result.imported.added,
+            skipped: result.imported.skipped,
+            failed: result.imported.failed
+          })
         )
         onCreated(result.project)
       }
     } catch (err) {
       setError(
         source === 'library'
-          ? PROJECTS_COPY.createFailed(explainError(err))
-          : PROJECTS_COPY.importFailed(explainError(err))
+          ? t('flow.projects.createFailed', { message: explainError(err) })
+          : t('flow.projects.importFailed', { message: explainError(err) })
       )
     } finally {
       setBusy(false)
@@ -157,37 +158,37 @@ export default function NewProjectDialog({
   return (
     <Modal open onClose={close} title={title} showClose={!busy} className="w-[640px] max-w-[94vw]">
       <div className="max-h-[70vh] space-y-3 overflow-y-auto pr-1">
-        <Field label={`${PROJECTS_COPY.fieldName} *`} htmlFor={`${ids}-name`}>
+        <Field label={`${t('flow.projects.fieldName')} *`} htmlFor={`${ids}-name`}>
           <input
             id={`${ids}-name`}
             className="input w-full"
             value={name}
             maxLength={120}
-            placeholder={PROJECTS_COPY.fieldNamePlaceholder}
+            placeholder={t('flow.projects.fieldNamePlaceholder')}
             onChange={(event) => setName(event.target.value)}
             disabled={busy}
           />
           {nameProblem && <div className="fs-1 text-[var(--danger-text)]">{nameProblem}</div>}
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label={PROJECTS_COPY.fieldClient} htmlFor={`${ids}-client`}>
+          <Field label={t('flow.projects.fieldClient')} htmlFor={`${ids}-client`}>
             <input
               id={`${ids}-client`}
               className="input w-full"
               value={client}
               maxLength={80}
-              placeholder={PROJECTS_COPY.fieldClientPlaceholder}
+              placeholder={t('flow.projects.fieldClientPlaceholder')}
               onChange={(event) => setClient(event.target.value)}
               disabled={busy}
             />
           </Field>
-          <Field label={PROJECTS_COPY.fieldNote} htmlFor={`${ids}-note`}>
+          <Field label={t('flow.projects.fieldNote')} htmlFor={`${ids}-note`}>
             <input
               id={`${ids}-note`}
               className="input w-full"
               value={note}
               maxLength={500}
-              placeholder={PROJECTS_COPY.fieldNotePlaceholder}
+              placeholder={t('flow.projects.fieldNotePlaceholder')}
               onChange={(event) => setNote(event.target.value)}
               disabled={busy}
             />
@@ -195,8 +196,8 @@ export default function NewProjectDialog({
         </div>
 
         <div>
-          <div className="mb-1 fs-2 text-[var(--text)]">{PROJECTS_COPY.sourceLabel}</div>
-          <div className="flex gap-1.5" role="group" aria-label={PROJECTS_COPY.sourceLabel}>
+          <div className="mb-1 fs-2 text-[var(--text)]">{t('flow.projects.sourceLabel')}</div>
+          <div className="flex gap-1.5" role="group" aria-label={t('flow.projects.sourceLabel')}>
             {(['library', 'folder'] as const).map((id) => {
               const active = source === id
               return (
@@ -211,7 +212,7 @@ export default function NewProjectDialog({
                     setError(null)
                   }}
                 >
-                  {id === 'library' ? PROJECTS_COPY.sourceLibrary : PROJECTS_COPY.sourceFolder}
+                  {id === 'library' ? t('flow.projects.sourceLibrary') : t('flow.projects.sourceFolder')}
                 </Button>
               )
             })}
@@ -223,23 +224,23 @@ export default function NewProjectDialog({
             <div className="flex items-center gap-2">
               <SearchInput
                 className="min-w-0 flex-1"
-                ariaLabel={PROJECTS_COPY.searchAria}
-                placeholder={PROJECTS_COPY.searchPlaceholder}
+                ariaLabel={t('flow.projects.searchAria')}
+                placeholder={t('flow.projects.searchPlaceholder')}
                 value={query}
                 onChange={setQuery}
               />
               <span className="shrink-0 fs-2 tabular-nums text-[var(--muted)]">
-                {PROJECTS_COPY.pickedCount(selectedCount)}
+                {t('flow.projects.pickedCount', { count: selectedCount })}
               </span>
             </div>
-            <div className="mt-1 fs-1 text-[var(--faint)]">{PROJECTS_COPY.pickerHint}</div>
+            <div className="mt-1 fs-1 text-[var(--faint)]">{t('flow.projects.pickerHint')}</div>
             {loadingCandidates && !candidates ? (
               <div className="mt-3 flex items-center gap-2 py-6 fs-2 text-[var(--muted)]">
-                <Loader2 size={14} className="animate-spin" /> {PROJECTS_COPY.pickerLoading}
+                <Loader2 size={14} className="animate-spin" /> {t('flow.projects.pickerLoading')}
               </div>
             ) : visibleCandidates.length === 0 ? (
               <div className="mt-3 rounded-2xl border border-dashed border-[var(--border)] px-3 py-6 text-center fs-2 text-[var(--faint)]">
-                {query.trim() ? PROJECTS_COPY.pickerEmpty : PROJECTS_COPY.pickerEmptyNoQuery}
+                {query.trim() ? t('flow.projects.pickerEmpty') : t('flow.projects.pickerEmptyNoQuery')}
               </div>
             ) : (
               <div className="mt-2 grid grid-cols-5 gap-2">
@@ -284,7 +285,7 @@ export default function NewProjectDialog({
           </div>
         ) : (
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-3">
-            <p className="fs-2 leading-5 text-[var(--muted)]">{PROJECTS_COPY.sourceFolderHint}</p>
+            <p className="fs-2 leading-5 text-[var(--muted)]">{t('flow.projects.sourceFolderHint')}</p>
             <div className="mt-2 flex items-center gap-2">
               <Button
                 size="sm"
@@ -292,23 +293,23 @@ export default function NewProjectDialog({
                 onClick={() => void pickFolder()}
                 disabled={busy}
               >
-                {PROJECTS_COPY.pickFolder}
+                {t('flow.projects.pickFolder')}
               </Button>
               <span className="min-w-0 flex-1 truncate fs-2 text-[var(--text)]" title={dir ?? undefined}>
-                {dir ? PROJECTS_COPY.folderPicked(dir) : PROJECTS_COPY.folderNotPicked}
+                {dir ? t('flow.projects.folderPicked', { dir }) : t('flow.projects.folderNotPicked')}
               </span>
             </div>
             {importedProgress && (
               <div className="mt-2">
                 <div className="flex items-center justify-between fs-2 text-[var(--muted)]">
-                  <span className="truncate">{importProgressText(importedProgress)}</span>
+                  <span className="truncate">{importProgressText(importedProgress, locale)}</span>
                   <span className="tabular-nums">
                     {importedProgress.done}/{importedProgress.total}
                   </span>
                 </div>
                 <Progress
                   value={importPercent(importedProgress)}
-                  label={PROJECTS_COPY.importProgressLabel}
+                  label={t('flow.projects.importProgressLabel')}
                   className="mt-1.5"
                 />
               </div>
@@ -325,7 +326,7 @@ export default function NewProjectDialog({
 
       <div className="mt-4 flex items-center gap-2 border-t border-[var(--border)] pt-3">
         <Button size="sm" variant="ghost" onClick={close} disabled={busy}>
-          {PROJECTS_COPY.cancel}
+          {t('flow.projects.cancel')}
         </Button>
         <Button
           size="sm"
@@ -336,11 +337,11 @@ export default function NewProjectDialog({
         >
           {busy
             ? source === 'folder'
-              ? PROJECTS_COPY.importing
-              : PROJECTS_COPY.submitting
+              ? t('flow.projects.importing')
+              : t('flow.projects.submitting')
             : source === 'library'
-              ? PROJECTS_COPY.submitCreate(selectedCount)
-              : PROJECTS_COPY.submitFolder}
+              ? t('flow.projects.submitCreate', { count: selectedCount })
+              : t('flow.projects.submitFolder')}
         </Button>
       </div>
     </Modal>

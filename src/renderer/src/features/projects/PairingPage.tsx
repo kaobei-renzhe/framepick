@@ -4,7 +4,7 @@ import { X } from 'lucide-react'
 import { Button, IconButton } from '../../components/ui'
 import { useModalFocus } from '../../hooks/useModalFocus'
 import { photoUrl, thumbUrl } from '../../lib/format'
-import { PROJECTS_COPY } from './copy'
+import { useI18n } from '../../hooks/useI18n'
 import { candidateClueText, pairProgressText } from './projectView'
 import PairingCandidates from './PairingCandidates'
 import PairingPairedList from './PairingPairedList'
@@ -26,6 +26,7 @@ export default function PairingPage({
   onChanged,
   onNotify
 }: PairingPageProps) {
+  const { t, locale } = useI18n()
   const modalRef = useModalFocus<HTMLDivElement>()
   const pairing = usePairing(projectId, controller, onChanged, onNotify)
   const {
@@ -56,12 +57,12 @@ export default function PairingPage({
     >
       <header className="flex h-[52px] shrink-0 items-center gap-3 border-b border-[var(--border)] bg-[var(--panel)] px-4">
         <span id="pairing-title" className="fs-4 font-bold text-[var(--text)]">
-          {PROJECTS_COPY.pairingTitle}
+          {t('flow.projects.pairingTitle')}
         </span>
         <span className="fs-2 tabular-nums text-[var(--muted)]">
-          {pairProgressText(pending.length, retouched.length)}
+          {pairProgressText(pending.length, retouched.length, locale)}
         </span>
-        <div className="flex items-center gap-1" role="group" aria-label={PROJECTS_COPY.pairingTitle}>
+        <div className="flex items-center gap-1" role="group" aria-label={t('flow.projects.pairingTitle')}>
           {(['pending', 'paired'] as const).map((id) => {
             const active = tab === id
             return (
@@ -77,14 +78,14 @@ export default function PairingPage({
                     : 'btn-ghost text-[var(--muted)]'
                 }`}
               >
-                {id === 'pending' ? PROJECTS_COPY.pairingTabPending : PROJECTS_COPY.pairingTabPaired}
+                {id === 'pending' ? t('flow.projects.pairingTabPending') : t('flow.projects.pairingTabPaired')}
               </button>
             )
           })}
         </div>
         <IconButton
-          aria-label={PROJECTS_COPY.pairingClose}
-          title={PROJECTS_COPY.pairingClose}
+          aria-label={t('flow.projects.pairingClose')}
+          title={t('flow.projects.pairingClose')}
           size="sm"
           className="ml-auto"
           onClick={onClose}
@@ -101,7 +102,7 @@ export default function PairingPage({
 
       {loading ? (
         <div className="flex-1 grid place-items-center fs-2 text-[var(--muted)]">
-          {PROJECTS_COPY.pairingLoading}
+          {t('flow.projects.pairingLoading')}
         </div>
       ) : tab === 'paired' ? (
         <PairingPairedList
@@ -117,12 +118,12 @@ export default function PairingPage({
       ) : pending.length === 0 ? (
         <div className="flex-1 grid place-items-center p-5">
           <div className="max-w-[400px] text-center">
-            <div className="fs-4 text-[var(--text)]">{PROJECTS_COPY.pairingEmptyTitle}</div>
+            <div className="fs-4 text-[var(--text)]">{t('flow.projects.pairingEmptyTitle')}</div>
             <div className="mt-1.5 fs-2 leading-5 text-[var(--faint)]">
-              {PROJECTS_COPY.pairingEmptyBody}
+              {t('flow.projects.pairingEmptyBody')}
             </div>
             <Button size="sm" variant="primary" className="mt-4 px-3" onClick={onClose}>
-              {PROJECTS_COPY.pairingBack}
+              {t('flow.projects.pairingBack')}
             </Button>
           </div>
         </div>
@@ -130,7 +131,7 @@ export default function PairingPage({
         <div className="flex min-h-0 flex-1">
           <aside className="w-[210px] shrink-0 overflow-y-auto border-r border-[var(--border)] bg-[var(--panel)] p-2">
             <div className="px-1 pb-1.5 fs-1 text-[var(--faint)]">
-              {PROJECTS_COPY.pairingPendingListTitle}
+              {t('flow.projects.pairingPendingListTitle')}
             </div>
             <div className="space-y-1">
               {pending.map((item) => {
@@ -160,7 +161,7 @@ export default function PairingPage({
                       </span>
                       {skippedIds.has(item.id) && (
                         <span className="block fs-1 text-[var(--faint)]">
-                          {PROJECTS_COPY.pairingSkipped}
+                          {t('flow.projects.pairingSkipped')}
                         </span>
                       )}
                     </span>
@@ -174,12 +175,12 @@ export default function PairingPage({
             {!current ? (
               <div className="grid h-full place-items-center">
                 <div className="max-w-[400px] text-center">
-                  <div className="fs-4 text-[var(--text)]">{PROJECTS_COPY.pairingDoneTitle}</div>
+                  <div className="fs-4 text-[var(--text)]">{t('flow.projects.pairingDoneTitle')}</div>
                   <div className="mt-1.5 fs-2 leading-5 text-[var(--faint)]">
-                    {PROJECTS_COPY.pairingDoneBody(pending.length)}
+                    {t('flow.projects.pairingDoneBody', { remaining: pending.length })}
                   </div>
                   <Button size="sm" variant="primary" className="mt-4 px-3" onClick={onClose}>
-                    {PROJECTS_COPY.pairingBack}
+                    {t('flow.projects.pairingBack')}
                   </Button>
                 </div>
               </div>
@@ -194,11 +195,11 @@ export default function PairingPage({
                     />
                   </div>
                   <div className="flex shrink-0 flex-wrap items-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-2">
-                    <span className="fs-1 text-[var(--faint)]">{PROJECTS_COPY.pairingClueLabel}</span>
+                    <span className="fs-1 text-[var(--faint)]">{t('flow.projects.pairingClueLabel')}</span>
                     <span className="fs-2 text-[var(--text)]" data-pairing-clue>
                       {candidatesLoading
-                        ? PROJECTS_COPY.pairingLoading
-                        : candidateClueText(candidates ?? [])}
+                        ? t('flow.projects.pairingLoading')
+                        : candidateClueText(candidates ?? [], locale)}
                     </span>
                     <Button
                       size="sm"
@@ -207,7 +208,7 @@ export default function PairingPage({
                       disabled={busy}
                       onClick={handleSkip}
                     >
-                      {PROJECTS_COPY.pairingSkip}
+                      {t('flow.projects.pairingSkip')}
                     </Button>
                   </div>
                 </div>
@@ -215,8 +216,8 @@ export default function PairingPage({
                   <PairingCandidates
                     title={
                       (candidates?.length ?? 0) > 0
-                        ? PROJECTS_COPY.pairingCandidatesTitle
-                        : PROJECTS_COPY.pairingAllOriginalsTitle
+                        ? t('flow.projects.pairingCandidatesTitle')
+                        : t('flow.projects.pairingAllOriginalsTitle')
                     }
                     candidates={candidates}
                     originals={originals}

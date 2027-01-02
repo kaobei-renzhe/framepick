@@ -138,7 +138,8 @@ const SCENES = [
     id: '06-pick-delivery',
     file: '06-pick-delivery.png',
     description: '交付模式（侧栏「选片交付」入口切入，默认「项目」子页签）',
-    state: '空态：0 个项目（「还没有项目」+ 未分组 24 张 + 顶部「项目 | 选片单」子页签条）'
+    state: '空态：0 个项目（「还没有项目」+ 未分组 24 张 + 顶部「项目 | 选片单」子页签条）',
+    en: true
   },
   {
     id: '07-command-palette',
@@ -164,7 +165,8 @@ const SCENES = [
     id: '10-deliver-empty',
     file: '10-deliver-empty.png',
     description: '交付模式默认项目页签空态（顶栏「交付」切入）',
-    state: '空态：0 个项目（「还没有项目」+ 未分组 24 张 + 顶部「项目 | 选片单」子页签条）'
+    state: '空态：0 个项目（「还没有项目」+ 未分组 24 张 + 顶部「项目 | 选片单」子页签条）',
+    en: true
   },
   {
     id: '11-cull-report',
@@ -190,14 +192,16 @@ const SCENES = [
     file: '14-project-detail.png',
     description: '项目详情（批次 4-E 更新：头部新增打包交付按钮）',
     state:
-      '确定性 fixture：项目「冬日街拍」/ 客户「林小满」/ 6 张原片其中 3 张 flag=1；回填后 6 张成片（显式 1 / 基名 2 / EXIF 1 / 人工 1 / 待配对 1）；进度四步 入围 6 · 已修 4 · 已选 3 · 已交付 0，待配对提示条 1 张 + 成片 chip 的 6 张缩略图与来源徽标；头部含回填成片 / 打包交付 / 取消已交付 / 编辑 / 删除'
+      '确定性 fixture：项目「冬日街拍」/ 客户「林小满」/ 6 张原片其中 3 张 flag=1；回填后 6 张成片（显式 1 / 基名 2 / EXIF 1 / 人工 1 / 待配对 1）；进度四步 入围 6 · 已修 4 · 已选 3 · 已交付 0，待配对提示条 1 张 + 成片 chip 的 6 张缩略图与来源徽标；头部含回填成片 / 打包交付 / 取消已交付 / 编辑 / 删除',
+    en: true
   },
   {
     id: '15-pairing',
     file: '15-pairing.png',
     description: '人工配对页（批次 4-B 新增）',
     state:
-      '项目「冬日街拍」1 张待配对成片 → 2 张同名候选原片（其中 1 张带「已有 2 张成片」角标）；顶栏 待配对 1 / 6 + 待配对/已配对页签 + 成片大图 + 匹配线索行'
+      '项目「冬日街拍」1 张待配对成片 → 2 张同名候选原片（其中 1 张带「已有 2 张成片」角标）；顶栏 待配对 1 / 6 + 待配对/已配对页签 + 成片大图 + 匹配线索行',
+    en: true
   },
   {
     id: '16-reply-preview',
@@ -211,7 +215,8 @@ const SCENES = [
     file: '17-delivery-bundle.png',
     description: '项目打包交付弹窗（批次 4-E 新增）',
     state:
-      '16 fixture 后 Esc 关回传弹窗，DB 把 2 张成片置 flag=1 → 交付「项目」→ 冬日街拍 → 点「打包交付」：交付范围 客户要的成片 · 2 张（默认选中）/ 全部成片 · 3 张 + 导出设置摘要 + 清单说明 + 标记已交付勾选'
+      '16 fixture 后 Esc 关回传弹窗，DB 把 2 张成片置 flag=1 → 交付「项目」→ 冬日街拍 → 点「打包交付」：交付范围 客户要的成片 · 2 张（默认选中）/ 全部成片 · 3 张 + 导出设置摘要 + 清单说明 + 标记已交付勾选',
+    en: true
   },
   {
     id: '18-about-metrics',
@@ -234,7 +239,8 @@ const SCENES = [
     file: '20-crash-recovery.png',
     description: '崩溃后诊断包引导弹窗（批次 5-D 新增）',
     state:
-      '启动前写 userData/session.json 种子 { pid: 424242, startedAt: 2027-01-01T00:00:00.000Z, fatal: true, summary: TypeError: Cannot read properties of undefined (reading "id") } → 欢迎页固定 dark/classic 后断言 [data-crash-guide] 含标题「上次运行异常退出」/「错误摘要」/ 固定摘要 / 导出诊断包… / 打开日志目录 / 知道了 → 截图 → 点「知道了」断言崩溃引导消失（crashAck）→ 继续 01–19 场景（后续 reload crashReport 返回 null，不再出现；背景欢迎页 dark classic 无引导条）'
+      '启动前写 userData/session.json 种子 { pid: 424242, startedAt: 2027-01-01T00:00:00.000Z, fatal: true, summary: TypeError: Cannot read properties of undefined (reading "id") } → 欢迎页固定 dark/classic 后断言 [data-crash-guide] 含标题「上次运行异常退出」/「错误摘要」/ 固定摘要 / 导出诊断包… / 打开日志目录 / 知道了 → 截图 → 点「知道了」断言崩溃引导消失（crashAck）→ 继续 01–19 场景（后续 reload crashReport 返回 null，不再出现；背景欢迎页 dark classic 无引导条）',
+    en: true
   },
   {
     id: '21-settings-llm',
@@ -789,18 +795,18 @@ try {
   // 20：崩溃后诊断包引导（session.json 种子 fatal:true）——在 01-welcome 前截图并点「知道了」关闭
   await waitFor(
     cdp,
-    `!!document.querySelector('[data-crash-guide]') && document.body.innerText.includes('上次运行异常退出')`,
+    `!!document.querySelector('[data-crash-guide]') && document.body.innerText.includes(${js(DICT['flow.crash.title'])})`,
     '崩溃恢复引导弹窗'
   )
   await waitFor(
     cdp,
     `(() => {
       const text = document.body.innerText
-      return text.includes('错误摘要') &&
+      return text.includes(${js(DICT['flow.crash.summaryLabel'])}) &&
         text.includes('TypeError: Cannot read properties of undefined (reading "id")') &&
-        text.includes('导出诊断包…') &&
-        text.includes('打开日志目录') &&
-        text.includes('知道了')
+        text.includes(${js(DICT['flow.crash.exportAction'])}) &&
+        text.includes(${js(DICT['flow.crash.openLogDir'])}) &&
+        text.includes(${js(DICT['flow.crash.close'])})
     })()`,
     '崩溃引导正文 / 错误摘要 / 三按钮'
   )
@@ -816,7 +822,7 @@ try {
   }
   await cdp.eval(`(() => {
     const host = document.querySelector('[data-crash-guide]')
-    const btn = host ? [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === '知道了') : null
+    const btn = host ? [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === ${js(DICT['flow.crash.close'])}) : null
     if (btn) btn.click()
     return !!btn
   })()`)
@@ -914,7 +920,7 @@ try {
   })()`)
   await waitFor(
     cdp,
-    `(document.querySelector('#pick-export-title')?.textContent ?? '').includes('生成选片册 PDF')`,
+    `(document.querySelector('#pick-export-title')?.textContent ?? '').includes(${js(DICT['flow.pickbook.dialogTitlePdf'])})`,
     '切到选片册 PDF'
   )
   await waitStableText(cdp, 300, 4000)
@@ -1262,8 +1268,8 @@ try {
   })()`)
   step('选片交付点击已返回')
   await waitFor(cdp, `!!document.querySelector('[data-deliver-tab="projects"]')`, '交付模式项目页签')
-  await waitFor(cdp, `document.body.innerText.includes('还没有项目')`, '项目空态')
-  await waitFor(cdp, `document.body.innerText.includes('未分组 24 张')`, '未分组行')
+  await waitFor(cdp, `document.body.innerText.includes(${js(DICT['flow.projects.listEmptyTitle'])})`, '项目空态')
+  await waitFor(cdp, `document.body.innerText.includes(${js(tpl('flow.projects.ungroupedTitle', { count: 24 }))})`, '未分组行')
   step('交付模式空态出现')
   await waitStableText(cdp, 300, 4000)
   step('交付模式文字稳定')
@@ -1370,7 +1376,7 @@ try {
   await waitFor(cdp, `!!document.querySelector('[data-deliver-tab="projects"]')`, '交付模式项目页签')
   await waitFor(
     cdp,
-    `document.body.innerText.includes('还没有项目') && document.body.innerText.includes('未分组 24 张')`,
+    `document.body.innerText.includes(${js(DICT['flow.projects.listEmptyTitle'])}) && document.body.innerText.includes(${js(tpl('flow.projects.ungroupedTitle', { count: 24 }))})`,
     '交付空态'
   )
   await waitStableText(cdp, 300, 4000)
@@ -1520,7 +1526,7 @@ try {
   })()`)
   await waitFor(
     cdp,
-    `document.querySelectorAll('[data-project-chip]').length === 4 && document.body.innerText.includes('入围')`,
+    `document.querySelectorAll('[data-project-chip]').length === 4 && document.body.innerText.includes(${js(DICT['flow.projects.steps.originals'])})`,
     '项目详情与四 chips'
   )
   await waitFor(
@@ -1534,7 +1540,7 @@ try {
   await cdp.eval(`document.querySelector('[data-project-chip="retouched"]').click()`)
   await waitFor(
     cdp,
-    `document.body.innerText.includes('显式') && document.body.innerText.includes('基名') && document.body.innerText.includes('EXIF') && document.body.innerText.includes('人工') && document.body.innerText.includes('待配对') && document.body.innerText.includes('1 张成片待配对')`,
+    `document.body.innerText.includes(${js(DICT['flow.projects.sourceBadges.explicit'])}) && document.body.innerText.includes(${js(DICT['flow.projects.sourceBadges.basename'])}) && document.body.innerText.includes(${js(DICT['flow.projects.sourceBadges.exif'])}) && document.body.innerText.includes(${js(DICT['flow.projects.sourceBadges.manual'])}) && document.body.innerText.includes(${js(DICT['flow.projects.sourceBadges.pending'])}) && document.body.innerText.includes(${js(tpl('flow.projects.pendingBanner', { count: 1 }))})`,
     '成片来源徽标与待配对提示'
   )
   await waitFor(
@@ -1559,7 +1565,7 @@ try {
 
   await cdp.eval(`(() => {
     const buttons = [...document.querySelectorAll('button')]
-    const btn = buttons.find((b) => b.textContent.trim() === '去配对')
+    const btn = buttons.find((b) => b.textContent.trim() === ${js(DICT['flow.projects.goPairing'])})
     if (!btn) return false
     btn.click()
     return true
@@ -1572,7 +1578,7 @@ try {
   )
   await waitFor(
     cdp,
-    `document.body.innerText.includes('已有 2 张成片') && document.body.innerText.includes('待配对 1 / 6')`,
+    `document.body.innerText.includes(${js(tpl('flow.projects.pairingCandidateExisting', { count: 2 }))}) && document.body.innerText.includes(${js(tpl('flow.projects.pairingProgress', { remaining: 1, total: 6 }))})`,
     '候选角标与配对进度'
   )
   await waitFor(
@@ -1596,7 +1602,7 @@ try {
   step('场景 15-pairing 完成，注入回传 fixture 并截取 16-reply-preview')
 
   // 16：确定性回传 fixture（pick_sessions + pick_items seq1..6；项目内 seq 1/3/5 各配 1 张成片）
-  await cdp.eval(`document.querySelector('#pairing-title')?.closest('[role="dialog"]')?.querySelector('button[aria-label="关闭"]')?.click()`)
+  await cdp.eval(`document.querySelector('#pairing-title')?.closest('[role="dialog"]')?.querySelector('button[aria-label="${DICT['flow.projects.pairingClose']}"]')?.click()`)
   await waitFor(cdp, `!document.querySelector('#pairing-title')`, '关闭配对页')
   {
     const db = new Database(join(library, 'library.db'))
@@ -1715,13 +1721,13 @@ try {
   await cdp.eval(`document.querySelector('[data-deliver-tab="projects"]').click()`)
   await waitFor(
     cdp,
-    `!!document.querySelector('[data-project-id]') || [...document.querySelectorAll('header button')].some((b) => b.textContent.trim() === '项目')`,
+    `!!document.querySelector('[data-project-id]') || [...document.querySelectorAll('header button')].some((b) => b.textContent.trim() === ${js(DICT['flow.projects.tabProjects'])})`,
     '项目子页签就绪'
   )
   const alreadyOnList = await cdp.eval(`!!document.querySelector('[data-project-id]')`)
   if (!alreadyOnList) {
     await cdp.eval(`(() => {
-      const btn = [...document.querySelectorAll('header button')].find((b) => b.textContent.trim() === '项目')
+      const btn = [...document.querySelectorAll('header button')].find((b) => b.textContent.trim() === ${js(DICT['flow.projects.tabProjects'])})
       if (btn) btn.click()
       return true
     })()`)
@@ -1738,10 +1744,10 @@ try {
   await waitFor(cdp, `!!document.querySelector('#project-deliver-title')`, '打包交付弹窗')
   await waitFor(
     cdp,
-    `document.body.innerText.includes('客户要的成片 · 2 张') && document.body.innerText.includes('全部成片 · 3 张')`,
+    `document.body.innerText.includes(${js(tpl('flow.delivery.scopeSelectedLabel', { count: 2 }))}) && document.body.innerText.includes(${js(tpl('flow.delivery.scopeAllLabel', { count: 3 }))})`,
     '交付范围选项'
   )
-  await waitFor(cdp, `document.body.innerText.includes('JPEG · 原尺寸')`, '导出设置摘要加载')
+  await waitFor(cdp, `document.body.innerText.includes(${js(DICT['flow.delivery.modeLabels.jpeg'] + ' · ' + DICT['flow.delivery.originalSize'])})`, '导出设置摘要加载')
   await waitStableText(cdp, 300, 4000)
   await cdp.send('Input.dispatchMouseEvent', {
     type: 'mouseMoved',

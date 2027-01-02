@@ -9,7 +9,7 @@ import RetouchedBackfillDialog from './RetouchedBackfillDialog'
 import PairingPage from './PairingPage'
 import ProjectHeaderActions from './ProjectHeaderActions'
 import ProjectDeliverDialog from '../delivery/ProjectDeliverDialog'
-import { PROJECTS_COPY } from './copy'
+import { useI18n } from '../../hooks/useI18n'
 import { projectChips, projectFlowSteps } from './projectView'
 import type { ProjectsController } from './useProjects'
 
@@ -28,6 +28,7 @@ export default function ProjectDetail({
   onNotify,
   onModalOpenChange
 }: ProjectDetailProps) {
+  const { t, locale } = useI18n()
   const loadProject = controller.get
   const loadPhotos = controller.photos
   const updateProject = controller.update
@@ -62,12 +63,12 @@ export default function ProjectDetail({
         if (!cancelled) setSummary(project)
       })
       .catch((err) => {
-        if (!cancelled) setError(PROJECTS_COPY.loadError(explainError(err)))
+        if (!cancelled) setError(t('flow.projects.loadError', { message: explainError(err) }))
       })
     return () => {
       cancelled = true
     }
-  }, [projectId, loadProject])
+  }, [projectId, loadProject, t])
 
   useEffect(() => {
     let cancelled = false
@@ -80,7 +81,7 @@ export default function ProjectDetail({
       .catch((err) => {
         if (!cancelled) {
           setPhotos([])
-          setPhotoError(PROJECTS_COPY.photosError(explainError(err)))
+          setPhotoError(t('flow.projects.photosError', { message: explainError(err) }))
         }
       })
       .finally(() => {
@@ -89,7 +90,7 @@ export default function ProjectDetail({
     return () => {
       cancelled = true
     }
-  }, [projectId, chip, photoTick, loadPhotos])
+  }, [projectId, chip, photoTick, loadPhotos, t])
 
   useEffect(() => {
     let cancelled = false
@@ -136,7 +137,7 @@ export default function ProjectDetail({
       setSummary(updated)
       setPhotoTick((value) => value + 1)
     } catch (err) {
-      onNotify(PROJECTS_COPY.deliveredFailed(explainError(err)))
+      onNotify(t('flow.projects.deliveredFailed', { message: explainError(err) }))
     } finally {
       setUpdatingDelivery(false)
     }
@@ -149,9 +150,9 @@ export default function ProjectDetail({
       const updated = await removePhoto(summary.id, itemId)
       setSummary(updated)
       setPhotoTick((value) => value + 1)
-      onNotify(PROJECTS_COPY.toastPhotoRemoved)
+      onNotify(t('flow.projects.toastPhotoRemoved'))
     } catch (err) {
-      onNotify(PROJECTS_COPY.removePhotoFailed(explainError(err)))
+      onNotify(t('flow.projects.removePhotoFailed', { message: explainError(err) }))
     } finally {
       setRemovingId(null)
     }
@@ -167,18 +168,18 @@ export default function ProjectDetail({
           icon={<ArrowLeft size={14} />}
           onClick={onBack}
         >
-          {PROJECTS_COPY.backToProjects}
+          {t('flow.projects.backToProjects')}
         </Button>
         <div className="flex min-w-0 items-center gap-2">
           <span className="truncate fs-4 font-bold text-[var(--text)]">
-            {summary ? summary.name : PROJECTS_COPY.listTitle}
+            {summary ? summary.name : t('flow.projects.listTitle')}
           </span>
           {summary?.client && (
             <span className="truncate fs-2 text-[var(--muted)]">{summary.client}</span>
           )}
           {summary && summary.deliveredAt !== null && (
             <span className="shrink-0 rounded-lg border border-[var(--success-border)] bg-[var(--success-soft)] px-1.5 py-0.5 fs-1 text-[var(--success)]">
-              {PROJECTS_COPY.deliveredState}
+              {t('flow.projects.deliveredState')}
             </span>
           )}
         </div>
@@ -199,11 +200,11 @@ export default function ProjectDetail({
         {error ? (
           <div className="rounded-2xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-3 py-2 fs-2 leading-5 text-[var(--danger-text)]">{error}</div>
         ) : !summary ? (
-          <div className="fs-2 text-[var(--muted)]">{PROJECTS_COPY.listLoading}</div>
+          <div className="fs-2 text-[var(--muted)]">{t('flow.projects.listLoading')}</div>
         ) : (
           <div className="mx-auto max-w-[1080px] space-y-4" data-project-detail>
             <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-              {projectFlowSteps(summary.stats).map((step, index) => (
+              {projectFlowSteps(summary.stats, locale).map((step, index) => (
                 <div
                   key={step.key}
                   className="rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-2"
@@ -224,9 +225,9 @@ export default function ProjectDetail({
             <div
               className="flex flex-wrap items-center gap-1.5"
               role="group"
-              aria-label={PROJECTS_COPY.chipsLabel}
+              aria-label={t('flow.projects.chipsLabel')}
             >
-              {projectChips().map((item) => {
+              {projectChips(locale).map((item) => {
                 const active = chip === item.id
                 return (
                   <button
@@ -250,7 +251,7 @@ export default function ProjectDetail({
             {summary.stats.pendingPairing > 0 && (
               <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--warn-border)] bg-[var(--warn-soft)] px-3 py-2">
                 <span className="fs-2 text-[var(--warn)]">
-                  {PROJECTS_COPY.pendingBanner(summary.stats.pendingPairing)}
+                  {t('flow.projects.pendingBanner', { count: summary.stats.pendingPairing })}
                 </span>
                 <Button
                   size="sm"
@@ -258,7 +259,7 @@ export default function ProjectDetail({
                   className="ml-auto px-2"
                   onClick={() => setPairingOpen(true)}
                 >
-                  {PROJECTS_COPY.goPairing}
+                  {t('flow.projects.goPairing')}
                 </Button>
               </div>
             )}
@@ -321,7 +322,7 @@ export default function ProjectDetail({
           onClose={() => setDeleteOpen(false)}
           onDeleted={(name) => {
             setDeleteOpen(false)
-            onNotify(PROJECTS_COPY.deletedToast(name))
+            onNotify(t('flow.projects.deletedToast', { name }))
             onBack()
           }}
           removeProject={removeProject}
