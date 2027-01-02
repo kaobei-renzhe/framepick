@@ -188,7 +188,8 @@ const SCENES = [
     file: '13-pick-export-pdf.png',
     description: '选片导出弹窗切到「选片册 PDF」（批次 4-C 新增）',
     state:
-      '图库 24 张 fixture 中选 2 张 → 选中操作条「生成浏览页」入口 → 切到「选片册 PDF」：格式选中 PDF、语言中文、PDF 说明、主按钮「生成选片册 PDF」'
+      '图库 24 张 fixture 中选 2 张 → 选中操作条「生成浏览页」入口 → 切到「选片册 PDF」：格式选中 PDF、语言中文、PDF 说明、主按钮「生成选片册 PDF」',
+    en: true
   },
   {
     id: '14-project-detail',
@@ -211,7 +212,8 @@ const SCENES = [
     file: '16-reply-preview.png',
     description: '编号回传解析预览（批次 4-D 新增：新格式 + 配对同步 + 补修队列）',
     state:
-      '选片单 6 张（seq 1..6，其中 1/3/5 各配 1 张成片）→ 交付「选片单」子页签 → 「粘贴反馈」→ 输入「要：1、3-4；要修：5；不要：6」→ 解析预览：要 3 张 / 要修 1 张 / 不要 1 张 / 同时挂到原片与成片：额外 3 张 / 补修队列 1 张原片（要修 1 · 成片加选反查 0）'
+      '选片单 6 张（seq 1..6，其中 1/3/5 各配 1 张成片）→ 交付「选片单」子页签 → 「粘贴反馈」→ 输入「要：1、3-4；要修：5；不要：6」→ 解析预览：要 3 张 / 要修 1 张 / 不要 1 张 / 同时挂到原片与成片：额外 3 张 / 补修队列 1 张原片（要修 1 · 成片加选反查 0）',
+    en: true
   },
   {
     id: '17-delivery-bundle',
@@ -938,7 +940,7 @@ try {
   }
   await cdp.eval(`(() => {
     const dialog = document.querySelector('#pick-export-title')?.closest('[role="dialog"]')
-    const cancel = dialog ? [...dialog.querySelectorAll('button')].find((b) => b.textContent.trim() === '取消') : null
+    const cancel = dialog ? [...dialog.querySelectorAll('button')].find((b) => b.textContent.trim() === ${js(DICT['flow.pickexport.cancel'])}) : null
     if (cancel) cancel.click()
     return true
   })()`)
@@ -1654,11 +1656,11 @@ try {
   await cdp.eval(`document.querySelector('[data-deliver-tab="sessions"]').click()`)
   await waitFor(
     cdp,
-    `document.body.innerText.includes('冬日街拍选片') && [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === '粘贴反馈')`,
+    `document.body.innerText.includes('冬日街拍选片') && [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === ${js(DICT['flow.pick.pasteReply'])})`,
     '选片单子页签与粘贴反馈入口'
   )
   await cdp.eval(`(() => {
-    const btn = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === '粘贴反馈')
+    const btn = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === ${js(DICT['flow.pick.pasteReply'])})
     if (!btn) return false
     btn.click()
     return true
@@ -1674,14 +1676,14 @@ try {
     return true
   })()`)
   await cdp.eval(`(() => {
-    const btn = [...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent.trim() === '解析')
+    const btn = [...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent.trim() === ${js(DICT['flow.pickimport.parse'])})
     if (!btn) return false
     btn.click()
     return true
   })()`)
   await waitFor(
     cdp,
-    `document.body.innerText.includes('要的 3 张') && document.body.innerText.includes('要修 1 张') && document.body.innerText.includes('不要 1 张') && document.body.innerText.includes('同时挂到原片与成片：额外 3 张') && document.body.innerText.includes('补修队列 1 张原片（要修 1 · 成片加选反查 0）')`,
+    `document.body.innerText.includes(${js(tpl('flow.pickimport.keepCount', { count: 3 }))}) && document.body.innerText.includes(${js(tpl('flow.pickimport.fixCount', { count: 1 }))}) && document.body.innerText.includes(${js(tpl('flow.pickimport.rejectCount', { count: 1 }))}) && document.body.innerText.includes(${js(tpl('flow.pickimport.pairedNote', { count: 3 }))}) && document.body.innerText.includes(${js(tpl('flow.pickimport.fixQueueNote', { total: 1, fix: 1, keepRetouched: 0 }))})`,
     '回传预览卡文案'
   )
   await waitStableText(cdp, 300, 4000)

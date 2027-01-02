@@ -1,19 +1,14 @@
 import { useEffect, useState } from 'react'
 import { FolderOpen, HardDriveDownload, Loader2, X } from 'lucide-react'
-import type {
-  FinalsCollision,
-  FinalsExportMode,
-  FinalsExportProgress,
-  FinalsExportResult,
-  FinalsNaming,
-  PickWatermarkStyle
-} from '@shared/types'
+import type { FinalsCollision, FinalsExportMode, FinalsExportProgress, FinalsExportResult, FinalsNaming, PickWatermarkStyle } from '@shared/types'
 import {
   PICK_WATERMARK_DEFAULT,
   PICK_WATERMARK_POSITIONS,
   normalizePickWatermark
 } from '@shared/pick'
 import { useModalFocus } from '../hooks/useModalFocus'
+import { useI18n } from '../hooks/useI18n'
+import type { MessageKey } from '@shared/i18n'
 import { explainError } from '../lib/errorHint'
 import Progress from './Progress'
 import FinalsResultPanel from '../features/delivery/FinalsResultPanel'
@@ -24,12 +19,14 @@ interface FinalsExportDialogProps {
   onExported: (result: FinalsExportResult) => void
 }
 
-const EDGES: Array<{ value: string; label: string }> = [
-  { value: 'origin', label: '原尺寸' },
-  { value: '2560', label: '长边 2560' },
-  { value: '2048', label: '长边 2048' },
-  { value: '1600', label: '长边 1600' },
-  { value: '1200', label: '长边 1200' }
+const POSITION_LABEL_KEY: Record<PickWatermarkStyle['position'], MessageKey> = { southeast: 'flow.finals.posSoutheast', southwest: 'flow.finals.posSouthwest', northeast: 'flow.finals.posNortheast', northwest: 'flow.finals.posNorthwest', center: 'flow.finals.posCenter' }
+
+const EDGES: Array<{ value: string; labelKey: MessageKey }> = [
+  { value: 'origin', labelKey: 'flow.finals.edge.origin' },
+  { value: '2560', labelKey: 'flow.finals.edge.2560' },
+  { value: '2048', labelKey: 'flow.finals.edge.2048' },
+  { value: '1600', labelKey: 'flow.finals.edge.1600' },
+  { value: '1200', labelKey: 'flow.finals.edge.1200' }
 ]
 
 
@@ -38,6 +35,7 @@ export default function FinalsExportDialog({
   onClose,
   onExported
 }: FinalsExportDialogProps) {
+  const { t } = useI18n()
   const modalRef = useModalFocus<HTMLDivElement>()
   const [mode, setMode] = useState<FinalsExportMode>('jpeg')
   const [edge, setEdge] = useState('origin')
@@ -84,7 +82,7 @@ export default function FinalsExportDialog({
 
   /** 前缀命名提示里展示的扩展名；原件复制保留各自的原扩展名 */
   const extHint =
-    mode === 'jpeg' ? '.jpg' : mode === 'png' ? '.png' : mode === 'webp' ? '.webp' : '（原扩展名）'
+    mode === 'jpeg' ? '.jpg' : mode === 'png' ? '.png' : mode === 'webp' ? '.webp' : t('flow.finals.extOriginal')
 
   const run = async (): Promise<void> => {
     if (running || itemIds.length === 0) return
@@ -133,14 +131,14 @@ export default function FinalsExportDialog({
       >
         <div className="flex h-[46px] shrink-0 items-center gap-2 border-b border-[var(--border)] px-4">
           <HardDriveDownload size={16} color="var(--accent-emphasis)" />
-          <span id="finals-export-title" className="fs-4 font-bold">导出成品</span>
-          <span className="fs-2 text-[var(--faint)]">已选 {itemIds.length} 张</span>
+          <span id="finals-export-title" className="fs-4 font-bold">{t('flow.finals.title')}</span>
+          <span className="fs-2 text-[var(--faint)]">{t('flow.finals.selected', { count: itemIds.length })}</span>
           <button
             className="btn btn-sm btn-ghost ml-auto px-1.5"
             onClick={onClose}
             disabled={running}
-            title="关闭（Esc）"
-            aria-label="关闭"
+            title={t('flow.finals.closeTitle')}
+            aria-label={t('flow.finals.close')}
           >
             <X size={16} />
           </button>
@@ -152,15 +150,15 @@ export default function FinalsExportDialog({
           ) : (
             <>
               <div className="flex items-center gap-1">
-                <span className="w-[52px] fs-2 text-[var(--muted)]">方式</span>
+                <span className="w-[52px] fs-2 text-[var(--muted)]">{t('flow.finals.modeLabel')}</span>
                 <div className="flex rounded-lg border border-[var(--border)] p-0.5">
                   {(
                     [
                       { id: 'jpeg', label: 'JPEG' },
                       { id: 'png', label: 'PNG' },
                       { id: 'webp', label: 'WebP' },
-                      { id: 'copy', label: '原件复制' }
-                    ] as Array<{ id: FinalsExportMode; label: string }>
+                      { id: 'copy', labelKey: 'flow.finals.modeCopy' }
+                    ] as Array<{ id: FinalsExportMode; label?: string; labelKey?: MessageKey }>
                   ).map((entry) => (
                     <button
                       key={entry.id}
@@ -172,22 +170,22 @@ export default function FinalsExportDialog({
                       onClick={() => setMode(entry.id)}
                       disabled={running}
                     >
-                      {entry.label}
+                      {entry.labelKey ? t(entry.labelKey) : entry.label}
                     </button>
                   ))}
                 </div>
                 <span className="ml-auto fs-1 leading-4 text-[var(--faint)]">
                   {mode === 'copy'
-                    ? '原样复制，保留 RAW 与 EXIF'
+                    ? t('flow.finals.copyNote')
                     : keepMetadata
-                      ? '重新编码，保留拍摄信息'
-                      : '重新编码，去掉 EXIF/GPS'}
+                      ? t('flow.finals.reencodeKeep')
+                      : t('flow.finals.reencodeStrip')}
                 </span>
               </div>
 
               {mode !== 'copy' && (
                 <div className="mt-3 flex items-center gap-2">
-                  <span className="w-[52px] fs-2 text-[var(--muted)]">尺寸</span>
+                  <span className="w-[52px] fs-2 text-[var(--muted)]">{t('flow.finals.edgeLabel')}</span>
                   <select
                     className="input h-7 w-[130px] fs-2"
                     value={edge}
@@ -196,13 +194,13 @@ export default function FinalsExportDialog({
                   >
                     {EDGES.map((entry) => (
                       <option key={entry.value} value={entry.value}>
-                        {entry.label}
+                        {t(entry.labelKey)}
                       </option>
                     ))}
                   </select>
                   {(mode === 'jpeg' || mode === 'webp') && (
                     <>
-                      <span className="ml-2 fs-2 text-[var(--muted)]">质量</span>
+                      <span className="ml-2 fs-2 text-[var(--muted)]">{t('flow.finals.qualityLabel')}</span>
                       <select
                         className="input h-7 w-[72px] fs-2"
                         value={quality}
@@ -218,19 +216,19 @@ export default function FinalsExportDialog({
                     </>
                   )}
                   {mode === 'png' && (
-                    <span className="ml-2 fs-1 text-[var(--faint)]">无损，不设质量</span>
+                    <span className="ml-2 fs-1 text-[var(--faint)]">{t('flow.finals.losslessNote')}</span>
                   )}
                 </div>
               )}
 
               <div className="mt-3 flex items-center gap-2">
-                <span className="w-[52px] fs-2 text-[var(--muted)]">命名</span>
+                <span className="w-[52px] fs-2 text-[var(--muted)]">{t('flow.finals.namingLabel')}</span>
                 <div className="flex rounded-lg border border-[var(--border)] p-0.5">
                   {(
                     [
-                      { id: 'original', label: '原名' },
-                      { id: 'prefix', label: '前缀序号' }
-                    ] as Array<{ id: FinalsNaming; label: string }>
+                      { id: 'original', labelKey: 'flow.finals.namingOriginal' },
+                      { id: 'prefix', labelKey: 'flow.finals.namingPrefix' }
+                    ] as Array<{ id: FinalsNaming; labelKey: MessageKey }>
                   ).map((entry) => (
                     <button
                       key={entry.id}
@@ -242,7 +240,7 @@ export default function FinalsExportDialog({
                       onClick={() => setNaming(entry.id)}
                       disabled={running}
                     >
-                      {entry.label}
+                      {t(entry.labelKey)}
                     </button>
                   ))}
                 </div>
@@ -251,14 +249,14 @@ export default function FinalsExportDialog({
                     className="input h-7 flex-1 fs-2"
                     value={prefix}
                     onChange={(event) => setPrefix(event.target.value)}
-                    placeholder="例如：小林-街拍"
+                    placeholder={t('flow.finals.prefixPlaceholder')}
                     disabled={running}
                   />
                 )}
               </div>
               {naming === 'prefix' && (
                 <div className="mt-1 pl-[60px] fs-1 text-[var(--faint)]">
-                  输出如 {prefix.trim() || 'export'}-001{extHint}
+                  {t('flow.finals.prefixExample', { prefix: prefix.trim() || 'export', ext: extHint })}
                 </div>
               )}
 
@@ -271,21 +269,21 @@ export default function FinalsExportDialog({
                     onChange={(event) => setKeepMetadata(event.target.checked)}
                     disabled={running}
                   />
-                  <span className="fs-2 text-[var(--text)]">保留拍摄信息（EXIF/GPS）</span>
+                  <span className="fs-2 text-[var(--text)]">{t('flow.finals.keepMetadataLabel')}</span>
                   <span className="ml-auto fs-1 text-[var(--faint)]">
-                    关闭时只留 sRGB 色彩配置
+                    {t('flow.finals.keepMetadataHint')}
                   </span>
                 </label>
               )}
 
               <div className="mt-3 flex items-center gap-2">
-                <span className="w-[52px] fs-2 text-[var(--muted)]">同名</span>
+                <span className="w-[52px] fs-2 text-[var(--muted)]">{t('flow.finals.collisionLabel')}</span>
                 <div className="flex rounded-lg border border-[var(--border)] p-0.5">
                   {(
                     [
-                      { id: 'rename', label: '自动加序号' },
-                      { id: 'skip', label: '跳过' }
-                    ] as Array<{ id: FinalsCollision; label: string }>
+                      { id: 'rename', labelKey: 'flow.finals.collisionRename' },
+                      { id: 'skip', labelKey: 'flow.finals.collisionSkip' }
+                    ] as Array<{ id: FinalsCollision; labelKey: MessageKey }>
                   ).map((entry) => (
                     <button
                       key={entry.id}
@@ -297,12 +295,12 @@ export default function FinalsExportDialog({
                       onClick={() => setCollision(entry.id)}
                       disabled={running}
                     >
-                      {entry.label}
+                      {t(entry.labelKey)}
                     </button>
                   ))}
                 </div>
                 <span className="ml-auto fs-1 text-[var(--faint)]">
-                  {collision === 'rename' ? '不覆盖已有文件' : '已有同名时不再写新文件'}
+                  {collision === 'rename' ? t('flow.finals.collisionNoteRename') : t('flow.finals.collisionNoteSkip')}
                 </span>
               </div>
 
@@ -316,8 +314,8 @@ export default function FinalsExportDialog({
                       onChange={(event) => setWatermarkOn(event.target.checked)}
                       disabled={running}
                     />
-                    <span className="fs-2 text-[var(--text)]">加水印</span>
-                    <span className="ml-auto fs-1 text-[var(--faint)]">烘焙进像素，去不掉</span>
+                    <span className="fs-2 text-[var(--text)]">{t('flow.finals.watermarkLabel')}</span>
+                    <span className="ml-auto fs-1 text-[var(--faint)]">{t('flow.finals.watermarkHint')}</span>
                   </label>
 
                   {watermarkOn && (
@@ -326,11 +324,11 @@ export default function FinalsExportDialog({
                         className="input h-7 w-full fs-2"
                         value={watermark}
                         onChange={(event) => setWatermark(event.target.value)}
-                        placeholder="水印文字，例如：银月影像"
+                        placeholder={t('flow.finals.watermarkPlaceholder')}
                         disabled={running}
                       />
                       <div className="flex items-center gap-2">
-                        <span className="w-[36px] fs-1 text-[var(--muted)]">位置</span>
+                        <span className="w-[36px] fs-1 text-[var(--muted)]">{t('flow.finals.positionLabel')}</span>
                         <select
                           className="input h-7 flex-1 fs-2"
                           value={style.position}
@@ -343,11 +341,11 @@ export default function FinalsExportDialog({
                         >
                           {PICK_WATERMARK_POSITIONS.map((item) => (
                             <option key={item.id} value={item.id}>
-                              {item.label}
+                              {t(POSITION_LABEL_KEY[item.id])}
                             </option>
                           ))}
                         </select>
-                        <span className="fs-1 text-[var(--muted)]">透明度</span>
+                        <span className="fs-1 text-[var(--muted)]">{t('flow.finals.opacityLabel')}</span>
                         <input
                           type="range"
                           min={20}
@@ -370,13 +368,13 @@ export default function FinalsExportDialog({
               )}
 
               <p className="mt-3 fs-1 leading-5 text-[var(--faint)]">
-                导出到所选文件夹；
-                {collision === 'rename' ? '同名会自动加 -2、-3。' : '同名会直接跳过。'}
+                {t('flow.finals.footerIntro')}
+                {collision === 'rename' ? t('flow.finals.footerRename') : t('flow.finals.footerSkip')}
                 {mode === 'copy'
                   ? ''
                   : keepMetadata
-                    ? ' 重新编码时保留 EXIF/GPS。'
-                    : ' 重新编码会去掉 EXIF/GPS。'}
+                    ? t('flow.finals.footerKeepMeta')
+                    : t('flow.finals.footerStripMeta')}
               </p>
 
               {running && (
@@ -384,10 +382,10 @@ export default function FinalsExportDialog({
                   <div className="flex items-center justify-between fs-2 text-[var(--muted)]">
                     <span className="flex items-center gap-1.5">
                       <Loader2 size={14} className="animate-spin" />
-                      正在导出
+                      {t('flow.finals.running')}
                     </span>
                     <span className="tabular-nums">
-                      {progress ? `${progress.done}/${progress.total}` : '正在准备…'}
+                      {progress ? `${progress.done}/${progress.total}` : t('flow.finals.preparing')}
                     </span>
                   </div>
                   <Progress
@@ -396,11 +394,11 @@ export default function FinalsExportDialog({
                         ? Math.round((progress.done / progress.total) * 100)
                         : 0
                     }
-                    label="成品导出进度"
+                    label={t('flow.finals.progressLabel')}
                     className="mt-2"
                   />
                   <div className="mt-1.5 truncate fs-1 text-[var(--faint)]">
-                    {progress?.current ?? '正在准备…'}
+                    {progress?.current ?? t('flow.finals.preparing')}
                   </div>
                 </div>
               )}
@@ -416,7 +414,7 @@ export default function FinalsExportDialog({
 
         <div className="flex shrink-0 items-center gap-2 border-t border-[var(--border)] px-4 py-2.5">
           <span className="fs-1 text-[var(--faint)]">
-            {result ? '要发出去就直接开文件夹' : '导出过程中别关窗口'}
+            {result ? t('flow.finals.resultTip') : t('flow.finals.busyTip')}
           </span>
           <div className="ml-auto flex items-center gap-1.5">
             {result ? (
@@ -425,10 +423,10 @@ export default function FinalsExportDialog({
                   className="btn btn-sm px-2.5"
                   onClick={() => void window.api.showInFolder(result.dir)}
                 >
-                  <FolderOpen size={14} /> 打开文件夹
+                  <FolderOpen size={14} /> {t('flow.finals.openFolder')}
                 </button>
                 <button className="btn btn-sm px-2.5" onClick={onClose}>
-                  完成
+                  {t('flow.finals.done')}
                 </button>
               </>
             ) : (
@@ -438,7 +436,7 @@ export default function FinalsExportDialog({
                   onClick={onClose}
                   disabled={running}
                 >
-                  取消
+                  {t('flow.finals.cancel')}
                 </button>
                 <button
                   className="btn btn-sm px-2.5"
@@ -450,7 +448,7 @@ export default function FinalsExportDialog({
                   }
                   onClick={() => void run()}
                 >
-                  {running ? '导出中…' : '选择文件夹并导出'}
+                  {running ? t('flow.finals.exporting') : t('flow.finals.submit')}
                 </button>
               </>
             )}

@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import type { DragEvent as ReactDragEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type DragEvent as ReactDragEvent } from 'react'
 import { GripVertical, ImagePlus, Loader2, Plus, X } from 'lucide-react'
 import type { Item, PickSessionItem, PickSessionSummary } from '@shared/types'
 import { thumbUrl } from '../lib/format'
 import { useModalFocus } from '../hooks/useModalFocus'
+import { useI18n } from '../hooks/useI18n'
 import SearchInput from './SearchInput'
 import { explainError } from '../lib/errorHint'
 
@@ -23,15 +23,14 @@ function pad3(value: number): string {
 
 
 /**
- * 草稿照片集编辑：上半部分是这一单已有的照片（可移除），
- * 下半部分是图库最近照片与搜索结果（点一下加入）。保存时整体替换并重新编号。
- */
+ * 草稿照片集编辑：上半部分已有照片（可移除），下半部分图库近期 / 搜索结果（点一下加入） */
 export default function DraftPhotoPicker({
   session,
   currentItems,
   onClose,
   onSaved
 }: DraftPhotoPickerProps) {
+  const { t } = useI18n()
   const modalRef = useModalFocus<HTMLDivElement>()
   const [picked, setPicked] = useState<Map<number, string>>(
     () => new Map(currentItems.map((item) => [item.itemId, item.name]))
@@ -167,7 +166,7 @@ export default function DraftPhotoPicker({
   const save = async (): Promise<void> => {
     const ids = [...picked.keys()]
     if (ids.length === 0) {
-      setError('至少保留一张照片')
+      setError(t('flow.draft.keepOne'))
       return
     }
     setSaving(true)
@@ -199,16 +198,16 @@ export default function DraftPhotoPicker({
       >
         <div className="flex h-[46px] shrink-0 items-center gap-2 border-b border-[var(--border)] px-4">
           <ImagePlus size={16} color="var(--accent-emphasis)" />
-          <span id="draft-picker-title" className="fs-4 font-bold">管理这单的照片</span>
+          <span id="draft-picker-title" className="fs-4 font-bold">{t('flow.draft.title')}</span>
           <span className="fs-2 text-[var(--faint)]">
-            {session.title} · 已选 {picked.size} 张
+            {t('flow.draft.selected', { title: session.title, count: picked.size })}
           </span>
           <button
             className="btn btn-sm btn-ghost ml-auto px-1.5"
             onClick={onClose}
             disabled={saving}
-            title="关闭（Esc）"
-            aria-label="关闭"
+            title={t('flow.draft.closeTitle')}
+            aria-label={t('flow.draft.close')}
           >
             <X size={16} />
           </button>
@@ -223,15 +222,15 @@ export default function DraftPhotoPicker({
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
           <section>
             <div className="flex items-center gap-2 fs-2 font-normal text-[var(--faint)]">
-              已在这单
+              {t('flow.draft.inSession')}
               <span className="tabular-nums">{picked.size}</span>
               <span className="ml-auto fs-1 font-normal normal-case tracking-normal">
-                点右上角 × 移出；拖动缩略图调整顺序；保存后按这里的顺序重新编号
+                {t('flow.draft.tip')}
               </span>
             </div>
             {picked.size === 0 ? (
               <div className="mt-2 rounded-2xl border border-dashed border-[var(--border)] px-3 py-6 text-center fs-2 text-[var(--faint)]">
-                这一单还没有照片，从下面挑几张
+                {t('flow.draft.empty')}
               </div>
             ) : (
               <div className="mt-2 grid grid-cols-8 gap-2">
@@ -253,7 +252,7 @@ export default function DraftPhotoPicker({
                           ? 'border-[var(--accent)] ring-2 ring-[var(--accent)]'
                           : 'border-[var(--border)]'
                       }`}
-                      title={`${name}（拖动可调整顺序）`}
+                      title={t('flow.draft.dragTitle', { name })}
                     >
                       <div className="relative aspect-square bg-[var(--panel-3)]">
                         <img
@@ -272,7 +271,7 @@ export default function DraftPhotoPicker({
                         <button
                           className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-black/65 text-white hover:bg-[var(--panel-3)]"
                           onClick={() => remove(id)}
-                          title="移出这单"
+                          title={t('flow.draft.remove')}
                         >
                           <X size={14} />
                         </button>
@@ -300,7 +299,7 @@ export default function DraftPhotoPicker({
                 onDragLeave={() => setOverEnd(false)}
                 onDrop={onDropEnd}
               >
-                拖到这里放到最后
+                {t('flow.draft.dropEnd')}
               </div>
             )}
           </section>
@@ -308,28 +307,28 @@ export default function DraftPhotoPicker({
           <section>
             <div className="flex flex-wrap items-center gap-2">
               <div className="fs-2 font-normal text-[var(--faint)]">
-                从图库添加
+                {t('flow.draft.addFromLibrary')}
               </div>
               <SearchInput
                 className="ml-auto w-[260px]"
                 autoFocus
-                ariaLabel="搜索照片"
-                placeholder="搜索文件名、标签、备注…"
+                ariaLabel={t('flow.draft.searchAria')}
+                placeholder={t('flow.draft.searchPlaceholder')}
                 value={query}
                 onChange={setQuery}
               />
             </div>
             <div className="mt-1 fs-1 text-[var(--faint)]">
-              默认显示最近 {PAGE} 张；图库很大时用搜索找。
+              {t('flow.draft.recentHint', { count: PAGE })}
             </div>
 
             {loading && !candidates ? (
               <div className="mt-3 flex items-center gap-2 py-6 fs-2 text-[var(--muted)]">
-                <Loader2 size={14} className="animate-spin" /> 读取图库…
+                <Loader2 size={14} className="animate-spin" /> {t('flow.draft.loading')}
               </div>
             ) : visibleCandidates.length === 0 ? (
               <div className="mt-3 rounded-2xl border border-dashed border-[var(--border)] px-3 py-6 text-center fs-2 text-[var(--faint)]">
-                {query.trim() ? '没有更多匹配的照片' : '图库里暂时没有可添加的照片'}
+                {query.trim() ? t('flow.draft.noMatches') : t('flow.draft.noCandidates')}
               </div>
             ) : (
               <div className="mt-2 grid grid-cols-8 gap-2">
@@ -338,7 +337,7 @@ export default function DraftPhotoPicker({
                     key={item.id}
                     className="group overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] text-left"
                     onClick={() => add(item)}
-                    title={`加入这单：${item.name}`}
+                    title={t('flow.draft.addTitle', { name: item.name })}
                   >
                     <div className="relative aspect-square bg-[var(--panel-3)]">
                       <img
@@ -363,18 +362,18 @@ export default function DraftPhotoPicker({
 
         <div className="flex shrink-0 items-center gap-2 border-t border-[var(--border)] px-4 py-2.5">
           <span className="fs-1 text-[var(--faint)]">
-            只改这一单的照片，不动图库；已发出的单不能改。
+            {t('flow.draft.footerNote')}
           </span>
           <div className="ml-auto flex items-center gap-1.5">
             <button className="btn btn-sm btn-ghost px-2.5" onClick={onClose} disabled={saving}>
-              取消
+              {t('flow.draft.cancel')}
             </button>
             <button
               className="btn btn-sm btn-primary px-2.5"
               disabled={saving || picked.size === 0}
               onClick={() => void save()}
             >
-              {saving ? '保存中…' : `保存（${picked.size} 张）`}
+              {saving ? t('flow.draft.saving') : t('flow.draft.save', { count: picked.size })}
             </button>
           </div>
         </div>

@@ -168,11 +168,16 @@ export default function DeliverMode({
             setImportSessionId(null)
             setRefreshTick((value) => value + 1)
             onNotify(
-              `浏览页已选 ${result.keep + result.fix} 张（要修 ${result.fix} 张）${
-                result.unmatched.length ? ` · ${result.unmatched.length} 个编号对不上` : ''
-              }${result.replyCount > 1 ? ` · 第 ${result.replyCount} 次回传` : ''}${
-                result.paired && result.paired > 0 ? ` · 同时挂到原片与成片 ${result.paired} 张` : ''
-              }${result.fixQueue && result.fixQueue.total > 0 ? ` · 补修队列 ${result.fixQueue.total} 张` : ''}`
+              t('flow.deliver.applied', {
+                count: result.keep + result.fix,
+                fix: result.fix,
+                parts: [
+                  result.unmatched.length ? t('flow.deliver.partUnmatched', { count: result.unmatched.length }) : '',
+                  result.replyCount > 1 ? t('flow.deliver.partReplyTimes', { count: result.replyCount }) : '',
+                  result.paired && result.paired > 0 ? t('flow.deliver.partPaired', { count: result.paired }) : '',
+                  result.fixQueue && result.fixQueue.total > 0 ? t('flow.deliver.partFixQueue', { count: result.fixQueue.total }) : ''
+                ].join('')
+              })
             )
             onBump()
           }}
@@ -200,9 +205,11 @@ export default function DeliverMode({
           onClose={() => setFinalsIds(null)}
           onExported={(result) => {
             onNotify(
-              `已导出 ${result.count} 张到 ${folderName(result.dir)}${
-                result.failed.length ? `（${result.failed.length} 张失败）` : ''
-              }`
+              t('flow.deliver.exported', {
+                count: result.count,
+                folder: folderName(result.dir),
+                failed: result.failed.length ? t('flow.deliver.exportFailed', { count: result.failed.length }) : ''
+              })
             )
           }}
         />

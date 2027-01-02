@@ -8,7 +8,10 @@ import ExportFormatPicker from '../features/pickbook/ExportFormatPicker'
 import ExportResultPanel from '../features/pickbook/ExportResultPanel'
 import ExportRunPanel from '../features/pickbook/ExportRunPanel'
 import { useI18n } from '../hooks/useI18n'
+import type { MessageKey } from '@shared/i18n'
 import { isExportCancelled } from '../features/pickbook/view'
+
+const POSITION_LABEL_KEY: Record<PickWatermarkStyle['position'], MessageKey> = { southeast: 'flow.pickexport.posSoutheast', southwest: 'flow.pickexport.posSouthwest', northeast: 'flow.pickexport.posNortheast', northwest: 'flow.pickexport.posNorthwest', center: 'flow.pickexport.posCenter' }
 
 interface PickExportDialogProps {
   itemIds: number[]
@@ -59,8 +62,7 @@ export default function PickExportDialog({
     [client, date]
   )
   const watermarkValue = watermarkTouched ? watermark : autoWatermark
-  const positionLabel =
-    PICK_WATERMARK_POSITIONS.find((item) => item.id === style.position)?.label ?? '右下角'
+  const positionLabel = t(POSITION_LABEL_KEY[style.position] ?? 'flow.pickexport.posSoutheast')
   const logoName = style.logo ? style.logo.split(/[\\/]/).pop() ?? style.logo : ''
   const patchStyle = (next: Partial<PickWatermarkStyle>): void =>
     setStyle((prev) => normalizePickWatermark({ ...prev, ...next }))
@@ -145,13 +147,13 @@ export default function PickExportDialog({
           <span id="pick-export-title" className="fs-4 font-bold">
             {format === 'pdf' ? t('flow.pickbook.dialogTitlePdf') : t('flow.pickbook.dialogTitleHtml')}
           </span>
-          <span className="fs-2 text-[var(--faint)]">已选 {itemIds.length} 张</span>
+          <span className="fs-2 text-[var(--faint)]">{t('flow.pickexport.selected', { count: itemIds.length })}</span>
           <button
             className="btn btn-sm btn-ghost px-1.5 ml-auto"
             onClick={onClose}
             disabled={exporting}
-            title="关闭（Esc）"
-            aria-label="关闭"
+            title={t('flow.pickexport.closeTitle')}
+            aria-label={t('flow.pickexport.close')}
           >
             <X size={16} />
           </button>
@@ -170,41 +172,39 @@ export default function PickExportDialog({
                 onFormatChange={setFormat}
                 onLangChange={setLang}
               />
-              <label className="block fs-2 text-[var(--muted)] mb-1">标题（对方打开时看到）</label>
+              <label className="block fs-2 text-[var(--muted)] mb-1">{t('flow.pickexport.fieldTitle')}</label>
               <input
                 className="input w-full"
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
-                placeholder="例如：小林 · 老门东街拍"
+                placeholder={t('flow.pickexport.titlePlaceholder')}
               />
 
               <div className="mt-3 flex gap-3">
                 <div className="flex-1">
-                  <label className="block fs-2 text-[var(--muted)] mb-1">发给谁（可选）</label>
+                  <label className="block fs-2 text-[var(--muted)] mb-1">{t('flow.pickexport.fieldClient')}</label>
                   <input
                     className="input w-full"
                     value={client}
                     onChange={(event) => setClient(event.target.value)}
-                    placeholder="例如：王女士"
+                    placeholder={t('flow.pickexport.clientPlaceholder')}
                   />
                 </div>
                 <div className="w-[132px]">
-                  <label className="block fs-2 text-[var(--muted)] mb-1">照片长边</label>
+                  <label className="block fs-2 text-[var(--muted)] mb-1">{t('flow.pickexport.maxEdgeLabel')}</label>
                   <select
                     className="input w-full"
                     value={maxEdge}
                     onChange={(event) => setMaxEdge(Number(event.target.value))}
                   >
-                    <option value={800}>800 · 更小</option>
-                    <option value={1200}>1200 · 默认</option>
-                    <option value={1600}>1600 · 更清晰</option>
+                    <option value={800}>{t('flow.pickexport.opt800')}</option>
+                    <option value={1200}>{t('flow.pickexport.opt1200')}</option>
+                    <option value={1600}>{t('flow.pickexport.opt1600')}</option>
                   </select>
                 </div>
               </div>
 
-              <label className="mt-3 block fs-2 text-[var(--muted)] mb-1">
-                水印（会烘焙进像素，去不掉）
-              </label>
+              <label className="mt-3 block fs-2 text-[var(--muted)] mb-1">{t('flow.pickexport.watermarkLabel')}</label>
               <input
                 className="input w-full"
                 value={watermarkValue}
@@ -212,7 +212,7 @@ export default function PickExportDialog({
                   setWatermarkTouched(true)
                   setWatermark(event.target.value)
                 }}
-                placeholder="名字 · 日期"
+                placeholder={t('flow.pickexport.watermarkPlaceholder')}
               />
 
               <div className="mt-3 rounded-2xl border border-[var(--border)] bg-[var(--panel-2)]">
@@ -222,10 +222,10 @@ export default function PickExportDialog({
                   disabled={exporting}
                 >
                   <Palette size={14} className="text-[var(--accent-emphasis)]" />
-                  <span>水印样式</span>
+                  <span>{t('flow.pickexport.styleLabel')}</span>
                   <span className="text-[var(--faint)]">
                     {positionLabel} · {Math.round(style.opacity * 100)}%
-                    {style.logo ? ' · 含 logo' : ''}
+                    {style.logo ? t('flow.pickexport.styleLogo') : ''}
                   </span>
                   {styleOpen ? (
                     <ChevronUp size={14} className="ml-auto" />
@@ -236,7 +236,7 @@ export default function PickExportDialog({
                 {styleOpen && (
                   <div className="px-3 pb-3 space-y-2.5">
                     <div className="flex items-center gap-2">
-                      <span className="w-[44px] fs-2 text-[var(--muted)]">位置</span>
+                      <span className="w-[44px] fs-2 text-[var(--muted)]">{t('flow.pickexport.stylePosition')}</span>
                       <select
                         className="input h-7 flex-1 fs-2"
                         value={style.position}
@@ -249,14 +249,14 @@ export default function PickExportDialog({
                       >
                         {PICK_WATERMARK_POSITIONS.map((item) => (
                           <option key={item.id} value={item.id}>
-                            {item.label}
+                            {t(POSITION_LABEL_KEY[item.id])}
                           </option>
                         ))}
                       </select>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <span className="w-[44px] fs-2 text-[var(--muted)]">透明度</span>
+                      <span className="w-[44px] fs-2 text-[var(--muted)]">{t('flow.pickexport.opacityLabel')}</span>
                       <input
                         type="range"
                         min={20}
@@ -273,7 +273,7 @@ export default function PickExportDialog({
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <span className="w-[44px] fs-2 text-[var(--muted)]">字号</span>
+                      <span className="w-[44px] fs-2 text-[var(--muted)]">{t('flow.pickexport.fontSizeLabel')}</span>
                       <input
                         type="range"
                         min={1.4}
@@ -305,7 +305,7 @@ export default function PickExportDialog({
                             className="btn btn-sm btn-ghost px-1.5"
                             onClick={() => patchStyle({ logo: null })}
                             disabled={exporting}
-                            title="去掉 logo"
+                            title={t('flow.pickexport.removeLogoTitle')}
                           >
                             <X size={14} />
                           </button>
@@ -316,14 +316,14 @@ export default function PickExportDialog({
                           onClick={() => void chooseLogo()}
                           disabled={exporting}
                         >
-                          <ImagePlus size={14} /> 选择照片
+                          <ImagePlus size={14} /> {t('flow.pickexport.chooseLogo')}
                         </button>
                       )}
                     </div>
 
                     {style.logo && (
                       <div className="flex items-center gap-2">
-                        <span className="w-[44px] fs-2 text-[var(--muted)]">大小</span>
+                        <span className="w-[44px] fs-2 text-[var(--muted)]">{t('flow.pickexport.sizeLabel')}</span>
                         <input
                           type="range"
                           min={8}
@@ -343,14 +343,14 @@ export default function PickExportDialog({
                     )}
 
                     <div className="fs-1 leading-4 text-[var(--faint)]">
-                      logo 会和文字叠成一块放在所选位置，建议用透明 PNG。
+                      {t('flow.pickexport.logoHint')}
                     </div>
                   </div>
                 )}
               </div>
 
               <p className="mt-3 fs-1 leading-5 text-[var(--faint)]">
-                导出带水印的压缩图，不含拍摄参数；单个 HTML，断网也能打开。
+                {t('flow.pickexport.note')}
               </p>
 
               {exporting && (
@@ -379,22 +379,22 @@ export default function PickExportDialog({
 
         <div className="shrink-0 px-4 py-2.5 border-t border-[var(--border)] flex items-center gap-2">
           <span className="fs-1 text-[var(--faint)]">
-            {result ? '对方回传后，在「选片交付」里点「粘贴反馈」' : '导出过程中别关窗口'}
+            {result ? t('flow.pickexport.resultTip') : t('flow.pickexport.busyTip')}
           </span>
           <div className="ml-auto flex items-center gap-1.5">
             {result ? (
               <>
                 <button className="btn btn-sm px-2.5" onClick={() => void window.api.showInFolder(result.path)}>
-                  <FolderOpen size={14} /> 打开所在文件夹
+                  <FolderOpen size={14} /> {t('flow.pickexport.openFolder')}
                 </button>
                 <button className="btn btn-sm px-2.5" onClick={onClose}>
-                  完成
+                  {t('flow.pickexport.done')}
                 </button>
               </>
             ) : (
               <>
                 <button className="btn btn-sm btn-ghost px-2.5" onClick={onClose} disabled={exporting}>
-                  取消
+                  {t('flow.pickexport.cancel')}
                 </button>
                 <button
                   className="btn btn-sm px-2.5"

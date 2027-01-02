@@ -1,20 +1,12 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import {
-  ArrowLeft,
-  CheckCheck,
-  Download,
-  FolderOpen,
-  Images,
-  Loader2,
-  Pencil,
-  Send,
-  Trash2,
-  Upload
-} from 'lucide-react'
+import { ArrowLeft, CheckCheck, Download, FolderOpen, Images, Loader2, Pencil, Send, Trash2, Upload } from 'lucide-react'
 import type { PickSessionItem, PickSessionSummary } from '@shared/types'
 import { formatDate, thumbUrl } from '../lib/format'
 import DraftPhotoPicker from './DraftPhotoPicker'
 import { explainError } from '../lib/errorHint'
+import { translate, type Locale, type MessageKey } from '@shared/i18n'
+import { getLocale } from '../lib/i18n'
+import { useI18n } from '../hooks/useI18n'
 
 interface PickDeliveryProps {
   onBack: () => void
@@ -42,40 +34,36 @@ function stateOf(session: PickSessionSummary): SessionState {
   return 'draft'
 }
 
-const STATE_LABEL: Record<SessionState, string> = {
-  draft: '待交付',
-  sent: '已发出',
-  done: '已完成'
-}
+const STATE_LABEL_KEY: Record<SessionState, MessageKey> = { draft: 'flow.pick.state.draft', sent: 'flow.pick.state.sent', done: 'flow.pick.state.done' }
 
 function pad3(value: number): string {
   return String(value).padStart(3, '0')
 }
 
-function daysAgo(timestamp: number): string {
+function daysAgo(timestamp: number, locale: Locale = getLocale()): string {
   const days = Math.floor((Date.now() - timestamp) / 86_400_000)
-  if (days <= 0) return '今天'
-  return `${days} 天前`
+  return days <= 0 ? translate(locale, 'flow.pick.today') : translate(locale, 'flow.pick.daysAgo', { days })
 }
 
 /** 列表显示的时间和排序用的时间是同一个，避免"看着旧却排最前" */
-function listTimestamp(session: PickSessionSummary): string {
-  if (session.receivedAt) return `回传 ${formatDate(session.receivedAt)}`
-  if (session.sentAt) return `发出 ${formatDate(session.sentAt)}`
-  return `更新 ${formatDate(session.updatedAt)}`
+function listTimestamp(session: PickSessionSummary, locale: Locale = getLocale()): string {
+  if (session.receivedAt) return translate(locale, 'flow.pick.time.reply', { date: formatDate(session.receivedAt) })
+  if (session.sentAt) return translate(locale, 'flow.pick.time.sent', { date: formatDate(session.sentAt) })
+  return translate(locale, 'flow.pick.time.updated', { date: formatDate(session.updatedAt) })
 }
 
 function ActionBadge({ action }: { action: PickSessionItem['action'] }) {
+  const { t } = useI18n()
   if (action === 'keep') {
-    return <span className="rounded-lg bg-[var(--accent)] px-1.5 py-0.5 fs-1 text-[var(--on-accent)]">✓ 要</span>
+    return <span className="rounded-lg bg-[var(--accent)] px-1.5 py-0.5 fs-1 text-[var(--on-accent)]">{t('flow.pick.action.keep')}</span>
   }
   if (action === 'fix') {
-    return <span className="rounded-lg bg-[var(--panel-3)] px-1.5 py-0.5 fs-1 text-[var(--text)]">要修</span>
+    return <span className="rounded-lg bg-[var(--panel-3)] px-1.5 py-0.5 fs-1 text-[var(--text)]">{t('flow.pick.action.fix')}</span>
   }
   if (action === 'reject') {
-    return <span className="rounded-lg bg-[var(--panel-3)] px-1.5 py-0.5 fs-1 text-[var(--faint)]">不要</span>
+    return <span className="rounded-lg bg-[var(--panel-3)] px-1.5 py-0.5 fs-1 text-[var(--faint)]">{t('flow.pick.action.reject')}</span>
   }
-  return <span className="rounded-lg bg-[var(--panel-3)] px-1.5 py-0.5 fs-1 text-[var(--faint)]">待定</span>
+  return <span className="rounded-lg bg-[var(--panel-3)] px-1.5 py-0.5 fs-1 text-[var(--faint)]">{t('flow.pick.action.pending')}</span>
 }
 
 /** 流程线上的一个节点：编号 + 当前状态 + 可选操作 */
@@ -115,6 +103,7 @@ function FlowStep({
 export default function PickDelivery({
   onBack, onOpenImport, onViewSession, onDeleted, onExportFinals, onExportDraft, onPickNew, refreshTick
 }: PickDeliveryProps) {
+  const { t, locale } = useI18n()
   const [sessions, setSessions] = useState<PickSessionSummary[] | null>(null)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [items, setItems] = useState<PickSessionItem[]>([])
@@ -178,24 +167,24 @@ export default function PickDelivery({
     return [
       {
         key: 'draft' as const,
-        label: '待交付',
-        hint: '主图库选中照片后点「生成浏览页」',
+        labelKey: STATE_LABEL_KEY.draft,
+        hint: t('flow.pick.group.draftHint'),
         items: list.filter((session) => stateOf(session) === 'draft')
       },
       {
         key: 'sent' as const,
-        label: '已发出',
-        hint: '暂无等待回传的单',
+        labelKey: STATE_LABEL_KEY.sent,
+        hint: t('flow.pick.group.sentHint'),
         items: list.filter((session) => stateOf(session) === 'sent')
       },
       {
         key: 'done' as const,
-        label: '已完成',
-        hint: '回传后会自动归到这里',
+        labelKey: STATE_LABEL_KEY.done,
+        hint: t('flow.pick.group.doneHint'),
         items: list.filter((session) => stateOf(session) === 'done')
       }
     ]
-  }, [sessions])
+  }, [sessions, t])
 
   const selected = sessions?.find((session) => session.id === selectedId) ?? null
   const selectedState = selected ? stateOf(selected) : null
@@ -240,8 +229,8 @@ export default function PickDelivery({
   const remove = async (): Promise<void> => {
     if (!selected) return
     const ok = await window.api.confirm(
-      '删除这条选片单？',
-      '只删除记录和对方的选择，不会删除照片、文件夹或你自己的旗标。'
+      t('flow.pick.confirmDeleteTitle'),
+      t('flow.pick.confirmDeleteBody')
     )
     if (!ok) return
     await window.api.deletePickSession(selected.id)
@@ -254,15 +243,15 @@ export default function PickDelivery({
   return (
     <div className="relative flex h-full min-h-0 flex-col bg-[var(--bg)]">
       <header className="flex h-[52px] shrink-0 items-center gap-3 border-b border-[var(--border)] bg-[var(--panel)] px-4">
-        <button className="btn btn-ghost px-2" onClick={onBack} title="返回图库">
-          <ArrowLeft size={14} /> 返回图库
+        <button className="btn btn-ghost px-2" onClick={onBack} title={t('flow.pick.back')}>
+          <ArrowLeft size={14} /> {t('flow.pick.back')}
         </button>
-        <div className="fs-4 font-bold">选片交付</div>
+        <div className="fs-4 font-bold">{t('flow.pick.title')}</div>
         <span className="fs-2 text-[var(--faint)]">
-          {sessions === null ? '正在读取…' : `共 ${sessions.length} 单`}
+          {sessions === null ? t('flow.pick.loading') : t('flow.pick.count', { count: sessions.length })}
         </span>
         <button className="btn btn-primary ml-auto px-3" onClick={onPickNew}>
-          <Images size={14} /> 去图库选片
+          <Images size={14} /> {t('flow.pick.goPick')}
         </button>
       </header>
 
@@ -276,13 +265,13 @@ export default function PickDelivery({
         <aside className="w-[272px] shrink-0 overflow-y-auto border-r border-[var(--border)] bg-[var(--panel)]">
           {sessions === null ? (
             <div className="flex items-center gap-2 px-3 py-4 fs-2 text-[var(--muted)]">
-              <Loader2 size={14} className="animate-spin" /> 正在读取…
+              <Loader2 size={14} className="animate-spin" /> {t('flow.pick.loading')}
             </div>
           ) : (
             groups.map((group) => (
               <div key={group.key}>
                 <div className="flex items-center gap-2 px-3 pb-1 pt-3 fs-1 font-normal text-[var(--faint)]">
-                  {group.label}
+                  {t(group.labelKey)}
                   <span className="ml-auto tabular-nums">{group.items.length}</span>
                 </div>
                 {group.items.length === 0 ? (
@@ -307,13 +296,13 @@ export default function PickDelivery({
                           )}
                         </div>
                         <div className="mt-0.5 truncate fs-1 text-[var(--faint)]">
-                          {session.client || '未填称呼'} · {session.photoCount} 张 ·{' '}
-                          {listTimestamp(session)}
+                          {session.client || t('flow.pick.noClient')} · {t('flow.pick.photoCount', { count: session.photoCount })} ·{' '}
+                          {listTimestamp(session, locale)}
                         </div>
                         <div className="mt-1 flex items-center gap-2 fs-1 tabular-nums">
-                          <span className="text-[var(--success)]">✓ 要 {session.keep}</span>
-                          <span className="text-[var(--warn)]">修 {session.fix}</span>
-                          <span className="text-[var(--faint)]">待 {session.pending}</span>
+                          <span className="text-[var(--success)]">{t('flow.pick.stat.keep', { count: session.keep })}</span>
+                          <span className="text-[var(--warn)]">{t('flow.pick.rowStat.fix', { count: session.fix })}</span>
+                          <span className="text-[var(--faint)]">{t('flow.pick.rowStat.pending', { count: session.pending })}</span>
                         </div>
                       </button>
                     )
@@ -329,13 +318,12 @@ export default function PickDelivery({
             <div className="grid h-full place-items-center">
               <div className="max-w-[360px] text-center">
                 <Send size={28} className="mx-auto mb-3 text-[var(--faint)]" />
-                <div className="fs-4 text-[var(--text)]">还没有选片单</div>
+                <div className="fs-4 text-[var(--text)]">{t('flow.pick.emptyTitle')}</div>
                 <div className="mt-1.5 fs-2 leading-5 text-[var(--faint)]">
-                  在图库中选好照片后创建选片单，这一单会出现在这里。
-                  回传结果后，也能在这条线上直接导出成品。
+                  {t('flow.pick.emptyBody')}
                 </div>
                 <button className="btn btn-primary mt-4 px-3" onClick={onPickNew}>
-                  <Images size={14} /> 去图库选片
+                  <Images size={14} /> {t('flow.pick.goPick')}
                 </button>
               </div>
             </div>
@@ -354,18 +342,18 @@ export default function PickDelivery({
                             : 'bg-[var(--panel-3)] text-[var(--faint)]'
                       }`}
                     >
-                      {selectedState ? STATE_LABEL[selectedState] : ''}
+                      {selectedState ? t(STATE_LABEL_KEY[selectedState]) : ''}
                     </span>
                   </div>
                   <div className="mt-1 fs-2 text-[var(--muted)]">
-                    {selected.client || '未填称呼'} · {selected.photoCount} 张 · 短码 {selected.token}
+                    {selected.client || t('flow.pick.noClient')} · {t('flow.pick.photoCount', { count: selected.photoCount })} · {t('flow.pick.token', { token: selected.token })}
                   </div>
                   <div className="mt-1 fs-1 text-[var(--faint)]">
                     {selected.sentAt
-                      ? `导出 ${formatDate(selected.sentAt)}`
-                      : `更新 ${formatDate(selected.updatedAt)}`}{' '}
-                    · 回传 {selected.receivedAt ? formatDate(selected.receivedAt) : '还没收到'}
-                    {selected.replyCount > 1 ? ` · 已回传 ${selected.replyCount} 次` : ''}
+                      ? t('flow.pick.meta.exported', { date: formatDate(selected.sentAt) })
+                      : t('flow.pick.time.updated', { date: formatDate(selected.updatedAt) })}{' '}
+                    · {selected.receivedAt ? t('flow.pick.time.reply', { date: formatDate(selected.receivedAt) }) : t('flow.pick.meta.replyNone')}
+                    {selected.replyCount > 1 ? t('flow.pick.meta.replyTimes', { count: selected.replyCount }) : ''}
                   </div>
                 </div>
                 <div className="ml-auto flex shrink-0 items-center gap-1.5">
@@ -375,41 +363,41 @@ export default function PickDelivery({
                       onClick={() => void window.api.showInFolder(selected.filePath as string)}
                       title={selected.filePath}
                     >
-                      <FolderOpen size={14} /> 文件夹
+                      <FolderOpen size={14} /> {t('flow.pick.folder')}
                     </button>
                   )}
                   {selectedState === 'draft' && (
                     <button
                       className="btn btn-sm px-2"
                       onClick={() => setPhotoOpen(true)}
-                      title="从图库添加照片，或把照片移出这一单"
+                      title={t('flow.pick.managePhotosTitle')}
                     >
-                      <Images size={14} /> 管理照片
+                      <Images size={14} /> {t('flow.pick.managePhotos')}
                     </button>
                   )}
                   {selectedState === 'draft' && !editing && (
                     <button
                       className="btn btn-sm px-2"
                       onClick={startEdit}
-                      title="改标题和称呼"
+                      title={t('flow.pick.editTitle')}
                     >
-                      <Pencil size={14} /> 编辑
+                      <Pencil size={14} /> {t('flow.pick.edit')}
                     </button>
                   )}
                   <button
                     className="btn btn-sm btn-ghost btn-danger px-2"
                     onClick={() => void remove()}
-                    title="只删除这单记录，不动照片"
+                    title={t('flow.pick.deleteButtonTitle')}
                   >
-                    <Trash2 size={14} /> 删除
+                    <Trash2 size={14} /> {t('flow.pick.delete')}
                   </button>
                   <button
                     className="btn btn-sm px-2"
                     disabled={pickedIds.length === 0}
                     onClick={() => onViewSession(selected.id)}
-                    title="回到主图库，只看这一单要的 + 要修的"
+                    title={t('flow.pick.viewSessionTitle')}
                   >
-                    <Images size={14} /> 看这一单
+                    <Images size={14} /> {t('flow.pick.viewSession')}
                   </button>
                 </div>
               </div>
@@ -417,7 +405,7 @@ export default function PickDelivery({
               {editing && selectedState === 'draft' && (
                 <div className="mt-3 flex flex-wrap items-end gap-2 rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-2.5">
                   <label className="min-w-[240px] flex-1">
-                    <span className="fs-1 text-[var(--faint)]">标题</span>
+                    <span className="fs-1 text-[var(--faint)]">{t('flow.pick.fieldTitle')}</span>
                     <input
                       autoFocus
                       className="input mt-1 h-7 w-full fs-2"
@@ -431,10 +419,10 @@ export default function PickDelivery({
                     />
                   </label>
                   <label className="w-[180px]">
-                    <span className="fs-1 text-[var(--faint)]">发给谁</span>
+                    <span className="fs-1 text-[var(--faint)]">{t('flow.pick.fieldClient')}</span>
                     <input
                       className="input mt-1 h-7 w-full fs-2"
-                      placeholder="可留空"
+                      placeholder={t('flow.pick.clientPlaceholder')}
                       maxLength={40}
                       value={draftClient}
                       onChange={(event) => setDraftClient(event.target.value)}
@@ -449,13 +437,13 @@ export default function PickDelivery({
                     disabled={savingEdit || !draftTitle.trim()}
                     onClick={() => void saveDraftEdit()}
                   >
-                    {savingEdit ? '保存中…' : '保存'}
+                    {savingEdit ? t('flow.pick.saving') : t('flow.pick.save')}
                   </button>
                   <button
                     className="btn btn-sm btn-ghost px-2.5"
                     onClick={() => setEditing(false)}
                   >
-                    取消
+                    {t('flow.pick.cancel')}
                   </button>
                 </div>
               )}
@@ -464,14 +452,14 @@ export default function PickDelivery({
               <div className="mt-4 flex flex-wrap items-stretch gap-2">
                 <FlowStep
                   index={1}
-                  title="这批照片"
-                  value={`${selected.photoCount} 张`}
+                  title={t('flow.pick.step.batch')}
+                  value={t('flow.pick.photoCount', { count: selected.photoCount })}
                   tone="done"
                 />
                 <FlowStep
                   index={2}
-                  title="浏览页"
-                  value={selected.filePath ? '已生成' : '未生成'}
+                  title={t('flow.pick.step.pickbook')}
+                  value={selected.filePath ? t('flow.pick.generated') : t('flow.pick.notGenerated')}
                   tone={selected.filePath ? 'done' : 'active'}
                   action={
                     selected.filePath ? (
@@ -479,7 +467,7 @@ export default function PickDelivery({
                         className="btn btn-sm px-2 fs-1"
                         onClick={() => void window.api.showInFolder(selected.filePath as string)}
                       >
-                        <FolderOpen size={14} /> 打开位置
+                        <FolderOpen size={14} /> {t('flow.pick.openLocation')}
                       </button>
                     ) : (
                       <button
@@ -491,28 +479,28 @@ export default function PickDelivery({
                             items.map((item) => item.itemId)
                           )
                         }
-                        title="给这单生成能直接打开的浏览页"
+                        title={t('flow.pick.generatePickbookTitle')}
                       >
-                        <Send size={14} /> 生成浏览页
+                        <Send size={14} /> {t('flow.pick.generatePickbook')}
                       </button>
                     )
                   }
                 />
                 <FlowStep
                   index={3}
-                  title="发出"
-                  value={selected.sentAt ? daysAgo(selected.sentAt) : '还没发出'}
+                  title={t('flow.pick.step.send')}
+                  value={selected.sentAt ? daysAgo(selected.sentAt, locale) : t('flow.pick.notSent')}
                   tone={selected.sentAt ? 'done' : 'idle'}
                 />
                 <FlowStep
                   index={4}
-                  title="回传"
+                  title={t('flow.pick.step.reply')}
                   value={
                     selectedState === 'draft'
-                      ? '发出后才能收反馈'
+                      ? t('flow.pick.replyLocked')
                       : selected.receivedAt
-                        ? `要 ${selected.keep} · 要修 ${selected.fix}`
-                        : '等对方回传'
+                        ? t('flow.pick.replyCounts', { keep: selected.keep, fix: selected.fix })
+                        : t('flow.pick.waitingReply')
                   }
                   tone={
                     selected.receivedAt ? 'done' : selectedState === 'draft' ? 'idle' : 'active'
@@ -523,58 +511,58 @@ export default function PickDelivery({
                         className="btn btn-sm px-2 fs-1"
                         onClick={() => onOpenImport(selected.id)}
                       >
-                        <Upload size={14} /> {selected.receivedAt ? '更新反馈' : '粘贴反馈'}
+                        <Upload size={14} /> {selected.receivedAt ? t('flow.pick.updateReply') : t('flow.pick.pasteReply')}
                       </button>
                     )
                   }
                 />
                 <FlowStep
                   index={5}
-                  title="导出成品"
-                  value={pickedIds.length ? `${pickedIds.length} 张可导出` : '还没有可导出的照片'}
+                  title={t('flow.pick.exportFinals')}
+                  value={pickedIds.length ? t('flow.pick.exportable', { count: pickedIds.length }) : t('flow.pick.nothingExportable')}
                   tone={pickedIds.length ? 'active' : 'idle'}
                   action={
                     <button
                       className="btn btn-sm px-2 fs-1"
                       disabled={pickedIds.length === 0}
                       onClick={() => onExportFinals(pickedIds)}
-                      title="把要的 + 要修的照片按尺寸/质量导出"
+                      title={t('flow.pick.exportFinalsTitle')}
                     >
-                      <Download size={14} /> 导出成品
+                      <Download size={14} /> {t('flow.pick.exportFinals')}
                     </button>
                   }
                 />
               </div>
 
               <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 fs-2">
-                <span className="text-[var(--success)]">✓ 要 {selected.keep}</span>
-                <span className="text-[var(--warn)]">要修 {selected.fix}</span>
-                <span className="text-[var(--faint)]">不要 {selected.reject}</span>
-                <span className="text-[var(--faint)]">待定 {selected.pending}</span>
+                <span className="text-[var(--success)]">{t('flow.pick.stat.keep', { count: selected.keep })}</span>
+                <span className="text-[var(--warn)]">{t('flow.pick.stat.fix', { count: selected.fix })}</span>
+                <span className="text-[var(--faint)]">{t('flow.pick.stat.reject', { count: selected.reject })}</span>
+                <span className="text-[var(--faint)]">{t('flow.pick.stat.pending', { count: selected.pending })}</span>
                 {selected.watermark && (
                   <span className="truncate fs-1 text-[var(--faint)]">
-                    水印：{selected.watermark}
+                    {t('flow.pick.watermark', { text: selected.watermark })}
                   </span>
                 )}
               </div>
 
               {selected.clientNote && (
                 <div className="mt-3 rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-2 fs-2 leading-5 whitespace-pre-wrap text-[var(--text)]">
-                  <span className="fs-1 text-[var(--muted)]">对方备注：</span>
+                  <span className="fs-1 text-[var(--muted)]">{t('flow.pick.clientNoteLabel')}</span>
                   {selected.clientNote}
                 </div>
               )}
 
               {!selected.receivedAt && (
                 <div className="mt-3 rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-2 fs-2 text-[var(--muted)]">
-                  对方还没回传。收到文字后点「粘贴反馈」，粘进来就会自动按编号打标。
+                  {t('flow.pick.notRepliedHint')}
                 </div>
               )}
 
               <div className="mt-4">
                 {loadingItems ? (
                   <div className="flex items-center gap-2 py-6 fs-2 text-[var(--muted)]">
-                    <Loader2 size={14} className="animate-spin" /> 读取照片…
+                    <Loader2 size={14} className="animate-spin" /> {t('flow.pick.loadingPhotos')}
                   </div>
                 ) : (
                   <div className="grid grid-cols-6 gap-2">
