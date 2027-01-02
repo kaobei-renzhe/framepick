@@ -15,7 +15,7 @@
 | 界面 | React 19 + TypeScript 7 + Tailwind CSS 4 |
 | 数据 | SQLite（`better-sqlite3` 13），结构化版本 `CURRENT_SCHEMA = 12`（`src/main/db.ts`） |
 | 检索 | FTS5 trigram 虚表 + 触发器；语义向量用本地 ONNX（CLIP） |
-| 测试 | Vitest；基线 **93 文件 / 681 测试全绿**（2027-01-02 核实） |
+| 测试 | Vitest；基线 **97 文件 / 712 测试全绿**（2027-01-02 核实） |
 | Node | `>=22`（见 `.nvmrc`） |
 
 **品牌标识**
@@ -51,7 +51,7 @@ WorkBuddy 出规范  →  Trae 施工  →  WorkBuddy 验证
 | --- | --- |
 | `openspec/project.md` | 项目事实基线（本文件） |
 | `openspec/constitution.md` | 5 条宪章，最高优先级，不可由 change 修改 |
-| `openspec/specs/<能力域>/spec.md` | 当前事实规格；18 个能力域（2026-12-31/2027-01-01/2027-01-02 新增 `ui-kit`、`data-recovery`、`cull`、`pickbook`、`projects`、`pick-reply`、`delivery`、`local-metrics`、`reliability`） |
+| `openspec/specs/<能力域>/spec.md` | 当前事实规格；19 个能力域（2026-12-31/2027-01-01/2027-01-02 新增 `ui-kit`、`data-recovery`、`cull`、`pickbook`、`projects`、`pick-reply`、`delivery`、`local-metrics`、`reliability`、`i18n`） |
 | `openspec/changes/<change-id>/` | 单次变更四件套：`proposal.md` / `tasks.md` / `specs/…/spec.md` / `archive/` |
 | `AGENTS.md` | 给 Trae 的施工合同（Identity / Commands / Testing / Project Structure / Code Style / Git Workflow + 三层边界） |
 | `docs/_internal/plans/` | 历史施工说明（被 gitignore），是 spec 的事实来源之一，不当作规范本体 |
@@ -67,6 +67,7 @@ WorkBuddy 出规范  →  Trae 施工  →  WorkBuddy 验证
 - 更新源默认 GitHub Releases `releases/latest/download`（generic feed，`DEFAULT_FEED_URL`）；`FRAMEPICK_UPDATE_URL`（旧名 `PHOTOCOFFER_UPDATE_URL` / `LUNARIS_UPDATE_URL` 仍兼容）可覆盖；`FRAMEPICK_UPDATE_URL=off`（或 `none` / `0`）完全关闭；开发模式不检查；发版说明必须中英双语（`docs/release/release-notes-<version>.md`，`scripts/release-body.mjs` 校验）。
 - 外部 AI 助手接入（MCP）默认只读（`enabled:false / allowWrite:false`）；写权限关→开须经应用内 `Modal` 二次确认（无「不再提示」）；破坏性写操作（`set_note` / `save_smart_folder` / `tag_photos action=remove`）每次调用都要应用内「允许这一次」确认（拒绝 / 20 秒超时 / 无窗口 / 网关停止 → `403 confirm_denied`，不落库）；审计日志可逐字节导出 `.jsonl`（不含 token）；`agent-gateway.json` 写入 0o600（POSIX）。
 - 可靠性（2027-01-02 批次 5-D）：会话标记 `<userData>/session.json`（`initSession` 启动判定 → `before-quit` `markCleanExit` 删除；主进程致命错误 `markFatalExit` 写摘要）→ 上次异常退出时启动弹 `CrashGuide`（导出诊断包 / 打开日志目录 / 知道了；不自动上传、不自动重启）；文件系统错误统一 `describeFsError` 中文原因；打包清单写后回读 `verifyBundleManifest`；`ZipWriter.abort()` + `finish()` finally 关句柄（诊断包 / 自动备份写失败不留半截 zip）。
+- 国际化（2027-01-02 批次 6-A · i18n P0 基础）：类型化字典 `src/shared/i18n/{zh-CN,en-US,index,intl}.ts`（`zh-CN` 是 `MessageKey` 唯一来源且无 import；`en-US: Record<MessageKey, string>` 编译期对齐；`translate` / `interpolate` 的 `{name}` 缺参保留；`resolveLocale`：`zh*` → zh-CN，其它 → en-US）；语言设置 `config.json.language`（`system` / `zh-CN` / `en-US`，默认 `system`；`settings:language:get/save` → `LanguageState`；随配置导出 / 导入）；渲染层 `lib/i18n.ts` + `hooks/useI18n.ts`（即时生效、`document.documentElement.lang` 跟随、首屏缓存 `lunaris:locale`）与设置 → 外观「语言」段；守卫 `npm run check:i18n`（I1 字典对齐 / I2 未使用 key / I3 裸中文 ratchet 基线 `scripts/i18n-baseline.json` 290 文件 / 4,706 行；`--update` 只降、`--self-test`；CI `I18n guard`）。**新界面文案必须进字典，不得在 ts / tsx 写裸中文；批次 6 全部完成（6-E）前不发版**。
 
 ---
 
