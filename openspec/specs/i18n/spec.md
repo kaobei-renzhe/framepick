@@ -1,7 +1,7 @@
 # 规格 · i18n（国际化：类型化字典 + 语言设置 + `Intl` 工具 + 渲染层运行时 + `check:i18n` 守卫 + 英文截图基线口径）
 
-> 当前事实规格（2027-01-02 批次 6-A `add-i18n-foundation` 归档时建立；**2027-01-02 批次 6-B `localize-welcome-onboarding` 归档时更新：字典 8 → 69 key、复数对首次落地、`formatRelative` 词典化、`--locale en` 英文截图基线口径、裸中文基线 285 文件 / 4,653 行**；**2027-01-02 批次 6-C `localize-settings-shell-appearance` 归档时更新：字典 69 → 124 key（设置壳 + 外观页 55）、皮肤 / 缩略图数据表 key 化、`copy.ts` 的 `APPEARANCE_*` 组迁出、英文基线 3 场景（+`05-settings`）、裸中文基线 281 文件 / 4,611 行**；**2027-01-02 批次 6-D `localize-settings-ai-pages` 归档时更新：字典 124 → 339 key（大模型页 + AI 助手接入页 + `llmHint` 215）、能力标题 / 短描述映射 `llmText.ts`、`llmHint` / `agentConnection` 双语、`copy.ts` 删 38 个 LLM / AGENT 导出、英文基线 6 场景（+19 / 21 / 22）、裸中文基线 268 文件 / 4,406 行**）。
-> 核心不变式：**默认 `'system'`，中文系统上现有行为不变**；只支持 `zh-CN` / `en-US` 两种界面语言（系统语言 `zh*` → `zh-CN`，其它 → `en-US`）；`zh-CN.ts` 是 `MessageKey` 唯一来源且**无任何 import**；`en-US.ts` 用 `Record<MessageKey, string>` 编译期对齐；**key 必须写全、不得动态拼接**；字典只放界面文案，不改图库数据 / schema（12）/ `productName` / appId；零依赖（只用原生 `Intl`）；**中文一字不改**（迁移时 zh 字典值 = 迁移前源码字面量 → 中文视觉基线 0 差异）；批次 6 拆法（8 个 change）：6-A 地基 ✅ → 6-B 欢迎页与首启引导 ✅ → 6-C 设置壳与外观页 ✅ → 6-D 大模型页与 AI 助手接入页 ✅ → 6-E `localize-settings-data-pages`（语义搜图 + 存储位置 + 关于）→ 6-F `localize-shell-chrome` → 6-G `localize-main-flows` → 6-H `localize-content-data` → 6-I `i18n-acceptance`；批次 6 全部完成（6-I）前不发正式版本。
+> 当前事实规格（2027-01-02 批次 6-A `add-i18n-foundation` 归档时建立；**2027-01-02 批次 6-B `localize-welcome-onboarding` 归档时更新：字典 8 → 69 key、复数对首次落地、`formatRelative` 词典化、`--locale en` 英文截图基线口径、裸中文基线 285 文件 / 4,653 行**；**2027-01-02 批次 6-C `localize-settings-shell-appearance` 归档时更新：字典 69 → 124 key（设置壳 + 外观页 55）、皮肤 / 缩略图数据表 key 化、`copy.ts` 的 `APPEARANCE_*` 组迁出、英文基线 3 场景（+`05-settings`）、裸中文基线 281 文件 / 4,611 行**；**2027-01-02 批次 6-D `localize-settings-ai-pages` 归档时更新：字典 124 → 339 key（大模型页 + AI 助手接入页 + `llmHint` 215）、能力标题 / 短描述映射 `llmText.ts`、`llmHint` / `agentConnection` 双语、`copy.ts` 删 38 个 LLM / AGENT 导出、英文基线 6 场景（+19 / 21 / 22）、裸中文基线 268 文件 / 4,406 行**；**2027-01-02 批次 6-E `localize-settings-data-pages` 归档时更新：字典 339 → 593 key（语义搜图页 + 存储位置页 + 关于页 254），字典拆为入口 + `zh|en` 三分片（`common` / `settings-ai` / `settings-data`，`.ts` 后缀导入 + `tsconfig.json` `allowImportingTsExtensions`），嵌入模型元数据映射 `semanticText.ts`、`metricsView.ts` 双语、`THUMB_CACHE_LIMIT_OPTIONS` 改 `labelKey`、`copy.ts` 清零删除（`AGENT_ERROR_CODES` 迁 `agentConnection.ts`）、英文基线 10 场景（+18 / 23 / 24 / 25）、裸中文基线 254 文件 / 4,182 行**）。
+> 核心不变式：**默认 `'system'`，中文系统上现有行为不变**；只支持 `zh-CN` / `en-US` 两种界面语言（系统语言 `zh*` → `zh-CN`，其它 → `en-US`）；`zh-CN.ts` 是 `MessageKey` 唯一来源，只 import 同目录 `zh/*.ts` 纯数据分片（分片无任何 import）；`en-US.ts` 用 `Record<MessageKey, string>` 编译期对齐；**key 必须写全、不得动态拼接**；字典只放界面文案，不改图库数据 / schema（12）/ `productName` / appId；零依赖（只用原生 `Intl`）；**中文一字不改**（迁移时 zh 字典值 = 迁移前源码字面量 → 中文视觉基线 0 差异）；批次 6 拆法（8 个 change）：6-A 地基 ✅ → 6-B 欢迎页与首启引导 ✅ → 6-C 设置壳与外观页 ✅ → 6-D 大模型页与 AI 助手接入页 ✅ → 6-E 语义搜图 / 存储位置 / 关于 ✅ → 6-F `localize-shell-chrome` → 6-G `localize-main-flows` → 6-H `localize-content-data` → 6-I `i18n-acceptance`；批次 6 全部完成（6-I）前不发正式版本。
 
 ---
 
@@ -21,11 +21,10 @@ export function resolveLocale(setting: LanguageSetting, systemLocale: string): L
 - 默认值 `'system'`；`AppConfig.language` 的非法 / 缺失值在 `getLanguage()` 归一为 `'system'`；`saveLanguage(非法值)` 存 `'system'`。
 - `LanguageState`：`setting`（存储值）/ `locale`（实际界面语言，`system` 时等于 `systemLocale`）/ `systemLocale`（`app.getLocale()` 的解析结果，供提示与测试用）。
 
-### 类型化字典（`zh-CN.ts` 343 非空 / `en-US.ts` 347 非空 · 共 **339 key**）
+### 类型化字典（入口 `zh-CN.ts` 6 非空 / `en-US.ts` 10 非空 + `zh|en` 三分片 · 共 **593 key**）
 
-- `zh-CN.ts`：**无任何 import**；`export const zhCN = { … } as const`；`export type MessageKey = keyof typeof zhCN`。
-- `en-US.ts`：`import type { MessageKey } from './zh-CN'`；`export const enUS: Record<MessageKey, string> = { … }`（缺 key / 多 key / 拼错 key → `typecheck` 报错）。
-- 当前字典 **339 key** = 6-A 的 8 个 `settings.language.*` + 6-B 新增 61 个（`app.name` 1 / `welcome.*` 29 / `welcome.heal.*` 5 / `onboarding.step.*` + `onboarding.dismiss` 7 / `firstRun.*` 7 / `time.*` 12）+ 6-C 新增 55 个（`settings.title` / `settings.close` / `settings.advanced` 3、`settings.tab.*` 12、`settings.appearance.*` 40）+ 6-D 新增 215 个（`llm.hint.*` 9、`settings.llm.*` 131、`settings.agent.*` 75）；I2 不允许未使用 key。
+- 入口与分片（6-E 起）：`zh-CN.ts`（6 非空）只 `import { zhCommon } from './zh/common.ts'` + `zhSettingsAi` + `zhSettingsData`（**`.ts` 后缀**相对导入）并 `export const zhCN = { ...zhCommon, ...zhSettingsAi, ...zhSettingsData } as const`、`export type MessageKey = keyof typeof zhCN`；`zh/common.ts`（127 非空，6-A/B/C 124 key）/ `zh/settings-ai.ts`（218 非空，6-D 215 key）/ `zh/settings-data.ts`（257 非空，6-E 254 key）为纯数据分片（无任何 import / 运行时代码、`as const`）；`en-US.ts`（10 非空）`import type { MessageKey } from './zh-CN'` + `./en/{common,settings-ai,settings-data}.ts`（131 / 218 / 257 非空，普通对象字面量、无 import）组合 `export const enUS: Record<MessageKey, string> = { ... }`；`tsconfig.json` 增 `"allowImportingTsExtensions": true`；R3 350 上限不放宽（6-D 末 `zh-CN.ts` 343 / `en-US.ts` 347 已逼近上限）。（缺 key / 多 key / 拼错 key → `typecheck` 报错；跨分片重复由 `i18n.test.ts` 精确 key 数 593 兜底。）
+- 当前字典 **339 key** = 6-A 的 8 个 `settings.language.*` + 6-B 新增 61 个（`app.name` 1 / `welcome.*` 29 / `welcome.heal.*` 5 / `onboarding.step.*` + `onboarding.dismiss` 7 / `firstRun.*` 7 / `time.*` 12）+ 6-C 新增 55 个（`settings.title` / `settings.close` / `settings.advanced` 3、`settings.tab.*` 12、`settings.appearance.*` 40）+ 6-D 新增 215 个（`llm.hint.*` 9、`settings.llm.*` 131、`settings.agent.*` 75）+ 6-E 新增 254 个（`settings.semantic.*` 90、`settings.storage.*` 102、`settings.about.*` 62）；I2 不允许未使用 key。
 - 6-A 的 8 个 `settings.language.*`（不变）：
 
   | key | zh-CN | en-US |
@@ -445,6 +444,335 @@ export function resolveLocale(setting: LanguageSetting, systemLocale: string): L
 | `settings.agent.notifyCopied` | `已复制 MCP 配置片段` | `MCP configuration snippet copied` |
 | `settings.agent.notifyCopyFailed` | `复制失败：{message}` | `Copy failed: {message}` |
 
+
+#### 6-E 新增 254 key（语义搜图页 + 存储位置页 + 关于页 + `metricsView` + 限档）
+
+> 落在 `zh/settings-data.ts` / `en/settings-data.ts`（§3.1 A–N 顺序）。注：`settings.about.metricsLaunches` 的 en 实际实现为 `Launches {total} · active days {activeDays} · D1 return {d1} · D7 return {d7}`（表行 `D7 {d7}` 为笔误，实现与 §3.1 场景 / §3.4 期望串一致）。
+
+**A. `settings.semantic.*` · 文案（原 `copy.ts` 的 `SEMANTIC_*` 12 个常量）**
+
+| key | zh-CN | en-US |
+| --- | --- | --- |
+| `settings.semantic.purpose` | `管理本机语义模型、人像检测与自动归类范围。` | `Manage on-device semantic models, portrait detection and auto-categorization scope.` |
+| `settings.semantic.modelDesc` | `语义搜图与找相似用本机模型完成，照片不上传。` | `Semantic search and similar-photo lookup run on a local model; photos are never uploaded.` |
+| `settings.semantic.modelDetail` | `换模型不会删旧索引，但要重建后才能搜图和分类。SigLIP 2 的中文分类实测更弱，建议先小范围对比。` | `Switching models keeps the old index, but a new index is needed before searching and categorizing. In our tests SigLIP 2 categorizes Chinese prompts less accurately; compare on a small set first.` |
+| `settings.semantic.portraitDesc` | `不导入也能用人像工作台：跑过一次「自动归类」后，会按「人像」类目做粗筛；导入专用检测模型后判断更精确。` | `The portrait workspace works even without an import: once auto-tagging has run, it pre-filters by the "Portrait" category; importing the dedicated model makes detection more precise.` |
+| `settings.semantic.portraitScope` | `人像检测只筛选并使用 person（人像）类结果，不做 person 之外的其他类别识别；即使模型权重支持更多类别，也不会扩展产品功能范围，上传其他模型同样只取 person 类结果。` | `Portrait detection only filters and uses the person class. It does not recognize any class other than person; even if a model supports more classes, the feature scope stays the same, and other imported models also use only the person class.` |
+| `settings.semantic.autoIndexDesc` | `空闲且插电后自动开始，你一操作就暂停。` | `Starts automatically when idle and plugged in; pauses as soon as you start working.` |
+| `settings.semantic.autoIndexDetail` | `插电且空闲 2 分钟后开始，每批 16 张，只占 2 个 CPU 线程；手动点侧栏「语义搜图」会一次跑完剩余的，随时可以停。` | `Starts after 2 minutes idle while plugged in, 16 photos per batch, using only 2 CPU threads. Clicking "Semantic search" in the sidebar runs the rest in one pass, and you can stop it anytime.` |
+| `settings.semantic.categoryDesc` | `管理自动归类使用的摄影分类。` | `Manage the photography categories used for auto-tagging.` |
+| `settings.semantic.categoryDetail` | `类目按图库隔离，上限 30 个、名称最多 12 字；改名会同步已有标注；删除只删配置与自动关联，手动打的同名标签保留；至少要保留一个类目。` | `Categories are stored per library: up to 30, names up to 12 characters. Renaming updates existing auto-tags; deleting removes only the config and auto-tag associations while manual tags with the same name stay; at least one category must remain.` |
+| `settings.semantic.scopeDesc` | `只处理达到这个星级的照片，没标星的算不达标；选「全部照片」就不限星级。` | `Only photos at or above this rating are processed; unrated photos do not qualify. Choose "All photos" for no rating limit.` |
+| `settings.semantic.scopeFolderDesc` | `不选就是所有文件夹；选了以后，只有这些文件夹里的照片能用到 AI。` | `With none selected, all folders are included; once selected, only photos in those folders can use AI.` |
+| `settings.semantic.scopeVisibleDesc` | `范围内的照片才会出现 AI 按钮；已有的评分和笔记照常能看。` | `AI buttons appear only on photos in scope; existing scores and notes remain visible as usual.` |
+
+**B. `SemanticPanel`（29）**
+
+| key | zh-CN | en-US |
+| --- | --- | --- |
+| `settings.semantic.modelSection` | `语义模型` | `Semantic models` |
+| `settings.semantic.badgeActive` | `使用中` | `In use` |
+| `settings.semantic.badgeNotDownloaded` | `未下载` | `Not downloaded` |
+| `settings.semantic.modelMeta` | `{size} · {dim} 维` | `{size} · {dim} dimensions` |
+| `settings.semantic.metaZh` | `中文` | `Chinese` |
+| `settings.semantic.metaSpeed` | `速度` | `Speed` |
+| `settings.semantic.metaBestFor` | `适合` | `Best for` |
+| `settings.semantic.indexedCount` | `已索引 {indexed}/{total}` | `Indexed {indexed}/{total}` |
+| `settings.semantic.useThisModel` | `切换使用` | `Use this model` |
+| `settings.semantic.downloading` | `下载中…` | `Downloading…` |
+| `settings.semantic.downloadAndUse` | `下载并使用` | `Download and use` |
+| `settings.semantic.loading` | `正在读取…` | `Loading…` |
+| `settings.semantic.portraitSection` | `人像检测模型` | `Portrait detection model` |
+| `settings.semantic.badgeReady` | `已就绪` | `Ready` |
+| `settings.semantic.badgeNotImported` | `未导入` | `Not imported` |
+| `settings.semantic.portraitHint` | `可选 · 约 43 MB` | `Optional · about 43 MB` |
+| `settings.semantic.processing` | `处理中…` | `Working…` |
+| `settings.semantic.chooseFile` | `选择文件` | `Choose file` |
+| `settings.semantic.remove` | `移除` | `Remove` |
+| `settings.semantic.portraitFileMeta` | `.onnx · 43,102,531 字节` | `.onnx · 43,102,531 bytes` |
+| `settings.semantic.autoIndexSection` | `自动索引` | `Auto indexing` |
+| `settings.semantic.autoIndexLabel` | `空闲时自动建立索引` | `Build index automatically while idle` |
+| `settings.semantic.autoIndexToggleOff` | `关闭空闲时自动建立索引` | `Turn off idle auto indexing` |
+| `settings.semantic.autoIndexToggleOn` | `开启空闲时自动建立索引` | `Turn on idle auto indexing` |
+| `settings.semantic.modelDetailTitle` | `语义模型细节` | `Semantic model details` |
+| `settings.semantic.portraitScopeTitle` | `人像检测范围与模型来源` | `Portrait detection scope and model source` |
+| `settings.semantic.portraitSourceNote` | `需要的话可以从 Xenova/detr-resnet-50 的 onnx/model_quantized.onnx 获取，放到本机任意位置后在这里选择即可。` | `If needed, download onnx/model_quantized.onnx from Xenova/detr-resnet-50, put it anywhere on this computer, and choose it here.` |
+| `settings.semantic.autoIndexDetailTitle` | `自动索引细节` | `Auto indexing details` |
+| `settings.semantic.categoryDetailTitle` | `分类类目细节` | `Category details` |
+
+**C. 嵌入模型元数据（`semanticText.ts` 映射，8）**
+
+| key | zh-CN | en-US |
+| --- | --- | --- |
+| `settings.semantic.model.chineseClip.note` | `中文原生、体积小；语义检索稳，零样本分类一般` | `Native Chinese model, small download; reliable semantic search, average zero-shot classification` |
+| `settings.semantic.model.chineseClip.zhStrength` | `强` | `Strong` |
+| `settings.semantic.model.chineseClip.speed` | `快` | `Fast` |
+| `settings.semantic.model.chineseClip.bestFor` | `中文物体 / 场景` | `Chinese objects / scenes` |
+| `settings.semantic.model.siglip2.note` | `多语言，通用基准更强；本地图库实测中文类目弱于 Chinese-CLIP，建议只做对比` | `Multilingual, stronger on general benchmarks; on local libraries its Chinese categories are weaker than Chinese-CLIP, so use it for comparison only` |
+| `settings.semantic.model.siglip2.zhStrength` | `弱` | `Weak` |
+| `settings.semantic.model.siglip2.speed` | `中` | `Medium` |
+| `settings.semantic.model.siglip2.bestFor` | `多语言 / 零样本分类` | `Multilingual / zero-shot classification` |
+
+**D. `SemanticCategoriesSection`（13）**
+
+| key | zh-CN | en-US |
+| --- | --- | --- |
+| `settings.semantic.categorySection` | `分类类目` | `Categories` |
+| `settings.semantic.categoryHint` | `{count} · 按当前图库保存` | `{count} · saved per library` |
+| `settings.semantic.categoryNameAria` | `新类目名` | `New category name` |
+| `settings.semantic.save` | `保存` | `Save` |
+| `settings.semantic.cancel` | `取消` | `Cancel` |
+| `settings.semantic.rename` | `改名` | `Rename` |
+| `settings.semantic.delete` | `删除` | `Delete` |
+| `settings.semantic.categoryKeepOneTitle` | `至少要保留一个类目` | `Keep at least one category` |
+| `settings.semantic.categoryDeleteTitle` | `删除类目` | `Delete category` |
+| `settings.semantic.categoryPlaceholder` | `新类目名（最多 {max} 字）` | `New category name (up to {max} characters)` |
+| `settings.semantic.categoryLimitTitle` | `最多 {max} 个类目` | `Up to {max} categories` |
+| `settings.semantic.categoryAddTitle` | `新增类目` | `Add category` |
+| `settings.semantic.add` | `新增` | `Add` |
+
+**E. `SemanticScopeSection`（12）**
+
+| key | zh-CN | en-US |
+| --- | --- | --- |
+| `settings.semantic.scopeSection` | `AI 作用的照片` | `Photos AI applies to` |
+| `settings.semantic.scopeAllPhotos` | `全部照片` | `All photos` |
+| `settings.semantic.scopeSummary` | `当前有 {count}在范围内（星级：{rating}；文件夹：{folders}）` | `{count} in scope (rating: {rating}; folders: {folders})` |
+| `settings.semantic.scopeCount` | `{matched} / {total} 张` | `{matched} / {total} photos` |
+| `settings.semantic.scopeRatingAtLeast` | `≥ {n} 星` | `≥ {n} stars` |
+| `settings.semantic.scopeRatingAny` | `不限` | `Any` |
+| `settings.semantic.scopeFolderCount` | `{count} 个` | `{count} selected` |
+| `settings.semantic.scopeFolderAll` | `全部` | `All` |
+| `settings.semantic.scopeFolderSection` | `文件夹范围` | `Folder scope` |
+| `settings.semantic.scopeAllFolders` | `全部文件夹` | `All folders` |
+| `settings.semantic.folderChipTitle` | `{name} · {count} 张` | `{name} · {count} photo(s)` |
+| `settings.semantic.scopeNoFolders` | `还没有文件夹。先在左侧新建文件夹，就能在这里限定范围` | `No folders yet. Create one in the sidebar to limit the scope here.` |
+
+**F. `useSemanticModels`（11）+ `useSemanticCategories`（5）**
+
+| key | zh-CN | en-US |
+| --- | --- | --- |
+| `settings.semantic.msgSwitchedRebuild` | `已切换到 {label}：旧模型索引保留，随时能切回；新模型还有 {n} 张需要重建索引，点侧栏「语义搜图」或开启「闲时自动建立」慢慢跑。` | `Switched to {label}: the old model index is kept, so you can switch back anytime. Photos still to index with the new model: {n} — click "Semantic search" in the sidebar or turn on idle auto indexing to run it in the background.` |
+| `settings.semantic.msgSwitchedReady` | `已切换到 {label}：旧模型索引保留，新模型的索引已就绪。` | `Switched to {label}: the old model index is kept, and the new model index is ready.` |
+| `settings.semantic.msgSwitchFailed` | `切换失败：{message}` | `Switch failed: {message}` |
+| `settings.semantic.msgDownloadedSwitched` | `已下载并切换到 {label}；旧模型索引保留。点侧栏「语义搜图」或等「闲时自动建立」跑完新索引后就能用` | `Downloaded and switched to {label}. The old model index is kept. Click "Semantic search" in the sidebar or wait for idle auto indexing to finish the new index.` |
+| `settings.semantic.msgDownloadFailed` | `下载失败：{message}` | `Download failed: {message}` |
+| `settings.semantic.confirmSwitchTitle` | `切换到 {label}？` | `Switch to {label}?` |
+| `settings.semantic.confirmSwitchBody` | `旧模型的索引会保留，但新模型需要重新建立索引才能用于搜图与自动归类。` | `The old model index is kept, but the new model needs a fresh index before it can be used for semantic search and auto-categorization.` |
+| `settings.semantic.portraitImported` | `已导入，人像检测立即生效` | `Imported — portrait detection is active now` |
+| `settings.semantic.confirmRemovePortraitTitle` | `移除人像检测模型？` | `Remove the portrait detection model?` |
+| `settings.semantic.confirmRemovePortraitBody` | `移除后会回到自动归类的降级筛选，已有人工判定与自动归类标签不受影响。` | `After removal, portrait filtering falls back to auto-categorization tags. Existing manual decisions and auto-tag labels are not affected.` |
+| `settings.semantic.portraitRemoved` | `已移除，人像工作台回到自动归类筛选` | `Removed. The portrait workspace falls back to auto-categorization filtering.` |
+| `settings.semantic.confirmRemoveCategoryTitle` | `删除类目「{name}」？` | `Delete category "{name}"?` |
+| `settings.semantic.confirmRemoveCategoryBodyCount` | `「{name}」下有 {count} 张自动标注照片，删除后它们会变成未分类；手动打的同名标签会保留。自动标注数据仍保留在库里。` | `Auto-tagged photos under "{name}": {count}. Deleting it makes them uncategorized; manual tags with the same name are kept. Auto-tag data stays in the library.` |
+| `settings.semantic.confirmRemoveCategoryBody` | `删除后这个类目会从列表里消失；手动打的同名标签会保留。` | `The category disappears from the list; manual tags with the same name are kept.` |
+| `settings.semantic.categoryRemovedWithCount` | `已删除「{name}」，{removed} 张自动标注照片显示为未分类` | `Deleted "{name}"; auto-tagged photos now uncategorized: {removed}` |
+| `settings.semantic.categoryRemoved` | `已删除「{name}」` | `Deleted "{name}"` |
+
+**G. `settings.storage.*` · 文案（原 `copy.ts` 的 `STORAGE_*` 9 个常量）**
+
+| key | zh-CN | en-US |
+| --- | --- | --- |
+| `settings.storage.purpose` | `管理索引与缓存位置、照片信息写入和备份恢复。` | `Manage index and cache locations, photo metadata writing, and backup and restore.` |
+| `settings.storage.indexDesc` | `只移动索引和缩略图，原图不动；索引大时要等一会儿，期间不要关闭程序。` | `Only the index and thumbnails move; originals stay put. A large index takes a while — do not close the app meanwhile.` |
+| `settings.storage.thumbDesc` | `高清档按需生成，清掉最划算；超过上限会自动淘汰最久没看的。原图始终不动。` | `High-res thumbnails are generated on demand, so clearing them saves the most; when over the limit the least recently viewed ones are evicted automatically. Originals are never touched.` |
+| `settings.storage.thumbDetail` | `低 260px / 中 720px / 高 1440px 三档：清理高清缓存只删 1440px 档，日常浏览不受影响；全部重建会把三档全删，之后按需重新生成，首次浏览会重新生成缓存；任何清理都不动原图。` | `Three tiers: low 260px, medium 720px, high 1440px. Clearing the high-res cache removes only the 1440px tier, so everyday browsing is unaffected. Rebuilding all deletes all three tiers; they are regenerated on demand, and the first view regenerates the cache. No cleanup ever touches originals.` |
+| `settings.storage.xmpDesc` | `把星级、旗标、标签、短备注写到原图旁边的 .xmp；只写人的判断，不写 AI 评分。默认关闭。` | `Writes ratings, flags, tags and short notes to an .xmp file next to the original; only human decisions are written, never AI scores. Off by default.` |
+| `settings.storage.xmpDetail` | `开启后导入新照片会读取同名 XMP；已有 .xmp 文件在关闭开关后不会删除。` | `When on, importing new photos reads matching XMP files; existing .xmp files are not deleted after turning the switch off.` |
+| `settings.storage.autoBackupDesc` | `自动备份只打包图库数据文件（标签、评分、备注、文件夹、堆叠），不含原图与缩略图，体积很小。` | `Auto backup packages only the library data files (tags, ratings, notes, folders, stacks), without originals or thumbnails, so it is very small.` |
+| `settings.storage.configDesc` | `备份主题、布局、缩略图偏好、AI 能力开关与设备清单。API Key、图库路径和照片不会写进文件。` | `Backs up theme, layout, thumbnail preference, AI feature switches and the device list. API keys, library paths and photos are never written to the file.` |
+| `settings.storage.backupBoundary` | `图库 zip 备份与从备份恢复仍在侧栏维护菜单里，设置页不重复放；XMP 导出见上方「写入照片信息」组。` | `Library zip backup and restore from backup remain in the sidebar maintenance menu, so they are not repeated here; XMP export is in the "Write photo info" group above.` |
+
+**H. `StoragePanel`（41）**
+
+| key | zh-CN | en-US |
+| --- | --- | --- |
+| `settings.storage.locationSection` | `图库目录与索引缓存` | `Library folder and index cache` |
+| `settings.storage.loading` | `正在读取…` | `Loading…` |
+| `settings.storage.libraryDirLabel` | `图库目录（原图所在）` | `Library folder (where originals live)` |
+| `settings.storage.indexDirLabel` | `索引与缓存（图库的数据文件、缩略图、预览）` | `Index and cache (library data files, thumbnails, previews)` |
+| `settings.storage.changeLocation` | `更改位置…` | `Change location…` |
+| `settings.storage.moving` | `移动中…` | `Moving…` |
+| `settings.storage.changeLocationTitle` | `把图库的数据文件和缩略图缓存搬到别的文件夹，原图不动` | `Move the library data files and thumbnail cache to another folder; originals stay put` |
+| `settings.storage.resetLocation` | `放回图库目录` | `Move back to library folder` |
+| `settings.storage.thumbSection` | `缩略图缓存` | `Thumbnail cache` |
+| `settings.storage.thumbCounting` | `统计中…` | `Counting…` |
+| `settings.storage.tierLow` | `低 260px` | `Low 260px` |
+| `settings.storage.tierMid` | `中 720px` | `Medium 720px` |
+| `settings.storage.tierHigh` | `高 1440px` | `High 1440px` |
+| `settings.storage.thumbCount` | `{count} 张` | `{count} photo(s)` |
+| `settings.storage.highLimitLabel` | `高清上限` | `High-res limit` |
+| `settings.storage.highLimitTitle` | `超过上限时自动删最久没看的高清图` | `When over the limit, automatically delete the least recently viewed high-res images` |
+| `settings.storage.clearing` | `清理中…` | `Clearing…` |
+| `settings.storage.clearHighThumbs` | `清理高清缓存` | `Clear high-res cache` |
+| `settings.storage.clearHighTitle` | `只删 1440px 那档，日常浏览不受影响` | `Deletes only the 1440px tier; everyday browsing is unaffected` |
+| `settings.storage.rebuildAll` | `全部重建` | `Rebuild all` |
+| `settings.storage.rebuildAllTitle` | `三档全删，之后按需重新生成` | `Deletes all three tiers; they are regenerated on demand` |
+| `settings.storage.xmpSection` | `写入照片信息（.xmp）` | `Write photo info (.xmp)` |
+| `settings.storage.xmpEnableLabel` | `启用写入 .xmp` | `Enable .xmp writing` |
+| `settings.storage.xmpToggleOff` | `停止写入 .xmp` | `Stop writing .xmp` |
+| `settings.storage.xmpToggleOn` | `开始写入 .xmp` | `Start writing .xmp` |
+| `settings.storage.xmpIgnoreLabel` | `忽略外部修改` | `Ignore external changes` |
+| `settings.storage.xmpIgnoreDesc` | `Lightroom 等软件改过 .xmp 时不再提示导入，拾帧保持自己的判断。` | `When other software such as Lightroom changes .xmp files, stop prompting to import; Framepick keeps its own decisions.` |
+| `settings.storage.xmpPromptRestore` | `恢复外部修改提示` | `Restore external-change prompts` |
+| `settings.storage.xmpPromptIgnore` | `忽略外部修改` | `Ignore external changes` |
+| `settings.storage.exportAllXmp` | `导出全部 XMP` | `Export all XMP` |
+| `settings.storage.exportAllXmpTitle` | `为所有照片生成 .xmp，用于迁移到 Lightroom 等软件` | `Generate .xmp files for all photos, for migrating to Lightroom and similar software` |
+| `settings.storage.checkExternal` | `检查外部修改` | `Check external changes` |
+| `settings.storage.checkExternalTitle` | `检查照片信息有没有被别的软件改过` | `Check whether photo info was changed by other software` |
+| `settings.storage.xmpImportNote` | `开启后导入新照片会读取同名 XMP` | `When on, importing new photos reads matching XMP files` |
+| `settings.storage.xmpProgressWriting` | `正在写 XMP` | `Writing XMP` |
+| `settings.storage.xmpProgressChecking` | `正在检查外部修改` | `Checking external changes` |
+| `settings.storage.xmpProgressLabel` | `写入 XMP 进度` | `XMP writing progress` |
+| `settings.storage.thumbDetailTitle` | `缩略图缓存细节` | `Thumbnail cache details` |
+| `settings.storage.xmpDetailTitle` | `写入 .xmp 细节` | `.xmp writing details` |
+| `settings.storage.autoBackupEnabled` | `自动备份已开启 · 每 {days} 天 · 保留 {keep} 份` | `Auto backup on · interval {days} day(s) · retain {keep} backup(s)` |
+| `settings.storage.autoBackupDisabled` | `自动备份已关闭` | `Auto backup off` |
+
+**I. `StorageDataSection`（8）**
+
+| key | zh-CN | en-US |
+| --- | --- | --- |
+| `settings.storage.dataSection` | `数据管理与备份恢复` | `Data management and backup` |
+| `settings.storage.autoBackup` | `自动备份` | `Auto backup` |
+| `settings.storage.autoBackupSettings` | `自动备份设置` | `Auto backup settings` |
+| `settings.storage.exporting` | `导出中…` | `Exporting…` |
+| `settings.storage.exportConfig` | `导出配置` | `Export config` |
+| `settings.storage.importing` | `导入中…` | `Importing…` |
+| `settings.storage.importConfig` | `导入配置` | `Import config` |
+| `settings.storage.reloadUi` | `重新载入界面` | `Reload interface` |
+
+**J. `THUMB_CACHE_LIMIT_OPTIONS`（`shared/thumbs.ts`，5）**
+
+| key | zh-CN | en-US |
+| --- | --- | --- |
+| `settings.storage.limit.unlimited` | `不限` | `Unlimited` |
+| `settings.storage.limit.1gb` | `1 GB` | `1 GB` |
+| `settings.storage.limit.2gb` | `2 GB` | `2 GB` |
+| `settings.storage.limit.5gb` | `5 GB` | `5 GB` |
+| `settings.storage.limit.10gb` | `10 GB` | `10 GB` |
+
+**K. `useStorageSettings`（15）+ `useXmpSettings`（18）+ `useConfigTransfer`（6）**
+
+| key | zh-CN | en-US |
+| --- | --- | --- |
+| `settings.storage.msgLimitSetFreed` | `上限已设为 {label}，顺带清理了 {size}` | `Limit set to {label}; freed {size} along the way` |
+| `settings.storage.msgLimitSet` | `上限已设为 {label}` | `Limit set to {label}` |
+| `settings.storage.msgLimitFailed` | `设置上限失败，稍后再试` | `Failed to set the limit, try again later` |
+| `settings.storage.confirmClearAllTitle` | `删除全部缩略图缓存？` | `Delete all thumbnail cache?` |
+| `settings.storage.confirmClearAllBody` | `低 / 中 / 高三档都会被删掉，之后按需重新生成。图库很大时首次浏览会明显变慢，原图不受影响。` | `Low, medium and high tiers are all deleted and regenerated on demand. Browsing a large library for the first time will be noticeably slower; originals are not affected.` |
+| `settings.storage.msgThumbsCleared` | `已清理 {count} 个文件，释放 {size}` | `Cleared {count} file(s), freed {size}` |
+| `settings.storage.msgThumbsEmpty` | `没有需要清理的文件` | `No files needed clearing` |
+| `settings.storage.msgThumbsFailed` | `清理失败，稍后再试` | `Cleanup failed, try again later` |
+| `settings.storage.msgMoveFailed` | `移动失败` | `Move failed` |
+| `settings.storage.msgMoveFailedWithReason` | `移动失败：{message}` | `Move failed: {message}` |
+| `settings.storage.moveDetailFiles` | `{count} 个文件` | `{count} file(s)` |
+| `settings.storage.moveDetailStale` | `旧文件没清理干净，可手动删除` | `Old files were not fully cleaned up and can be deleted manually` |
+| `settings.storage.detailSeparator` | `，` | `, ` |
+| `settings.storage.msgMoved` | `已移动到新位置` | `Moved to the new location` |
+| `settings.storage.msgMovedWithDetail` | `已移动到新位置（{detail}）` | `Moved to the new location ({detail})` |
+| `settings.storage.msgXmpDisabled` | `已关闭，已有 .xmp 文件不会删除` | `Turned off; existing .xmp files are not deleted` |
+| `settings.storage.msgXmpEnabled` | `已开启，之后改星级/旗标/标签会自动写入` | `Turned on; rating, flag and tag changes will be written automatically from now on` |
+| `settings.storage.msgSettingsSaved` | `设置已保存` | `Settings saved` |
+| `settings.storage.msgXmpSaveFailed` | `保存 XMP 设置失败` | `Failed to save XMP settings` |
+| `settings.storage.confirmExportXmpTitle` | `为所有照片写入 .xmp 文件？` | `Write .xmp files for all photos?` |
+| `settings.storage.confirmExportXmpBody` | `会在原图旁边生成 .xmp 文件，不改原图；RAW + JPEG 配对只写 RAW。图库很大时需要等一会儿。` | `Generates .xmp files next to the originals without changing them; for RAW + JPEG pairs only the RAW file is written. A large library may take a while.` |
+| `settings.storage.msgXmpExported` | `已写 {written} 张{skipped}{failed}` | `Wrote {written} photo(s){skipped}{failed}` |
+| `settings.storage.msgXmpExportSkipped` | ` · 跳过 {count} 张` | ` · skipped {count}` |
+| `settings.storage.msgXmpExportPartFailed` | ` · 失败 {count} 张（多为只读盘）` | ` · failed {count} (usually read-only drives)` |
+| `settings.storage.msgXmpExportFailedWithReason` | `导出 XMP 失败：{message}` | `XMP export failed: {message}` |
+| `settings.storage.msgXmpIgnored` | `已设置忽略外部修改，不再检查` | `External changes are set to be ignored, so nothing is checked` |
+| `settings.storage.msgXmpChecked` | `检查了 {scanned} 张，没有发现外部修改` | `Checked {scanned} photo(s); no external changes found` |
+| `settings.storage.confirmXmpImportTitle` | `发现 {count} 张在别的软件里改过，要导入吗？` | `{count} photo(s) changed in other software. Import them?` |
+| `settings.storage.confirmXmpImportBody` | `会覆盖星级、旗标、备注，标签只增不减；不导入就保持拾帧现在的判断。` | `Ratings, flags and notes are overwritten, and tags are only added. Skip to keep the current Framepick values.` |
+| `settings.storage.msgXmpSkippedImport` | `发现 {count} 张外部修改，已跳过` | `Found {count} external changes, skipped` |
+| `settings.storage.msgXmpImported` | `已导入 {imported} 张{failed}` | `Imported {imported} photo(s){failed}` |
+| `settings.storage.msgXmpImportPartFailed` | ` · {count} 张失败` | ` · {count} failed` |
+| `settings.storage.msgXmpCheckFailed` | `检查外部修改失败：{message}` | `Failed to check external changes: {message}` |
+| `settings.storage.msgConfigExported` | `已导出全部偏好与 {gear} 台设备：{path}` | `Exported all preferences and {gear} devices: {path}` |
+| `settings.storage.msgConfigExportFailed` | `导出失败：{message}` | `Export failed: {message}` |
+| `settings.storage.configSkipped` | `；跳过 {count} 项（图库路径或无效设备）` | `; skipped {count} items (library path or invalid devices)` |
+| `settings.storage.configNeedsKey` | `。API Key 不随配置导出，请到「大模型」里重新填写` | `. API keys are not exported; enter them again in AI models` |
+| `settings.storage.msgConfigImported` | `已导入 {imported} 项偏好、{gear} 台设备{skipped}{key}。主题与布局需要重新载入界面后生效。` | `Imported {imported} preferences and {gear} devices{skipped}{key}. Theme and layout take effect after reloading the interface.` |
+| `settings.storage.msgConfigImportFailed` | `导入失败：{message}` | `Import failed: {message}` |
+
+**L. `settings.about.*` · 文案（原 `copy.ts` 的 `ABOUT_*` 26 个常量 + 导入状态 4 个子 key）**
+
+| key | zh-CN | en-US |
+| --- | --- | --- |
+| `settings.about.purpose` | `查看版本更新、数据目录与诊断日志。` | `View version updates, data folders and diagnostic logs.` |
+| `settings.about.diagDesc` | `出问题时把这份压缩包发给开发者，里面是脱敏的运行日志；不含照片、图库路径、API Key 与数据库文件。` | `When something goes wrong, send this archive to the developer. It contains sanitized runtime logs, without photos, library paths, API keys or database files.` |
+| `settings.about.uninstallNote` | `卸载拾帧不会删除以上任何文件。整理成果（标签、分类、笔记、评分）保存在图库索引里，备份图库目录就等于备份了全部整理结果。` | `Uninstalling Framepick does not delete any of the files above. Your work (tags, categories, notes, ratings) lives in the library index, so backing up the library folder backs up everything you organized.` |
+| `settings.about.metricsTitle` | `本地使用统计` | `Local usage stats` |
+| `settings.about.metricsDesc` | `以下数字只保存在这台电脑的 metrics.json，不会上传；导出的报告只含统计数字，不含照片、文件名、路径、账号或会话内容。` | `These numbers are stored only in metrics.json on this computer and are never uploaded; exported reports contain only aggregate numbers, without photos, file names, paths, accounts or session content.` |
+| `settings.about.metricsLoading` | `正在读取本地统计…` | `Reading local stats…` |
+| `settings.about.metricsExportJson` | `导出 JSON…` | `Export JSON…` |
+| `settings.about.metricsExportCsv` | `导出 CSV…` | `Export CSV…` |
+| `settings.about.metricsClear` | `清空统计` | `Clear stats` |
+| `settings.about.metricsClearConfirm` | `确认清空？` | `Confirm clear?` |
+| `settings.about.metricsExported` | `已导出到 {path}（{size}）` | `Exported to {path} ({size})` |
+| `settings.about.metricsExportFailed` | `导出失败：{message}` | `Export failed: {message}` |
+| `settings.about.metricsCleared` | `已清空本地统计` | `Local stats cleared` |
+| `settings.about.metricsClearFailed` | `清空失败：{message}` | `Clear failed: {message}` |
+| `settings.about.metricsTip` | `点「导出」才会写出文件；导出的 JSON / CSV 只含汇总数字与版本 / 平台信息，不含会话编号或日期。` | `Nothing is written until you click Export; exported JSON / CSV files contain only summary numbers and version / platform info, without session IDs or dates.` |
+| `settings.about.metricsLaunches` | `启动 {total} 次 · 使用 {activeDays} 天 · 回访 D1 {d1} · D7 {d7}` | `Launches {total} · active days {activeDays} · D1 return {d1} · D7 {d7}` |
+| `settings.about.metricsYes` | `是` | `Yes` |
+| `settings.about.metricsNo` | `否` | `No` |
+| `settings.about.metricsPending` | `待观察` | `Pending` |
+| `settings.about.metricsStartupEmpty` | `启动耗时：尚未记录` | `Startup: not recorded yet` |
+| `settings.about.metricsStartup` | `启动耗时：首次 {firstMs} ms · 中位 {medianMs} ms` | `Startup: first {firstMs} ms · median {medianMs} ms` |
+| `settings.about.metricsImports` | `首次导入：{started} · {completed}（累计导入 {itemsAdded} 张）` | `First import: {started} · {completed} ({itemsAdded} photos in total)` |
+| `settings.about.metricsCull` | `挑片分析：开始 {started} 次 · 完成 {completed} 次` | `Culling · started: {started} · completed: {completed}` |
+| `settings.about.metricsPickbook` | `选片册：生成 {exports} 次 · 回传率 {replyRate}` | `Pickbook · generated: {exports} · reply rate {replyRate}` |
+| `settings.about.metricsReplyNone` | `暂无` | `None yet` |
+| `settings.about.metricsPalette` | `命令面板：打开 {opened} 次 · 执行 {executed} 次` | `Command palette · opened: {opened} · executed: {executed}` |
+| `settings.about.metricsStarted` | `已开始` | `Started` |
+| `settings.about.metricsNotStarted` | `未开始` | `Not started` |
+| `settings.about.metricsCompleted` | `已完成` | `Completed` |
+| `settings.about.metricsNotCompleted` | `未完成` | `Not completed` |
+
+**M. `AboutPanel`（28）**
+
+| key | zh-CN | en-US |
+| --- | --- | --- |
+| `settings.about.versionSection` | `版本与更新` | `Version and updates` |
+| `settings.about.version` | `版本 {version}` | `Version {version}` |
+| `settings.about.loadingVersion` | `读取版本中…` | `Reading version…` |
+| `settings.about.restartInstall` | `重启安装` | `Restart and install` |
+| `settings.about.checkUpdateTitle` | `检查有没有新版本` | `Check for a new version` |
+| `settings.about.checking` | `检查中…` | `Checking…` |
+| `settings.about.checkUpdate` | `检查更新` | `Check for updates` |
+| `settings.about.updateProgress` | `更新包下载进度` | `Update download progress` |
+| `settings.about.updateDisabled` | `没有配置更新地址` | `No update URL configured` |
+| `settings.about.updateChecking` | `正在检查更新…` | `Checking for updates…` |
+| `settings.about.updateAvailable` | `发现新版本 {version}，开始下载…` | `New version {version} found, downloading…` |
+| `settings.about.updateDownloading` | `正在下载新版本 {percent}%` | `Downloading new version {percent}%` |
+| `settings.about.updateDownloaded` | `新版本 {version} 已下载，重启后生效` | `New version {version} downloaded; restart to apply` |
+| `settings.about.updateLatest` | `已是最新版本` | `You are on the latest version` |
+| `settings.about.updateError` | `检查更新失败，稍后再试` | `Update check failed, try again later` |
+| `settings.about.diagSection` | `诊断日志` | `Diagnostic logs` |
+| `settings.about.exporting` | `导出中…` | `Exporting…` |
+| `settings.about.exportDiag` | `导出诊断日志` | `Export diagnostic log` |
+| `settings.about.openLogDir` | `打开日志目录` | `Open log folder` |
+| `settings.about.dataDirTitle` | `数据目录` | `Data folders` |
+| `settings.about.pathUnavailable` | `暂不可用` | `Unavailable` |
+| `settings.about.openFolder` | `打开这个目录` | `Open this folder` |
+| `settings.about.dirLibrary` | `图库目录` | `Library folder` |
+| `settings.about.dirLibraryEmpty` | `先打开一个图库` | `Open a library first` |
+| `settings.about.dirIndex` | `索引与缩略图` | `Index and thumbnails` |
+| `settings.about.dirAppSettings` | `应用设置` | `App settings` |
+| `settings.about.loadingDir` | `正在读取…` | `Loading…` |
+| `settings.about.dirAiModels` | `AI 模型` | `AI models` |
+
+**N. `useAboutSettings`（4）**
+
+| key | zh-CN | en-US |
+| --- | --- | --- |
+| `settings.about.msgOpenDirFailed` | `打不开 {path}：{message}` | `Cannot open {path}: {message}` |
+| `settings.about.msgDiagExported` | `已导出到 {path}（{size}）` | `Exported to {path} ({size})` |
+| `settings.about.msgExportFailed` | `导出失败：{message}` | `Export failed: {message}` |
+| `settings.about.msgOpenLogDirFailed` | `打开日志目录失败：{message}` | `Failed to open the log folder: {message}` |
+
 - 复数对（6-B 首次落地）：`welcome.count_one` / `welcome.count_other`（zh 均 `{n} 张`；en `{n} photo` / `{n} photos`）与 5 组 `time.{minutes,hours,days,months,years}Ago_one` / `_other`（zh 均 `{n} …前`；en 单数无 s / 复数加 s）。调用方：`Welcome.tsx` 计数 `entry.itemCount === 1 ? 'welcome.count_one' : 'welcome.count_other'`；`lib/format.ts` 的 `agoKey(unit, n)` 返回字面量 key。
 - 运行时（`index.ts`）：`DICTIONARIES: Record<Locale, Record<MessageKey, string>>`；`interpolate(template, params?)`（`{name}` 全量替换；`params` 缺失 / `undefined` / `null` 保留 `{name}` 原样；无 params 原样返回）；`translate(locale, key, params?)`（未知 key 运行时返回 `String(key)` 本身，不抛错）。
 
@@ -465,7 +793,7 @@ export function resolveLocale(setting: LanguageSetting, systemLocale: string): L
 ### 共享数据表展示文案 key 化（`src/shared/skins.ts` 54 非空 · `src/shared/thumbs.ts` 83 非空 · 6-C）
 
 - `skins.ts`：`import type { MessageKey } from './i18n'`；`SkinDefinition` 的 `name` / `hint` → `nameKey: MessageKey` / `hintKey: MessageKey`，4 套皮肤（classic / night / paper / contrast）指向 `settings.appearance.skin.<id>.{name,hint}`；`id` / `mode` / `base` / `swatches` / `DEFAULT_SKIN` / `isSkinId` / `findSkin` 不动（`main/index.ts` / `ipc.ts` / `titlebar.ts` 只用 mode / base / swatches，0 diff）。
-- `thumbs.ts`：`ThumbQualityOption` 的 `label` / `hint` → `labelKey: MessageKey` / `hintKey: MessageKey`，`THUMB_QUALITY_OPTIONS` 4 项（auto / low / mid / high）指向 `settings.appearance.thumb.<id>.{label,hint}`；**`THUMB_CACHE_LIMIT_OPTIONS` 的 `label`（含 `'不限'`）不动**（6-E 随存储位置页迁）；其余导出不动。
+- `thumbs.ts`：`ThumbQualityOption` 的 `label` / `hint` → `labelKey: MessageKey` / `hintKey: MessageKey`，`THUMB_QUALITY_OPTIONS` 4 项（auto / low / mid / high）指向 `settings.appearance.thumb.<id>.{label,hint}`；**`THUMB_CACHE_LIMIT_OPTIONS` 的 `label`（含 `'不限'`）在 6-C/6-D 保留**，6-E 已改 `labelKey`（见 6-E 小节）；其余导出不动。
 - 渲染层消费：`AppearancePanel` 用 `t(item.nameKey / item.hintKey / item.labelKey / item.hintKey)`；`skinCurrent` 传 `{ name: t(activeSkin.nameKey) }`（避免拼接）。
 - 测试：`skins.test.ts` +1、`thumbs.test.ts` +1（英文用例名、无裸中文）：每项 key 的 `translate('zh-CN', key)` / `translate('en-US', key)` 非空且 zh ≠ en。
 
@@ -476,6 +804,17 @@ export function resolveLocale(setting: LanguageSetting, systemLocale: string): L
 - `src/renderer/src/components/settings/agentConnection.ts`（75 非空）：`AGENT_ERROR_KEYS` 8 项 + `agentErrorKey(code): MessageKey`（未知回退 `settings.agent.callFailed`）；`deriveAgentConnection(enabled, library, audit, locale: Locale = getLocale())`（`connDisabled` / `connNoLibrary` / `connReadyIdle` / `connReadyLast` `{ time, tool }`）；`explainAgentError(error, locale = getLocale())`；`findLastSuccess` / `formatClock` 不动；既有 `agentConnection.test.ts` 0 改动（默认 locale = `'zh-CN'`）+ 1 英文用例。
 - hooks：`useLlmSettings` / `useLlmUsage` / `useAgentAccess` 内 `const { t } = useI18n()`，消息走 `t()`（含 `{ name }` / `{ names }` + `listSeparator`、`{ path, size, count }` / `{ message }`）；`useLlmSettings` 的 `vendor: llmForm.vendor.trim() || '自定义'` 保留（数据兜底，基线剩 1 行）。
 - 能力标题 zh 与主进程 `title`（`照片质量评分` / `后期优化建议` / `智能筛选` / `读片对话` / `AI 分类（自定义模型）`）逐字一致。
+
+### 语义搜图 / 存储位置 / 关于页迁移与字典分片（6-E）
+
+- 字典分片：`src/shared/i18n/zh-CN.ts`（6 非空）+ `zh/{common,settings-ai,settings-data}.ts`（127 / 218 / 257）与 `en-US.ts`（10 非空）+ `en/{common,settings-ai,settings-data}.ts`（131 / 218 / 257）；入口 `.ts` 后缀相对 import + `{ ...part } as const` / `Record<MessageKey, string>`；分片无任何 import；`tsconfig.json` +`allowImportingTsExtensions: true`（`noEmit: true` 下合法）；`index.ts` / `i18n.test.ts` / `check-i18n.mjs` / `check-screenshots.mjs` 导入路径与加载方式不变（`check-i18n.mjs` 0 改动）；I3 扫描排除 `src/shared/i18n/**` → 分片不进基线；5 条加载 / 校验路径实测通过（`tsc --noEmit`、Node 22 原生 `import()`、Vitest、electron-vite `build`）。
+- 嵌入模型元数据映射（`src/renderer/src/components/settings/semanticText.ts`，18 非空）：主进程 `EMBEDDING_MODELS` 的 `note` / `zhStrength` / `speed` / `bestFor` 仍为中文数据（`src/main/**` 0 diff）；四张 `Record<EmbeddingModelId, MessageKey>`：`MODEL_NOTE_KEY` / `MODEL_ZH_STRENGTH_KEY` / `MODEL_SPEED_KEY` / `MODEL_BEST_FOR_KEY`（各 2 项：`'chinese-clip'` / `siglip2` → `settings.semantic.model.{chineseClip,siglip2}.{note,zhStrength,speed,bestFor}`）；`SemanticPanel` 消费（说明行 + 三标签 `{metaZh} {zhStrength}` / `{metaSpeed} {speed}` / `{metaBestFor} {bestFor}`）；`semanticText.test.ts` 2 用例。
+- `src/renderer/src/components/settings/metricsView.ts`（79 非空）：`metricsLines(report: MetricsReport, locale: Locale = getLocale())`、`replyMark(value, locale)`；6 行 `translate(locale, 'settings.about.metrics*', …)`（`metricsLaunches` `{total, activeDays, d1, d7}` / `metricsStartupEmpty`·`metricsStartup` `{firstMs, medianMs}` / `metricsImports` `{started, completed, itemsAdded}`（子 key `metricsStarted` · `metricsNotStarted` · `metricsCompleted` · `metricsNotCompleted`）/ `metricsCull` / `metricsPickbook` `{exports, replyRate}` / `metricsPalette`）；文件无裸中文；`AboutPanel` 显式传 `locale`；既有 9 条用例与旧调用 0 diff + 1 英文用例。
+- `src/shared/thumbs.ts`（83 非空）：`THUMB_CACHE_LIMIT_OPTIONS` 改 `Array<{ value: number; labelKey: MessageKey }>`（5 项 `settings.storage.limit.{unlimited,1gb,2gb,5gb,10gb}`，数值 / 顺序 / 默认 2048 不变）；`useStorageSettings.limitLabel`（未命中回退 `${mb} MB`）与 `StoragePanel.limitOptions` 走 `t(labelKey)`；`thumbs.test.ts` +1 英文用例。
+- 三页组件与 hooks（全量 `t()`；DOM / 类名 / 交互不变；非空实录）：`SemanticPanel` 220 / `SemanticCategoriesSection` 147 / `SemanticScopeSection` 102 / `useSemanticModels` 146 / `useSemanticCategories` 108 / `StoragePanel` 266 / `StorageDataSection` 79 / `useStorageSettings` 138 / `useXmpSettings` 109 / `useConfigTransfer` 71 / `AboutPanel` 296 / `useAboutSettings` 153（含 `scopeSummary` / `categoryHint` / `folderChipTitle` / `modelMeta` / `indexedCount` / `msgMovedWithDetail` + `detailSeparator` / `msgXmpExported` `{skipped}{failed}` / `msgConfigImported` `{skipped}{key}` 等模板；`updateHintText(status, t)` 8 分支；`PathRow` 默认空态 `emptyHint ?? t('settings.about.pathUnavailable')`；品牌 `t('app.name')`）。
+- `copy.ts` 清零删除：`src/renderer/src/components/settings/copy.ts`（47 中文行）47 个中文导出全部迁入字典后删除；`AGENT_ERROR_CODES` 迁入 `agentConnection.ts`（80 非空，`as const`，8 code 值 / 顺序不变）；`AgentPanel.tsx` 231（仅 import 合并 −1 行，其余 0 改动）；settings 目录 `from './copy'` 0 命中。
+- 未迁移（0 diff）：`App.tsx`（2431）/ `SettingsDialog` / `settings/shared.tsx` / `LanguageSection` / `AppearancePanel` / `Llm*` × 7 / `llmText.ts` / `lib/llmHint.ts` / `AgentAuditSection` / `useLlmSettings` / `useLlmUsage` / `useAgentAccess` / `useAiScope.ts` / `shared/llm.ts` / `shared/skins.ts` / `shared/types.ts` / `shared/i18n/index.ts` / `shared/i18n/intl.ts` / `scripts/check-i18n.mjs` / `components/ui/*` / `src/main/**`。
+- **截图**：中文 22 → **25 场景**（新增 `23-settings-semantic.png` 289,824 B / `24-settings-storage.png` 289,000 B / `25-settings-about.png` 292,712 B（热修后重录），旧 22 张 PNG 0 diff；`manifest.json` 25 条）；英文 6 → **10 场景**（+`18-about-metrics.png` 299,194 B（热修后本机变体重录）/ `23-settings-semantic.png` 294,572 B / `24-settings-storage.png` 289,601 B / `25-settings-about.png` 293,636 B（热修后重录））；脚本新增 `tpl(key, params)` 与 `openSettingsTab` / `moveMouseToTop` / `scrollSettingsToBottom` 助手；流程 05 → 23 → 24 → 25 → 18 → 21 → 22 → 19；18 等待改 `tpl` 6 行 + `[data-metrics-line]` 逐行 `JSON.stringify` 比对（`itemsAdded: 48`）；`childEnv` 固定 `FRAMEPICK_UPDATE_URL: 'off'`（热修：关于页无更新入口，25 跨环境恒定）。
 
 ### 语言设置持久化与配置迁移（`main/language.ts` 23 非空 · `settings.ts` · `settingsTransfer.ts` 111 非空）
 
@@ -504,13 +843,13 @@ export function resolveLocale(setting: LanguageSetting, systemLocale: string): L
 ### `check:i18n` 守卫与裸中文基线（`scripts/check-i18n.mjs` 550 非空 · `scripts/i18n-baseline.json`）
 
 - 用法：`npm run check:i18n`（校验）/ `node scripts/check-i18n.mjs --update`（重写基线，**只许下调 / 删除**）/ `node scripts/check-i18n.mjs --self-test`（临时目录夹具自检，19 条 PASS）。
-- 字典加载：`await import(pathToFileURL(…/zh-CN.ts))` 与 `en-US.ts`（Node ≥ 22.18 原生类型擦除；两文件必须无运行时依赖；Node 22 会打印 MODULE_TYPELESS 警告，无害）；失败输出解释 + 替代方案并 `exit 1`。
-- **I1 字典对齐**：① zh 与 en key 集合一致；② 值非空（`trim()` 后非空）；③ 同 key 占位符集合一致；④ en 值不含 CJK（`/[\u3400-\u9fff]/`），白名单 `EN_CJK_ALLOW = new Set(['settings.language.zh.label'])`；⑤ 同一字典文件内无重复 key（文本扫描）。
+- 字典加载：`await import(pathToFileURL(…/zh-CN.ts))` 与 `en-US.ts`（Node ≥ 22.18 原生类型擦除；6-E 起入口只 import 同目录 `.ts` 分片（分片必须无任何 import / 运行时依赖）；Node 22 会打印 MODULE_TYPELESS 警告，无害）；失败输出解释 + 替代方案并 `exit 1`。
+- **I1 字典对齐**：① zh 与 en key 集合一致；② 值非空（`trim()` 后非空）；③ 同 key 占位符集合一致；④ en 值不含 CJK（`/[\u3400-\u9fff]/`），白名单 `EN_CJK_ALLOW = new Set(['settings.language.zh.label'])`；⑤ 同一字典文件内无重复 key（文本扫描；6-E 起只扫入口文件，跨分片重复由 `i18n.test.ts` 精确 key 数 593 兜底）。
 - **I2 未使用 key**：每个 zh key 必须在 `src/**` 非测试源码（排除 `src/shared/i18n/**`）中以字符串字面量出现（`'key'` 或 `"key"`，文本包含判定——注释里提到也会算「已出现」，略宽松）；否则报错并提示「写全 key，不要拼接」。
 - **I3 裸中文 ratchet**：
   - 扫描 `src/**/*.{ts,tsx}`（**含测试文件**；排除 `src/shared/i18n/**`）；
   - `maskComments`（字符串 / 模板字面量与转义感知的注释掩码：行注释 `//` 到行尾、块注释 `/* … */` 抹成空格；字符串内 `//`、`/*` 不误判；正则字面量里的 `//` 不特殊处理——当前源码无影响）→ 逐行统计「含 CJK 的非空行数」；
-  - 基线 `scripts/i18n-baseline.json`：`{ "version": 1, "metric": "cjk-lines", "files": { "<相对仓库根 posix 路径>": <number> } }`（key 按 `localeCompare` 字典序、2 空格缩进、结尾 `\n`）；当前 **268 个文件 / 4,406 行**（6-D 后：移出 13 个文件（`LlmAdvancedSection` 17 / `LlmCacheSummary` 5 / `LlmCapabilitiesSection` 13 / `LlmModelForm` 24 / `LlmModelsSection` 13 / `LlmPanel` 9 / `LlmUsageSummary` 7 / `AgentPanel` 17 / `AgentAuditSection` 4 / `agentConnection.ts` 5 / `useLlmUsage` 2 / `useAgentAccess` 6 / `lib/llmHint.ts` 9），`useLlmSettings.ts` 9 → 1（`'自定义'` 数据兜底），`settings/copy.ts` 102 → 47，`settingsCopy.test.ts` 45 → 34；6-C 后 281 文件 / 4,611 行：移出 `SettingsDialog.tsx` 8 / `settings/shared.tsx` 1 / `settings/AppearancePanel.tsx` 13 / `shared/skins.ts` 8，`settings/copy.ts` 109 → 102（只降 7 行中文：3 条多行 `export const … =` 声明行本不含中文），`shared/thumbs.ts` 6 → 1（剩 `'不限'`）；6-B 后 285 文件 / 4,653 行：移出 `Welcome.tsx` 29 / `SelfHealEntry.tsx` 5 / `OnboardingSteps.tsx` 2 / `onboardingState.ts` 3 / `FirstRunDialog.tsx` 7，`lib/format.ts` 18 → 11 保留 `COLOR_OPTIONS` 色名；6-A 时 290 文件 / 4,706 行）；
+  - 基线 `scripts/i18n-baseline.json`：`{ "version": 1, "metric": "cjk-lines", "files": { "<相对仓库根 posix 路径>": <number> } }`（key 按 `localeCompare` 字典序、2 空格缩进、结尾 `\n`）；当前 **254 个文件 / 4,182 行**（6-E 后：移出 14 个文件（`settings/copy.ts` 47（已删除）/ `shared/thumbs.ts` 1 / `SemanticPanel` 26 / `SemanticCategoriesSection` 14 / `SemanticScopeSection` 9 / `StoragePanel` 38 / `StorageDataSection` 6 / `AboutPanel` 28 / `useSemanticModels` 11 / `useSemanticCategories` 5 / `useStorageSettings` 13 / `useXmpSettings` 16 / `useConfigTransfer` 6 / `useAboutSettings` 4，共 224 行），`settingsCopy.test.ts` 34 → 34、`metricsView.test.ts` 31 → 31、`thumbs.test.ts` 12 → 12；6-D 后 268 文件 / 4,406 行：移出 13 个文件（`LlmAdvancedSection` 17 / `LlmCacheSummary` 5 / `LlmCapabilitiesSection` 13 / `LlmModelForm` 24 / `LlmModelsSection` 13 / `LlmPanel` 9 / `LlmUsageSummary` 7 / `AgentPanel` 17 / `AgentAuditSection` 4 / `agentConnection.ts` 5 / `useLlmUsage` 2 / `useAgentAccess` 6 / `lib/llmHint.ts` 9），`useLlmSettings.ts` 9 → 1（`'自定义'` 数据兜底），`settings/copy.ts` 102 → 47，`settingsCopy.test.ts` 45 → 34；6-C 后 281 文件 / 4,611 行：移出 `SettingsDialog.tsx` 8 / `settings/shared.tsx` 1 / `settings/AppearancePanel.tsx` 13 / `shared/skins.ts` 8，`settings/copy.ts` 109 → 102（只降 7 行中文：3 条多行 `export const … =` 声明行本不含中文），`shared/thumbs.ts` 6 → 1（剩 `'不限'`）；6-B 后 285 文件 / 4,653 行：移出 `Welcome.tsx` 29 / `SelfHealEntry.tsx` 5 / `OnboardingSteps.tsx` 2 / `onboardingState.ts` 3 / `FirstRunDialog.tsx` 7，`lib/format.ts` 18 → 11 保留 `COLOR_OPTIONS` 色名；6-A 时 290 文件 / 4,706 行）；
   - 违规：① 文件不在基线但计数 > 0（新增裸中文文件）；② 计数 > 基线值（超过上限）；基线里的文件已不存在 → 仅提示可 `--update` 清理（不判失败）；计数 < 基线 → 通过并提示可 `--update` 下调；
   - `--update`：重算；若存在「不在旧基线且 > 0」或「> 旧基线值」→ **拒绝写入并 `exit 1`**；否则写回（重跑字节一致，已验证幂等）。
 - 输出：`i18n 守卫检查（词典 zh-CN N key / en-US N key；扫描 M 个源文件）` + `✓ I1 …` / `✓ I2 …` / `✓ I3 …` + `i18n 守卫全部通过 ✓`；失败 `✗` 明细 + `exitCode = 1`。
@@ -519,31 +858,33 @@ export function resolveLocale(setting: LanguageSetting, systemLocale: string): L
 - 6-B 末尾再 `--update`：**290 / 4,706 → 285 / 4,653**（−6 文件 / −53 行，diff 只降）；`format.test.ts` / `onboardingState.test.ts` 新增用例英文用例名、无裸中文行；`i18n.test.ts`（基线内文件）改 1 行数字未增加中文行。
 - 6-C 末尾再 `--update`：**285 / 4,653 → 281 / 4,611**（−4 文件 / −42 行，diff 只降）；`skins.test.ts` / `thumbs.test.ts` 新增用例英文用例名、无裸中文行（基线计数不变）。
 - 6-D 末尾再 `--update`：**281 / 4,611 → 268 / 4,406**（−13 文件 / −205 行，diff 只降）；`llmHint.test.ts` / `agentConnection.test.ts` 新增用例英文用例名、无裸中文行；`settingsCopy.test.ts` 改写后中文行 45 → 34。
+- 6-E 末尾再 `--update`：**268 / 4,406 → 254 / 4,182**（−14 文件 / −224 行，diff 只降）；`semanticText.test.ts` 新增用例英文用例名、无裸中文行；`settingsCopy.test.ts` 改写后中文行 34 → 34；字典分片目录 `src/shared/i18n/**` 仍被扫描排除。
 
 ### 英文截图基线的语言口径（6-B 起 · `tests/visual/baseline-en/`）
 
-- 英文基线目录 `tests/visual/baseline-en/` 与中文 `tests/visual/baseline/` 平级；`manifest.json` 顶层带 `"locale": "en-US"`（中文基线 manifest 同步加 `"locale": "zh-CN"`，仅此 1 行）；英文 `scenes` 只收录**已迁移且标 `en: true`** 的场景（当前：`01-welcome`、`05-settings`、`08-onboarding-steps`、`19-agent-write-confirm`、`21-settings-llm`、`22-settings-agent`，6 场景），未迁移场景不生成英文图。
-- 截图脚本 `scripts/check-screenshots.mjs`（1737 行 / 1684 非空）`--locale zh|en`（默认 `zh`，非法值报错退出；解析先于目录常量）：`BASELINE_DIR` = `tests/visual/{baseline|baseline-en}`、`DIFF_DIR` = `.cache/{screenshot-diff|screenshot-diff-en}`、`LOCALE_ID` = `zh-CN|en-US`；`SCENES` 条目可标 `en: true`（`EN_SCENE_IDS`）+ `shouldCapture(id)` 控制捕获 / 比对；`--locale en --scene <非 en 场景>` 早退报错；启动前写 `userData/config.json { "language": "zh-CN" | "en-US" }`（不依赖系统语言）。
-- 脚本内跨语言定位：动态 `import` 字典取 `DICT['welcome.newLibrary']`（欢迎页等待文本）；引导关闭按钮用稳定钩子 `[data-onboarding] [data-onboarding-close]`（不再依赖中文 `aria-label`）；6-C 起：05 外观 tab 等待文本取 `DICT['settings.appearance.skinSection']`、18 / 19 切 tab 用 `[data-settings-tab="about"|"agent"]`、关闭设置用 `#settings-close`（`SettingsDialog` 的 `data-settings-tab={id}` 与 `id="settings-close"` 钩子）；6-D 起：19 的开关 title / 写确认弹窗 / 6 类写能力 / 正文 / 按钮全部取 `DICT['settings.agent.*']`（`WRITE_ITEM_TEXTS`），21 / 22 等待文本取 `DICT['settings.llm.enableLabel']` / `DICT['settings.agent.pageTitle']` / `DICT['settings.agent.enableLabel']`；其余未迁移阶段等待文本（仍中文）不改。
+- 英文基线目录 `tests/visual/baseline-en/` 与中文 `tests/visual/baseline/` 平级；`manifest.json` 顶层带 `"locale": "en-US"`（中文基线 manifest 同步加 `"locale": "zh-CN"`，仅此 1 行）；英文 `scenes` 只收录**已迁移且标 `en: true`** 的场景（当前：`01-welcome` / `05-settings` / `08-onboarding-steps` / `18-about-metrics` / `19-agent-write-confirm` / `21-settings-llm` / `22-settings-agent` / `23-settings-semantic` / `24-settings-storage` / `25-settings-about`，10 场景），未迁移场景不生成英文图。
+- 截图脚本 `scripts/check-screenshots.mjs`（1826 行 / 1766 非空）`--locale zh|en`（默认 `zh`，非法值报错退出；解析先于目录常量）：`BASELINE_DIR` = `tests/visual/{baseline|baseline-en}`、`DIFF_DIR` = `.cache/{screenshot-diff|screenshot-diff-en}`、`LOCALE_ID` = `zh-CN|en-US`；`SCENES` 条目可标 `en: true`（`EN_SCENE_IDS`）+ `shouldCapture(id)` 控制捕获 / 比对；`--locale en --scene <非 en 场景>` 早退报错；启动前写 `userData/config.json { "language": "zh-CN" | "en-US" }`（不依赖系统语言）。
+- 脚本内跨语言定位：动态 `import` 字典取 `DICT['welcome.newLibrary']`（欢迎页等待文本）；引导关闭按钮用稳定钩子 `[data-onboarding] [data-onboarding-close]`（不再依赖中文 `aria-label`）；6-C 起：05 外观 tab 等待文本取 `DICT['settings.appearance.skinSection']`、18 / 19 切 tab 用 `[data-settings-tab="about"|"agent"]`、关闭设置用 `#settings-close`（`SettingsDialog` 的 `data-settings-tab={id}` 与 `id="settings-close"` 钩子）；6-D 起：19 的开关 title / 写确认弹窗 / 6 类写能力 / 正文 / 按钮全部取 `DICT['settings.agent.*']`（`WRITE_ITEM_TEXTS`），21 / 22 等待文本取 `DICT['settings.llm.enableLabel']` / `DICT['settings.agent.pageTitle']` / `DICT['settings.agent.enableLabel']`；6-E 起：新增 `tpl(key, params)` 模板助手；23 / 24 / 25 等待文本取 `DICT['settings.semantic.modelSection']` / `portraitSection` / `tpl('settings.semantic.indexedCount', …)`、`DICT['settings.storage.changeLocation']` / `highLimitLabel` / `xmpEnableLabel` / `dataSection`、`DICT['settings.about.versionSection']` / `diagSection`；18 等待改 `tpl` 算 6 行 + `[data-metrics-line]` 逐行 `JSON.stringify` 比对（`itemsAdded: 48`）；子进程 env 固定 `FRAMEPICK_UPDATE_URL=off`（关于页无更新入口，25 恒定）；其余未迁移阶段等待文本（仍中文）不改。
 - npm scripts：`check:screenshots:en`（`--check --locale en`）/ `update:screenshots:en`（`--update --locale en`）；`check:screenshots` / `update:screenshots` 行为不变（等价 `--locale zh`）。
-- 英文原文比中文长 1.3–1.6 倍：允许换行（`01-welcome` 副题 / 脚注；`08` 引导条 `flex-wrap`；`05` 外观卡片 hint 换行 / 内容可滚动），**不得横向溢出 / 裁切**；撑破时优先微调 en 译文措辞，zh 不动。顶栏 / 菜单 / 侧栏与关于页在 6-D 仍为中文（属 6-E / 6-F）→ 英文基线含未迁移背景属预期，外壳迁移后重录英文基线（01 / 05 / 08 / 19 / 21 / 22）。英文 05 的 6 条 tab hint 在 172px 侧栏下按既有 `truncate` 显示省略号（`title` 含全文），label（`Appearance` / `AI models` / `AI assistants` / `Semantic search` / `Storage` / `About`）完整不裁切。21 英文图里模型卡片名 `默认模型` 与 `Current:` 行的模型名来自主进程 `legacyModel()` 默认数据（非界面文案，归 6-H）；能力行 `up to {n} photo(s) at a time` 为通用写法（热修）。
-- 实测：6-C 时 `baseline-en/` 3 场景（01 / 05 / 08）；6-D 扩到 6 场景：`01-welcome.png`（37,001 B）/ `05-settings.png`（289,611 B，重录微差见 6-D 归档）/ `08-onboarding-steps.png`（48,363 B）/ `19-agent-write-confirm.png`（214,640 B）/ `21-settings-llm.png`（299,592 B，热修后）/ `22-settings-agent.png`（309,528 B）/ `manifest.json`（6 场景，2,638 B）；`check:screenshots:en` **6 场景 0 差异**；`check:screenshots` 中文 **22 场景 0 差异**（6-D 新增 `21-settings-llm.png` 302,607 B / `22-settings-agent.png` 307,568 B，旧 20 张 0 diff）。
+- 英文原文比中文长 1.3–1.6 倍：允许换行（`01-welcome` 副题 / 脚注；`08` 引导条 `flex-wrap`；`05` 外观卡片 hint 换行 / 内容可滚动），**不得横向溢出 / 裁切**；撑破时优先微调 en 译文措辞，zh 不动。顶栏 / 菜单 / 侧栏在 6-E 仍为中文（属 6-F）→ 英文基线含未迁移背景属预期，外壳迁移后重录英文基线（01 / 05 / 08 / 18 / 19 / 21 / 22 / 23 / 24 / 25）。英文 05 的 6 条 tab hint 在 172px 侧栏下按既有 `truncate` 显示省略号（`title` 含全文），label（`Appearance` / `AI models` / `AI assistants` / `Semantic search` / `Storage` / `About`）完整不裁切。21 英文图里模型卡片名 `默认模型` 与 `Current:` 行的模型名来自主进程 `legacyModel()` 默认数据（非界面文案，归 6-H）；能力行 `up to {n} photo(s) at a time` 为通用写法（热修）。6-E：18 / 23 / 24 / 25 英文基线人工复核通过（23 模型说明 / 取舍标签 / 人像段全英文；24 滚到底无运行期路径；25 无更新入口）；18 英文基线为本机环境变体（18 两个执行环境变体已知，以本机为准）；25 曾出现一端有「检查更新」按钮的环境差异，热修 `FRAMEPICK_UPDATE_URL=off` 后重录 25 中英与 18 英文（`6dc9a95`）。
+- 实测：6-C 时 `baseline-en/` 3 场景（01 / 05 / 08）；6-D 扩到 6 场景；**6-E 扩到 10 场景**：`01-welcome.png`（37,001 B）/ `05-settings.png`（289,611 B）/ `08-onboarding-steps.png`（48,363 B）/ `18-about-metrics.png`（299,194 B，热修后本机变体）/ `19-agent-write-confirm.png`（214,640 B）/ `21-settings-llm.png`（299,592 B）/ `22-settings-agent.png`（309,528 B）/ `23-settings-semantic.png`（294,572 B）/ `24-settings-storage.png`（289,601 B）/ `25-settings-about.png`（293,636 B，热修后重录）/ `manifest.json`（10 场景，5,306 B）；`check:screenshots:en` **10 场景 0 差异**；`check:screenshots` 中文 **25 场景 0 差异**（6-E 新增 `23-settings-semantic.png` 289,824 B / `24-settings-storage.png` 289,000 B / `25-settings-about.png` 292,712 B，旧 22 张 0 diff；`manifest.json` 25 条 10,935 B；`13` 525 px / 0.0386% 既有日期）。
 
 ---
 
 ## ② 硬约束
 
-1. **分批迁移、中文一字不改**：6-A 只加地基（语言段是首个走字典的界面）；6-B 迁移欢迎页 + 自愈入口按钮 + 首启三步 + 首启二选一 + `formatRelative`；6-C 迁移设置壳 + 外观页 + 皮肤 / 清晰度数据表文案（+ `copy.ts` 的 `APPEARANCE_*` 组）——zh 字典值 = 迁移前源码字面量 / `copy.ts` 常量（中文 20 场景 0 差异是硬证据），迁移只换「文案来源」、不改 DOM 结构 / 类名 / 布局 / 状态机语义；6-D 迁移大模型页 + AI 助手接入页 + `llmHint` / `agentConnection`（+ `copy.ts` 的 LLM / AGENT 两组）；后续 6-E（语义搜图 + 存储位置 + 关于）/ 6-F（外壳）/ 6-G（主链路）/ 6-H（内容数据）迁移对应范围并下调基线。
+1. **分批迁移、中文一字不改**：6-A 只加地基（语言段是首个走字典的界面）；6-B 迁移欢迎页 + 自愈入口按钮 + 首启三步 + 首启二选一 + `formatRelative`；6-C 迁移设置壳 + 外观页 + 皮肤 / 清晰度数据表文案（+ `copy.ts` 的 `APPEARANCE_*` 组）——zh 字典值 = 迁移前源码字面量 / `copy.ts` 常量（中文 20 场景 0 差异是硬证据），迁移只换「文案来源」、不改 DOM 结构 / 类名 / 布局 / 状态机语义；6-D 迁移大模型页 + AI 助手接入页 + `llmHint` / `agentConnection`（+ `copy.ts` 的 LLM / AGENT 两组）；6-E 迁移语义搜图 / 存储位置 / 关于三页 + `metricsView` 双语 + `THUMB_CACHE_LIMIT_OPTIONS` 改 `labelKey` + 删除 `copy.ts`（`AGENT_ERROR_CODES` 迁 `agentConnection.ts`）+ 字典分片；后续 6-F（外壳）/ 6-G（主链路）/ 6-H（内容数据）迁移对应范围并下调基线。
 2. **零新依赖 / 零网络**：不引 i18next 等；只用原生 `Intl`；`package-lock.json` 不改；不改 `build-mac.yml`。
 3. **不改数据与身份**：`CURRENT_SCHEMA` 保持 12；不加 DB 迁移；`config.json` 只增 `language` 字段；`productName` / appId / `lunaris:*` 键不变。
 4. **新 tsx 无裸中文**：新增 / 修改的 ts、tsx 不得含裸中文字面量（测试名用英文，断言走 `translate('zh-CN', key)` 或字典值）；字典是中文唯一来源；`check:i18n` 在 CI 拦截新增。
 5. **key 写全、不拼接**；占位符 zh / en 同集合；en 不含中文（白名单 `settings.language.zh.label` 除外）；复数对 `_one` / `_other` 在调用处以字面量 key 选择（三元 / 返回字面量 `switch`）。
-6. **行数**：`zh-CN.ts` 343 / `en-US.ts` 347（均 ≤350）/ `index.ts` 42（≤130）/ `intl.ts` 29（≤60）/ `main/language.ts` 23（≤50）/ `lib/i18n.ts` 41（≤95）/ `hooks/useI18n.ts` 15（≤45）/ `LanguageSection.tsx` 94（≤150）/ `main.tsx` 14（≤15）/ `theme-boot.js` 26（≤32）/ `settingsTransfer.ts` 111 / `Welcome.tsx` **435（快照，只降不涨）** / `SelfHealEntry.tsx` 50 / `OnboardingSteps.tsx` 70 / `onboardingState.ts` 46 / `FirstRunDialog.tsx` 67 / `lib/format.ts` 82 / 6-C：`SettingsDialog.tsx` 183（≤185）/ `settings/shared.tsx` 105（≤112）/ `settings/AppearancePanel.tsx` 221（≤250）/ `settings/copy.ts` 71（≤105；6-D 删 LLM / AGENT 两组 38 个导出）/ `shared/skins.ts` 54（≤56）/ `shared/thumbs.ts` 83（≤90）/ 6-D：`llmText.ts` 16（≤30）/ `LlmPanel.tsx` 64（≤75）/ `LlmModelsSection.tsx` 171（≤185）/ `LlmModelForm.tsx` 228（≤245）/ `LlmCapabilitiesSection.tsx` 100（≤115）/ `LlmAdvancedSection.tsx` 121（≤140）/ `LlmUsageSummary.tsx` 66（≤78）/ `LlmCacheSummary.tsx` 46（≤55）/ `AgentPanel.tsx` 232（≤255）/ `AgentAuditSection.tsx` 89（≤105）/ `agentConnection.ts` 75（≤75）/ `useLlmSettings.ts` 183（≤210）/ `useLlmUsage.ts` 64（≤70）/ `useAgentAccess.ts` 124（≤140）/ `lib/llmHint.ts` 23（≤32）/ `settingsCopy.test.ts` 74（≤85）/ `check-screenshots.mjs` 1684（≤1700）；快照 `settings.ts` 408 / `ipc.ts` 1599 / `preload` 366 / `types.ts` 1307 / `App.tsx` 2431 持平（等量置换、`--snapshot` 不上升）。
-7. **不改**：`App.tsx`（2431）/ `SettingsDialog` 的 props 签名 / `SettingsTab` / `selfheal/RebuildSection.tsx` / `errorHint.ts` / `platform.ts` / `shared/menu.ts` / `TitleBar` / `Toolbar` / `Sidebar` / `LibrarySwitcher.tsx` / `delivery/manifest.ts` / 其它 `copy.ts` / `README*.md` / `CURRENT_SCHEMA` / `package-lock.json` / `build.yml` / `build-mac.yml`；6-D 起：`components/settings/` 下语义 / 存储 / 关于三页与子组件（`Semantic*` × 3 / `StoragePanel` / `StorageDataSection` / `AboutPanel` / `metricsView.ts`）、`useSemanticModels` / `useSemanticCategories` / `useAiScope` / `useStorageSettings` / `useXmpSettings` / `useConfigTransfer` / `useAboutSettings` / `useAppearanceSettings`、`App.tsx` / `AdviceDialog` / `StudyTab` / `SmartFilterDialog`（`llmHint` 调用点）、`shared/llm.ts`（`LLM_MODEL_PRESETS` 预设数据 / 品牌名归 6-H）、`components/ui/*`、`src/main/**` 不动；`copy.ts` 的 `SEMANTIC_*` / `STORAGE_*` / `ABOUT_*` 与 `AGENT_ERROR_CODES` 留 6-E；`THUMB_CACHE_LIMIT_OPTIONS` 的 `'不限'` 留 6-E；`lib/format.ts` 的 `formatBytes` / `formatDate` / `COLOR_OPTIONS` 仍不动。
+6. **行数**：字典入口 `zh-CN.ts` 6 / `en-US.ts` 10（≤20）；分片 `zh/common.ts` 127 / `zh/settings-ai.ts` 218 / `zh/settings-data.ts` 257 / `en/common.ts` 131 / `en/settings-ai.ts` 218 / `en/settings-data.ts` 257（均 ≤350）/ `index.ts` 42（≤130）/ `intl.ts` 29（≤60）/ `main/language.ts` 23（≤50）/ `lib/i18n.ts` 41（≤95）/ `hooks/useI18n.ts` 15（≤45）/ `LanguageSection.tsx` 94（≤150）/ `main.tsx` 14（≤15）/ `theme-boot.js` 26（≤32）/ `settingsTransfer.ts` 111 / `Welcome.tsx` **435（快照，只降不涨）** / `SelfHealEntry.tsx` 50 / `OnboardingSteps.tsx` 70 / `onboardingState.ts` 46 / `FirstRunDialog.tsx` 67 / `lib/format.ts` 82 / 6-C：`SettingsDialog.tsx` 183（≤185）/ `settings/shared.tsx` 105（≤112）/ `settings/AppearancePanel.tsx` 221（≤250）/ `shared/skins.ts` 54（≤56）/ 6-D：`llmText.ts` 16（≤30）/ `LlmPanel.tsx` 64（≤75）/ `LlmModelsSection.tsx` 171（≤185）/ `LlmModelForm.tsx` 228（≤245）/ `LlmCapabilitiesSection.tsx` 100（≤115）/ `LlmAdvancedSection.tsx` 121（≤140）/ `LlmUsageSummary.tsx` 66（≤78）/ `LlmCacheSummary.tsx` 46（≤55）/ `AgentPanel.tsx` 231（≤255）/ `AgentAuditSection.tsx` 89（≤105）/ `agentConnection.ts` 80（≤90）/ `useLlmSettings.ts` 183（≤210）/ `useLlmUsage.ts` 64（≤70）/ `useAgentAccess.ts` 124（≤140）/ `lib/llmHint.ts` 23（≤32）/ 6-E：`settings/copy.ts` **已删除** / `semanticText.ts` 18（≤40）/ `SemanticPanel.tsx` 220（≤240）/ `SemanticCategoriesSection.tsx` 147（≤170）/ `SemanticScopeSection.tsx` 102（≤120）/ `useSemanticModels.ts` 146（≤170）/ `useSemanticCategories.ts` 108（≤125）/ `StoragePanel.tsx` 266（≤295）/ `StorageDataSection.tsx` 79（≤95）/ `useStorageSettings.ts` 138（≤155）/ `useXmpSettings.ts` 109（≤145）/ `useConfigTransfer.ts` 71（≤90）/ `AboutPanel.tsx` 296（≤335）/ `metricsView.ts` 79（≤80）/ `useAboutSettings.ts` 153（≤165）/ `thumbs.ts` 83（≤88）/ `metricsView.test.ts` 154（≤155）/ `settingsCopy.test.ts` 72（≤85）/ `thumbs.test.ts` 98（≤100）/ `semanticText.test.ts` 39（≤40）/ `check-screenshots.mjs` 1766（≤1770）；快照 `settings.ts` 408 / `ipc.ts` 1599 / `preload` 366 / `types.ts` 1307 / `App.tsx` 2431 持平（等量置换、`--snapshot` 不上升）。
+7. **不改**：`App.tsx`（2431）/ `SettingsDialog` 的 props 签名 / `SettingsTab` / `selfheal/RebuildSection.tsx` / `errorHint.ts` / `platform.ts` / `shared/menu.ts` / `TitleBar` / `Toolbar` / `Sidebar` / `LibrarySwitcher.tsx` / `delivery/manifest.ts` / 其它 `copy.ts` / `README*.md` / `CURRENT_SCHEMA` / `package-lock.json` / `build.yml` / `build-mac.yml`；6-E 起：已迁三页与 hooks（`Semantic*` × 3 / `Storage*` × 2 / `AboutPanel` / `useSemanticModels` / `useSemanticCategories` / `useStorageSettings` / `useXmpSettings` / `useConfigTransfer` / `useAboutSettings` / `metricsView.ts` / `semanticText.ts`）/ `shared/thumbs.ts` 的 `labelKey` / `agentConnection.ts`（含 `AGENT_ERROR_CODES`）/ `settings/copy.ts` 已删除 / 字典入口与 `zh|en` 分片 / `shared/i18n/index.ts` / `shared/i18n/intl.ts` / `scripts/check-i18n.mjs` / `scripts/check-architecture.mjs` / `architecture-baseline.json` / `tsconfig.json`（仅 +`allowImportingTsExtensions`）/ `App.tsx` / `AdviceDialog` / `StudyTab` / `SmartFilterDialog`（`llmHint` 调用点）/ `shared/llm.ts`（`LLM_MODEL_PRESETS` 预设数据 / 品牌名归 6-H）/ `components/ui/*` / `src/main/**` / `lib/format.ts` 的 `formatBytes` / `formatDate` / `COLOR_OPTIONS` 均不动。
 8. **守卫纪律**：`check:i18n` 规则不得放宽或绕过（不靠改白名单 / 改指标 / 删基线条目放行；宽限需在 change 中说明）；`--update` 只能下调；`i18n-baseline.json` 的 diff 只应下降。
-9. **不越界迁移 + 英文基线范围**：每批只迁该 change 声明的范围；英文基线只生成已迁移场景（`en: true`）的英文图（6-B：01 / 08；6-C：01 / 05 / 08；6-D：01 / 05 / 08 / 19 / 21 / 22），不预生成未迁移场景；中文基线 6-C 起 20 → 6-D **22 场景**（新增 21 / 22），旧 PNG 0 diff。
+9. **不越界迁移 + 英文基线范围**：每批只迁该 change 声明的范围；英文基线只生成已迁移场景（`en: true`）的英文图（6-B：01 / 08；6-C：01 / 05 / 08；6-D：01 / 05 / 08 / 19 / 21 / 22；6-E：01 / 05 / 08 / 18 / 19 / 21 / 22 / 23 / 24 / 25），不预生成未迁移场景；中文基线 6-C 起 20 → 6-D **22 场景** → 6-E **25 场景**（新增 23 / 24 / 25），旧 PNG 0 diff。
 10. **设置域迁移约定（6-C 起）**：`copy.ts` 按组分批迁出（迁一组删一组导出；组内未迁的保留逐字不动；带参函数模板改为 `t('key', { a, b })` 或字面量 key 映射表）；共享数据表展示文案用 `…Key: MessageKey` 字段（`skins.ts` / `thumbs.ts`）而不是文本；设置页跨语言稳定钩子：`data-settings-tab={id}`（6 个 tab）、`#settings-close`（关闭按钮）、`#settings-title`（既有）——后续设置页脚本 / 截图不得按中文文本定位 tab。
 11. **6-D 约定**：能力标题 / 短描述渲染层用 `llmText.ts` 映射（不改主进程 `title`）；`llmHint` / `deriveAgentConnection` / `explainAgentError` 用 `locale: Locale = getLocale()` 默认参数（4 个调用点与既有测试 0 diff），错误码统一走 `agentErrorKey`；`copy.ts` 按组删导出并保留非文案的 `AGENT_ERROR_CODES`；`shared/llm.ts` 预设（数据 / 品牌名）与 `useLlmSettings` 的 `'自定义'` vendor 兜底保留到 6-H；主进程 `legacyModel()` 的默认模型名 `默认模型` 属数据层中文（英文 21 残留），留 6-H 与预设一并处理；`settingsCopy.test.ts` 改写后中文行只降不涨（45 → 34）。
+12. **6-E 约定**：字典按领域分片（入口 `zh-CN.ts` / `en-US.ts` 只 import 同目录 `.ts` 分片；分片纯数据无 import、各 ≤350；新 key 继续加新分片并在入口展开；`allowImportingTsExtensions` 只为 `.ts` 后缀导入；R3 350 上限不放宽、快照不新增字典条目）；主进程中文数据按 id 经渲染层映射表取字典（`llmText.ts` / `semanticText.ts`，不改主进程）；纯函数模块用 `locale: Locale = getLocale()` 默认参数保持旧调用 0 diff（`metricsLines`）；共享数据表展示文案改 `labelKey`（`THUMB_CACHE_LIMIT_OPTIONS`）；`copy.ts` 已删除，非文案常量（`AGENT_ERROR_CODES`）迁 `agentConnection.ts`；截图脚本 `tpl` 助手 + `childEnv` 固定 `FRAMEPICK_UPDATE_URL=off`（关于页无更新入口，25 不随环境变化）；`25-settings-about` 显示 `版本 0.10.1`（bump 后需单场景重录）；`23-settings-semantic` 依赖仓库开发模型目录 `models/chinese-clip`（`model_quantized.onnx` 190,842,404 B / `vocab.txt` 109,540 B，`.gitignore` 忽略）录制前须核对。
 
 ---
 
@@ -571,3 +912,9 @@ export function resolveLocale(setting: LanguageSetting, systemLocale: string): L
 - [x] 测试：`i18n.test.ts` 339；`settingsCopy.test.ts` 改写（LLM / AGENT 断言 → `translate` / `CAPABILITY_*_KEY` / `agentErrorKey`，中文行 45 → 34）；`agentConnection.test.ts` +1 英文用例（既有 0 改动）；新增 `lib/llmHint.test.ts` 2 用例 → `npm test` **98 文件 / 722 用例**全过（2027-01-02 批次 6-D）。
 - [x] 截图与基线：`SCENES` 新增 `21-settings-llm` / `22-settings-agent`（en: true）、`19-agent-write-confirm` en: true；18 后插入 21 / 22 流程、19 中文定位全改 `DICT`；中文 22 场景（新增 `21-settings-llm.png` 302,607 B / `22-settings-agent.png` 307,568 B，旧 20 张 0 diff，manifest 22 条）`check:screenshots` 0 差异（13 565 px / 0.0415%）；英文 6 场景（01 / 05 289,611 B / 08 / 19 214,640 B / 21 299,592 B / 22 309,528 B + manifest 6 条）`check:screenshots:en` 0 差异并人工复核 19 / 21 / 22；`maxItemsSuffix` en 热修 `photo(s)` 并重录 21 英文（`eb809d9`）（2027-01-02 批次 6-D）。
 - [x] 守卫与边界：`check:i18n` ✓（I1 **339/339**、I2 0、I3 **268 文件 / 4,406 行**未超，`--update` 只降 −13 文件 / −205 行）+ `--self-test` PASS；`check:architecture` ✓（**306** 非测试文件、快照 29 未超、0/0/0）；`typecheck` / `check:contrast` / `check:ui-guards` / `check:icon` / `build` 全绿；边界 0 diff（见硬约束 7）；`CURRENT_SCHEMA = 12`（2027-01-02 批次 6-D）。
+- [x] 字典分片（6-E）：入口 `zh-CN.ts` 6 / `en-US.ts` 10 非空 + `zh/{common,settings-ai,settings-data}.ts`（127 / 218 / 257）与 `en/*`（131 / 218 / 257）均 ≤350 非空、分片无任何 import；`tsconfig.json` 仅 +`"allowImportingTsExtensions": true`；`node -e "import('./src/shared/i18n/zh-CN.ts')"` 读出 593 key；`shared/i18n/index.ts` / `scripts/check-i18n.mjs` 0 diff；旧 339 key 逐字搬家（值 / 相对顺序 0 改动）；`node 22` 原生 import / `tsc --noEmit` / Vitest / `build` 均通过（2027-01-02 批次 6-E）。
+- [x] 字典第五批 254 key（总 593，`zh-CN` 入口 6 + 分片 127/218/257；`en-US` 10 + 131/218/257）：脚本核对 254/254 与 §3.1 逐字一致（唯一差异：en `settings.about.metricsLaunches` 实现 `D7 return {d7}`，表行 `D7 {d7}` 为笔误，实现与 §3.1 场景 / §3.4 期望串一致）、旧 339 key 值 0 改动；en 无 CJK / 撇号 / 中文标点；占位符同集合；`i18n.test.ts` 593 通过（2027-01-02 批次 6-E）。
+- [x] 语义 / 存储 / 关于三页迁移审阅：`semanticText.ts` 18（四表 8 key）；`SemanticPanel` 220 / `SemanticCategoriesSection` 147 / `SemanticScopeSection` 102 / `useSemanticModels` 146 / `useSemanticCategories` 108 / `StoragePanel` 266 / `StorageDataSection` 79 / `useStorageSettings` 138 / `useXmpSettings` 109 / `useConfigTransfer` 71 / `AboutPanel` 296 / `metricsView` 79（`metricsLines(report, locale = getLocale())`）/ `useAboutSettings` 153 / `thumbs.ts` 83（`THUMB_CACHE_LIMIT_OPTIONS` `labelKey`）/ `agentConnection.ts` 80（`AGENT_ERROR_CODES`）/ `AgentPanel.tsx` 231（仅 import 合并）/ `copy.ts` 已删除；DOM / 类名 / 交互不变（2027-01-02 批次 6-E）。
+- [x] 测试：`i18n.test.ts` 593；`settingsCopy.test.ts` 改写（`translate('zh-CN', …)` + `metricsExported` 模板 + `AGENT_ERROR_CODES` 改从 `./agentConnection`，中文行 34 → 34，5 用例全过）；`metricsView.test.ts` 既有 9 条 0 改动 + 1 英文用例；`thumbs.test.ts` +1 英文用例；新增 `semanticText.test.ts` 2 用例 → `npm test` **99 文件 / 726 用例**全过（2027-01-02 批次 6-E）。
+- [x] 截图与基线：`SCENES` 新增 `23-settings-semantic` / `24-settings-storage` / `25-settings-about`（en: true）、`18-about-metrics` en: true（EN_SCENE_IDS 10 个）；脚本新增 `tpl` + 流程助手，流程 05 → 23 → 24 → 25 → 18 → 21 → 22 → 19，18 改 6 行 `[data-metrics-line]` JSON 逐行比对（`itemsAdded: 48`）；中文 25 场景（新增 `23-settings-semantic.png` 289,824 B / `24-settings-storage.png` 289,000 B / `25-settings-about.png` 292,712 B（热修后），旧 22 张 PNG 0 diff，`manifest.json` 25 条 10,935 B）`check:screenshots` 0 差异（`13` 525 px / 0.0386%）；英文 10 场景（01 / 05 289,611 B / 08 / 18 299,194 B（热修后本机）/ 19 / 21 / 22 / 23 294,572 B / 24 289,601 B / 25 293,636 B（热修后）+ manifest 10 条 5,306 B）`check:screenshots:en` 0 差异并人工复核 18 / 23 / 24 / 25；热修 `childEnv` 固定 `FRAMEPICK_UPDATE_URL=off` 并重录 25 中英与 18 英文（`6dc9a95`）（2027-01-02 批次 6-E）。
+- [x] 守卫与边界：`check:i18n` ✓（I1 **593/593**、I2 0、I3 **254 文件 / 4,182 行**未超，`--update` 只降 −14 文件 / −224 行）+ `--self-test` PASS；`check:architecture` ✓（**312** 非测试文件、快照 29 未超、0 环 / 0 越界 / 0 禁用词）；`typecheck` / `check:contrast` / `check:ui-guards` / `check:icon` / `build` 全绿；边界 0 diff（见硬约束 7）+ `tsconfig.json` 仅 +1 行；`CURRENT_SCHEMA = 12`（2027-01-02 批次 6-E）。
