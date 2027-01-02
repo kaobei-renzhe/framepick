@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, Check } from 'lucide-react'
 import type { CullWorkspaceGroup, CullWorkspaceItem } from '@shared/types'
 import { photoUrl } from '../../lib/format'
+import { useI18n } from '../../hooks/useI18n'
 import { compareLayout, navigateIndex, suggestionBadges } from './cullView'
 
 interface CullCompareProps {
@@ -20,6 +21,7 @@ export default function CullCompare({
   onAdopt,
   onClose
 }: CullCompareProps) {
+  const { t, locale } = useI18n()
   const layout = useMemo(() => compareLayout(group), [group])
   const itemMap = useMemo(() => new Map(items.map((item) => [item.id, item])), [items])
   const [activeId, setActiveId] = useState<number>(
@@ -57,11 +59,13 @@ export default function CullCompare({
     <div data-cull-compare className="flex min-h-0 flex-1 flex-col gap-3 p-4">
       <div className="flex items-center gap-2">
         <span className="fs-4 font-bold text-[var(--text)]">
-          {group.kind === 'similar' ? '相似组对比' : '连拍组对比'}
+          {group.kind === 'similar' ? t('flow.cull.compare.titleSimilar') : t('flow.cull.compare.titleBurst')}
         </span>
-        <span className="fs-2 text-[var(--faint)]">共 {group.memberIds.length} 张</span>
+        <span className="fs-2 text-[var(--faint)]">
+          {t('flow.cull.compare.count', { count: group.memberIds.length })}
+        </span>
         <button className="btn btn-sm ml-auto px-2" onClick={onClose}>
-          <ArrowLeft size={14} /> 返回单张
+          <ArrowLeft size={14} /> {t('flow.cull.compare.back')}
         </button>
       </div>
 
@@ -74,7 +78,7 @@ export default function CullCompare({
           const item = itemMap.get(id)
           const active = id === activeId
           const recommended = group.keepItemId === id
-          const badges = item ? suggestionBadges(item, [group], experimental) : []
+          const badges = item ? suggestionBadges(item, [group], experimental, locale) : []
           return (
             <div
               key={id}
@@ -93,11 +97,11 @@ export default function CullCompare({
                     draggable={false}
                   />
                 ) : (
-                  <span className="fs-2 text-[var(--faint)]">照片已不可用</span>
+                  <span className="fs-2 text-[var(--faint)]">{t('flow.cull.compare.unavailable')}</span>
                 )}
                 {recommended && (
                   <span className="absolute left-2 top-2 rounded-lg border border-[var(--border)] bg-[var(--panel-2)] px-2 py-0.5 fs-1 text-[var(--text)]">
-                    建议保留
+                    {t('flow.cull.badge.keep')}
                   </span>
                 )}
               </div>
@@ -107,8 +111,10 @@ export default function CullCompare({
                     {item?.name ?? `#${id}`}
                   </div>
                   <div className="mt-0.5 flex items-center gap-1.5 fs-1 text-[var(--faint)]">
-                    <span>{item?.rating ? `★ ${item.rating}` : '未评级'}</span>
-                    {item && item.flag !== 0 && <span>{item.flag > 0 ? '保留' : '淘汰'}</span>}
+                    <span>{item?.rating ? `★ ${item.rating}` : t('flow.cull.compare.unrated')}</span>
+                    {item && item.flag !== 0 && (
+                      <span>{item.flag > 0 ? t('flow.cull.flag.keep') : t('flow.cull.flag.reject')}</span>
+                    )}
                     {badges.map((badge) => (
                       <span key={badge}>{badge}</span>
                     ))}
@@ -119,7 +125,7 @@ export default function CullCompare({
                   className={`btn btn-sm px-2 ${active ? 'btn-primary' : ''}`}
                   onClick={() => onAdopt(group.id, id)}
                 >
-                  <Check size={14} /> 选这张
+                  <Check size={14} /> {t('flow.cull.compare.pick')}
                 </button>
               </div>
             </div>
@@ -136,11 +142,9 @@ export default function CullCompare({
             if (group.keepItemId !== null) onAdopt(group.id, group.keepItemId)
           }}
         >
-          采纳推荐
+          {t('flow.cull.compare.adopt')}
         </button>
-        <span className="fs-1 text-[var(--faint)]">
-          ←/→ 选高亮 · Enter 采纳 · Space / Esc 返回单张
-        </span>
+        <span className="fs-1 text-[var(--faint)]">{t('flow.cull.compare.hint')}</span>
       </div>
     </div>
   )

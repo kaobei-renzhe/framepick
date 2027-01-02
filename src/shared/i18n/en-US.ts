@@ -11,6 +11,8 @@ import { enFlowDelivery } from './en/flow-delivery.ts'
 import { enFlowPickbook } from './en/flow-pickbook.ts'
 import { enFlowCrash } from './en/flow-crash.ts'
 import { enFlowAgent } from './en/flow-agent.ts'
+import { enFlowCull } from './en/flow-cull.ts'
+import { enFlowImport } from './en/flow-import.ts'
 
 // Record<MessageKey, string> 让缺 key / 多 key / 拼错 key 在 typecheck 直接报错
 export const enUS: Record<MessageKey, string> = {
@@ -25,5 +27,7 @@ export const enUS: Record<MessageKey, string> = {
   ...enFlowDelivery,
   ...enFlowPickbook,
   ...enFlowCrash,
-  ...enFlowAgent
+  ...enFlowAgent,
+  ...enFlowCull,
+  ...enFlowImport
 }

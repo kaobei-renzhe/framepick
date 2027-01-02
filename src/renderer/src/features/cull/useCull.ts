@@ -8,6 +8,7 @@ import type {
   ImportResult
 } from '@shared/types'
 import { explainError } from '../../lib/errorHint'
+import { useI18n } from '../../hooks/useI18n'
 import { readCullExperimental, writeCullExperimental } from './cullPrefs'
 
 export interface CullController {
@@ -39,6 +40,7 @@ interface UseCullOptions {
 type ItemPatch = Partial<Pick<CullWorkspaceItem, 'rating' | 'flag'>>
 
 export function useCull({ library, importResult, notify, onChanged }: UseCullOptions): CullController {
+  const { t } = useI18n()
   const [report, setReport] = useState<CullReport | null>(null)
   const [workspace, setWorkspace] = useState<CullWorkspace | null>(null)
   const [progress, setProgress] = useState<CullProgress | null>(null)
@@ -95,7 +97,7 @@ export function useCull({ library, importResult, notify, onChanged }: UseCullOpt
   const analyze = useCallback(
     async (force = false): Promise<void> => {
       if (!library) {
-        notifyRef.current('先打开一个图库再开始分析')
+        notifyRef.current(t('flow.cull.notify.noLibrary'))
         return
       }
       setAnalyzing(true)
@@ -103,10 +105,10 @@ export function useCull({ library, importResult, notify, onChanged }: UseCullOpt
         await window.api.cullAnalyze({ force })
       } catch (error) {
         setAnalyzing(false)
-        notifyRef.current(`分析失败：${explainError(error)}`)
+        notifyRef.current(t('flow.cull.notify.analyzeFailed', { message: explainError(error) }))
       }
     },
-    [library]
+    [library, t]
   )
 
   useEffect(() => {
@@ -127,10 +129,10 @@ export function useCull({ library, importResult, notify, onChanged }: UseCullOpt
         await window.api.cullDismiss({ itemId, kind })
         await refresh()
       } catch (error) {
-        notifyRef.current(`推翻建议失败：${explainError(error)}`)
+        notifyRef.current(t('flow.cull.notify.dismissFailed', { message: explainError(error) }))
       }
     },
-    [refresh]
+    [refresh, t]
   )
 
   const dismissCard = useCallback((): void => setCardDismissed(true), [])
@@ -181,10 +183,10 @@ export function useCull({ library, importResult, notify, onChanged }: UseCullOpt
         scheduleChanged()
       } catch (error) {
         applyOptimistic([{ id: itemId, patch: { rating: previous } }])
-        notifyRef.current(`评分失败：${explainError(error)}`)
+        notifyRef.current(t('flow.cull.notify.ratingFailed', { message: explainError(error) }))
       }
     },
-    [applyOptimistic, scheduleChanged]
+    [applyOptimistic, scheduleChanged, t]
   )
 
   const setFlag = useCallback(
@@ -197,10 +199,10 @@ export function useCull({ library, importResult, notify, onChanged }: UseCullOpt
         scheduleChanged()
       } catch (error) {
         applyOptimistic([{ id: itemId, patch: { flag: previous } }])
-        notifyRef.current(`标记失败：${explainError(error)}`)
+        notifyRef.current(t('flow.cull.notify.flagFailed', { message: explainError(error) }))
       }
     },
-    [applyOptimistic, scheduleChanged]
+    [applyOptimistic, scheduleChanged, t]
   )
 
   const adoptGroup = useCallback(
@@ -222,13 +224,13 @@ export function useCull({ library, importResult, notify, onChanged }: UseCullOpt
         await window.api.bulkUpdate([keepId], { flag: 1 })
         if (others.length > 0) await window.api.bulkUpdate(others, { flag: -1 })
         scheduleChanged()
-        notifyRef.current(`已采纳建议：保留 1 张，淘汰 ${others.length} 张`)
+        notifyRef.current(t('flow.cull.notify.adopted', { count: others.length }))
       } catch (error) {
         applyOptimistic(previous)
-        notifyRef.current(`采纳失败：${explainError(error)}`)
+        notifyRef.current(t('flow.cull.notify.adoptFailed', { message: explainError(error) }))
       }
     },
-    [applyOptimistic, scheduleChanged]
+    [applyOptimistic, scheduleChanged, t]
   )
 
   const showCard = useMemo(() => {

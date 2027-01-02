@@ -8,6 +8,7 @@ import type {
   PendingImport
 } from '@shared/types'
 import { explainError } from '../lib/errorHint'
+import { useI18n } from './useI18n'
 
 const FIRST_IMPORT_TIP_KEY = 'lunaris:first-import-tip'
 
@@ -48,6 +49,7 @@ export interface ImportController {
 
 /** 导入流程：开始导入、断点续导、进度、失败重试与首导提示 */
 export function useImport({ library, notify, bump, setFilter }: ImportContext): ImportController {
+  const { t } = useI18n()
   const [progress, setProgress] = useState<ImportProgress | null>(null)
   const [importOpen, setImportOpen] = useState(false)
   const [importRunning, setImportRunning] = useState(false)
@@ -116,13 +118,13 @@ export function useImport({ library, notify, bump, setFilter }: ImportContext): 
         }
         bump()
       } catch (error) {
-        notify(`导入失败：${explainError(error)}`)
+        notify(t('flow.import.notify.failed', { message: explainError(error) }))
       } finally {
         setImportRunning(false)
         setProgress(null)
       }
     },
-    [importOptions, notify, bump, setFilter]
+    [importOptions, notify, bump, setFilter, t]
   )
 
   const importFiles = useCallback(async () => {
@@ -148,8 +150,8 @@ export function useImport({ library, notify, bump, setFilter }: ImportContext): 
   const discardPendingImport = useCallback(() => {
     void window.api.discardPendingImport()
     setPendingImport(null)
-    notify('已忽略上次未完成的导入')
-  }, [notify])
+    notify(t('flow.import.notify.discarded'))
+  }, [notify, t])
 
   /** 重试导入失败的记录：修好的会从「导入异常」里消失 */
   const retryFailedImports = useCallback(async (): Promise<void> => {
@@ -159,11 +161,13 @@ export function useImport({ library, notify, bump, setFilter }: ImportContext): 
     try {
       const result = await window.api.retryFailedImports()
       if (result.total === 0) {
-        notify('没有待重试的异常文件')
+        notify(t('flow.import.notify.noRetry'))
         return
       }
       notify(
-        `重试完成：修好 ${result.recovered} 张${result.failed ? `，仍失败 ${result.failed} 张` : ''}`
+        result.failed
+          ? t('flow.import.notify.retryDonePartial', { recovered: result.recovered, failed: result.failed })
+          : t('flow.import.notify.retryDone', { recovered: result.recovered })
       )
       // 全部修好时退出「导入异常」视图，别把用户留在空列表里
       if (result.failed === 0) {
@@ -171,13 +175,13 @@ export function useImport({ library, notify, bump, setFilter }: ImportContext): 
       }
       bump()
     } catch (error) {
-      notify(`重试失败：${explainError(error)}`)
+      notify(t('flow.import.notify.retryFailed', { message: explainError(error) }))
     }
-  }, [notify, bump, setFilter])
+  }, [notify, bump, setFilter, t])
 
   const syncLibrary = useCallback(async () => {
     if (importRunning) {
-      notify('正在导入，等当前任务结束再刷新')
+      notify(t('flow.import.notify.importRunning'))
       return
     }
     setImportOpen(false)
@@ -188,32 +192,32 @@ export function useImport({ library, notify, bump, setFilter }: ImportContext): 
     try {
       const result = await window.api.syncLibrary()
       const parts = [
-        `扫描 ${result.scanned}`,
-        `新增 ${result.added}`,
-        `丢失 ${result.missing}`,
-        `恢复 ${result.restored}`,
-        ...(result.relinked > 0 ? [`接回 ${result.relinked}`] : []),
-        `刷新 ${result.refreshed}`
+        t('flow.import.notify.partScanned', { count: result.scanned }),
+        t('flow.import.notify.partAdded', { count: result.added }),
+        t('flow.import.notify.partMissing', { count: result.missing }),
+        t('flow.import.notify.partRestored', { count: result.restored }),
+        ...(result.relinked > 0 ? [t('flow.import.notify.partRelinked', { count: result.relinked })] : []),
+        t('flow.import.notify.partRefreshed', { count: result.refreshed })
       ]
-      if (result.failed > 0) parts.push(`失败 ${result.failed}`)
+      if (result.failed > 0) parts.push(t('flow.import.notify.partFailed', { count: result.failed }))
       // 两种「源目录扫不到」分开说：盘没插 → 插回自动恢复；目录没了 → 用人话提示去重新定位
       const notes: string[] = []
       if (result.offlineRoots.length > 0) {
-        notes.push(`${result.offlineRoots.length} 个源目录所在磁盘未连接，插回后会自动恢复`)
+        notes.push(t('flow.import.notify.offlineRoots', { count: result.offlineRoots.length }))
       }
       if (result.missingRoots.length > 0) {
-        notes.push(`${result.missingRoots.length} 个源目录已不在原位，可用「重新定位」接回`)
+        notes.push(t('flow.import.notify.missingRoots', { count: result.missingRoots.length }))
       }
       const roots = notes.length ? ` · ${notes.join(' · ')}` : ''
-      notify(`刷新完成 · ${parts.join(' · ')}${roots}`)
+      notify(t('flow.import.notify.syncDone', { parts: parts.join(' · '), roots }))
       bump()
     } catch (error) {
-      notify(`刷新失败：${explainError(error)}`)
+      notify(t('flow.import.notify.syncFailed', { message: explainError(error) }))
     } finally {
       setImportRunning(false)
       setProgress(null)
     }
-  }, [importRunning, notify, bump])
+  }, [importRunning, notify, bump, t])
 
   return {
     importOpen,

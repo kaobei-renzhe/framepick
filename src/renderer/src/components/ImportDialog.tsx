@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { FolderOpen, ImagePlus, Upload, X } from 'lucide-react'
 import type { ImportOptions } from '@shared/types'
 import { useModalFocus } from '../hooks/useModalFocus'
+import { useI18n } from '../hooks/useI18n'
 
 interface ImportDialogProps {
   options: ImportOptions
@@ -53,6 +54,7 @@ export default function ImportDialog({
   onPickFiles,
   onClose
 }: ImportDialogProps) {
+  const { t } = useI18n()
   const modalRef = useModalFocus<HTMLDivElement>()
   const [busy, setBusy] = useState<'folder' | 'files' | null>(null)
 
@@ -87,58 +89,58 @@ export default function ImportDialog({
       >
         <div className="h-[48px] px-4 flex items-center gap-2 border-b border-[var(--border)]">
           <Upload size={16} color="var(--accent-emphasis)" />
-          <span id="import-title" className="fs-4 font-bold">导入照片</span>
-          <button type="button" aria-label="关闭" className="btn btn-sm btn-ghost px-1.5 ml-auto" onClick={onClose}>
+          <span id="import-title" className="fs-4 font-bold">{t('flow.import.dialogTitle')}</span>
+          <button type="button" aria-label={t('flow.import.close')} className="btn btn-sm btn-ghost px-1.5 ml-auto" onClick={onClose}>
             <X size={16} />
           </button>
         </div>
 
         <div className="p-4 space-y-4">
           <div className="fs-2 text-[var(--muted)] leading-5">
-            选一个文件夹，拾帧会扫描并导入里面的照片。
+            {t('flow.import.desc')}
           </div>
 
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--panel-2)] px-3 py-3 space-y-3">
             <Toggle
-              label="包含子文件夹"
-              hint="递归扫描所有层级，不用一张张挑"
+              label={t('flow.import.recursiveLabel')}
+              hint={t('flow.import.recursiveHint')}
               checked={options.recursive}
               onChange={(recursive) => onOptions({ ...options, recursive })}
             />
             <Toggle
-              label="跳过重复照片"
-              hint="按文件内容比对，已经收过的同一张照片不会重复导入"
+              label={t('flow.import.skipDuplicatesLabel')}
+              hint={t('flow.import.skipDuplicatesHint')}
               checked={options.skipDuplicates}
               onChange={(skipDuplicates) => onOptions({ ...options, skipDuplicates })}
             />
           </div>
 
           <div className="fs-2 text-[var(--faint)]">
-            这些选项会自动记住，下次导入沿用上次的设置。
+            {t('flow.import.optionsRemembered')}
           </div>
 
           <div className="rounded-2xl border border-[var(--border)] px-3 py-2.5 fs-2 text-[var(--faint)] leading-4">
-            按原文件夹归档；坏掉的文件会单独标记，不影响其它照片。
+            {t('flow.import.archiveNote')}
           </div>
         </div>
 
         <div className="px-4 py-3 border-t border-[var(--border)] flex justify-end gap-2">
           <button className="btn btn-sm px-3" onClick={onClose}>
-            取消
+            {t('flow.import.cancel')}
           </button>
           <button
             className="btn btn-sm px-3"
             onClick={() => void start('files')}
             disabled={busy !== null}
           >
-            <ImagePlus size={14} /> 选择照片
+            <ImagePlus size={14} /> {t('flow.import.pickFiles')}
           </button>
           <button
             className="btn btn-sm btn-primary px-4"
             onClick={() => void start('folder')}
             disabled={busy !== null}
           >
-            <FolderOpen size={14} /> 选择文件夹
+            <FolderOpen size={14} /> {t('flow.import.pickFolder')}
           </button>
         </div>
       </div>

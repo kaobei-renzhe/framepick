@@ -159,7 +159,8 @@ const SCENES = [
     id: '09-cull-placeholder',
     file: '09-cull-placeholder.png',
     description: '挑片台模式（3-C 工作台空态：尚无分析结果）',
-    state: '空态：导入照片并开始分析后，这里会出现挑片建议（开始分析 / 回到图库）'
+    state: '空态：导入照片并开始分析后，这里会出现挑片建议（开始分析 / 回到图库）',
+    en: true
   },
   {
     id: '10-deliver-empty',
@@ -172,13 +173,15 @@ const SCENES = [
     id: '11-cull-report',
     file: '11-cull-report.png',
     description: '图库模式顶部的挑片报告卡（确定性注入 cull 结果）',
-    state: '24 张：相似 1 组（4 张）/ 建议保留 2 张 / 疑似模糊 1 张 / 连拍 1 组'
+    state: '24 张：相似 1 组（4 张）/ 建议保留 2 张 / 疑似模糊 1 张 / 连拍 1 组',
+    en: true
   },
   {
     id: '12-cull-compare',
     file: '12-cull-compare.png',
     description: '挑片台对比视图（相似组 4 张 → 4-up）',
-    state: '4 张并排，含建议保留角标、选这张与采纳推荐按钮'
+    state: '4 张并排，含建议保留角标、选这张与采纳推荐按钮',
+    en: true
   },
   {
     id: '13-pick-export-pdf',
@@ -1357,7 +1360,7 @@ try {
   await waitFor(cdp, `!!document.querySelector('[data-cull-workspace]')`, '挑片台工作台')
   await waitFor(
     cdp,
-    `document.body.innerText.includes('导入照片并开始分析后，这里会出现挑片建议')`,
+    `document.body.innerText.includes(${js(DICT['flow.cull.emptyText'])})`,
     '挑片台空态'
   )
   await settle(cdp, 300)
@@ -1423,7 +1426,7 @@ try {
   await applyEmulation(cdp)
   await waitFor(cdp, `!!document.querySelector('input[data-search-input]')`, '注入后图库打开')
   await waitFor(cdp, `!!document.querySelector('[data-cull-report]')`, '报告卡出现')
-  await waitFor(cdp, `document.body.innerText.includes('这 24 张里：')`, '报告卡汇总文案')
+  await waitFor(cdp, `document.body.innerText.includes(${js(tpl('flow.cull.report.headline', { total: 24 }))})`, '报告卡汇总文案')
   await waitStableText(cdp, 300, 4000)
   await settle(cdp, 300)
   if (shouldCapture('11-cull-report')) {
@@ -1432,7 +1435,7 @@ try {
   step('场景 11-cull-report 完成，进入挑片台并打开对比视图')
 
   await cdp.eval(`(() => {
-    const btn = [...document.querySelectorAll('[data-cull-report] button')].find((b) => b.textContent.includes('进入挑片台'))
+    const btn = [...document.querySelectorAll('[data-cull-report] button')].find((b) => b.textContent.includes(${js(DICT['flow.cull.reportCard.enter'])}))
     btn?.click()
     return true
   })()`)

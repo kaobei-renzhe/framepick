@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { CullWorkspaceGroup, CullWorkspaceItem } from '@shared/types'
+import { translate } from '@shared/i18n'
+import { getLocale } from '../../lib/i18n'
 import { groupOf, navigateIndex } from './cullView'
 
 export interface CullKeyOptions {
@@ -77,7 +79,7 @@ export function useCullKeys(options: CullKeyOptions): void {
         event.preventDefault()
         const group = groupOf(current.id, o.groups)
         if (group && group.memberIds.length >= 2) o.onOpenCompare()
-        else o.onHint('这张不在分组里')
+        else o.onHint(translate(getLocale(), 'flow.cull.notInGroup'))
         return
       }
       if (event.key === 'Escape') {

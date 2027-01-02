@@ -4,8 +4,8 @@ import type {
   CullWorkspaceGroup,
   CullWorkspaceItem
 } from '@shared/types'
-
-export const CULL_EMPTY_TEXT = '导入照片并开始分析后，这里会出现挑片建议'
+import { translate, type Locale } from '@shared/i18n'
+import { getLocale } from '../../lib/i18n'
 
 /** 导航：J 下一张（+1）/ K 上一张（-1），两端夹住不绕回 */
 export function navigateIndex(current: number, delta: number, length: number): number {
@@ -35,12 +35,13 @@ export function compareLayout(group: CullWorkspaceGroup): { columns: 2 | 4; ids:
 export function suggestionBadges(
   item: CullWorkspaceItem,
   groups: CullWorkspaceGroup[],
-  experimental: boolean
+  experimental: boolean,
+  locale: Locale = getLocale()
 ): string[] {
   const badges: string[] = []
   for (const suggestion of item.suggestions) {
     if (suggestion.kind === 'blur') {
-      if (experimental) badges.push('疑似模糊')
+      if (experimental) badges.push(translate(locale, 'flow.cull.badge.blur'))
       continue
     }
     const group =
@@ -49,27 +50,43 @@ export function suggestionBadges(
         : groupOf(item.id, groups)
     if (!group) continue
     if (suggestion.suggested && group.keepItemId === item.id) {
-      badges.push('建议保留')
+      badges.push(translate(locale, 'flow.cull.badge.keep'))
       continue
     }
-    badges.push(`${group.kind === 'similar' ? '相似组' : '连拍组'} · 共 ${group.memberIds.length} 张`)
+    badges.push(
+      translate(
+        locale,
+        group.kind === 'similar' ? 'flow.cull.badge.similarGroup' : 'flow.cull.badge.burstGroup',
+        { count: group.memberIds.length }
+      )
+    )
   }
   return [...new Set(badges)]
 }
 
-export function reportHeadline(total: number): string {
-  return `这 ${total} 张里：`
+export function reportHeadline(total: number, locale: Locale = getLocale()): string {
+  return translate(locale, 'flow.cull.report.headline', { total })
 }
 
 /** 报告卡条目：实验开关关闭时隐藏疑似模糊项 */
-export function reportItems(report: CullReport, experimental: boolean): string[] {
-  const items = [`相似 ${report.similar.groups} 组`, `建议保留 ${report.suggestedKeeps} 张`]
-  if (experimental) items.push(`疑似模糊 ${report.blur.count} 张`)
-  items.push(`连拍 ${report.burst.groups} 组`)
+export function reportItems(
+  report: CullReport,
+  experimental: boolean,
+  locale: Locale = getLocale()
+): string[] {
+  const items = [
+    translate(locale, 'flow.cull.report.similar', { count: report.similar.groups }),
+    translate(locale, 'flow.cull.report.keep', { count: report.suggestedKeeps })
+  ]
+  if (experimental) items.push(translate(locale, 'flow.cull.report.blur', { count: report.blur.count }))
+  items.push(translate(locale, 'flow.cull.report.burst', { count: report.burst.groups }))
   return items
 }
 
-export function progressLabel(progress: CullProgress | null): string {
-  if (!progress || progress.total <= 0) return '正在分析…'
-  return `正在分析… ${progress.done}/${progress.total}`
+export function progressLabel(progress: CullProgress | null, locale: Locale = getLocale()): string {
+  if (!progress || progress.total <= 0) return translate(locale, 'flow.cull.progress.analyzing')
+  return translate(locale, 'flow.cull.progress.analyzingCount', {
+    done: progress.done,
+    total: progress.total
+  })
 }

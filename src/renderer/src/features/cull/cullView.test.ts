@@ -104,3 +104,19 @@ describe('cullView 纯函数', () => {
     expect(progressLabel(null)).toBe('正在分析…')
   })
 })
+
+describe('cullView English', () => {
+  it('returns English cull text when locale is en-US', () => {
+    const groups = [similarGroup, burstGroup]
+    expect(suggestionBadges(item(1, [{ kind: 'similar', groupId: 1, suggested: true }]), groups, true, 'en-US')).toEqual(['Suggested keep'])
+    expect(suggestionBadges(item(3, [{ kind: 'similar', groupId: 1, suggested: false }]), groups, true, 'en-US')).toEqual(['Similar · 5 photo(s)'])
+    expect(suggestionBadges(item(6, [{ kind: 'burst', groupId: 2, suggested: false }]), groups, true, 'en-US')).toEqual(['Burst · 2 photo(s)'])
+    expect(suggestionBadges(item(4, [{ kind: 'blur' }]), [similarGroup], true, 'en-US')).toEqual(['Likely blurry'])
+    expect(reportHeadline(24, 'en-US')).toBe('Out of 24:')
+    const report: CullReport = { analyzedAt: 1, total: 24, similar: { groups: 1, items: 4 }, burst: { groups: 1 }, blur: { count: 1 }, suggestedKeeps: 2 }
+    expect(reportItems(report, true, 'en-US')).toEqual(['Similar: 1 group(s)', 'Suggested keeps: 2', 'Likely blurry: 1', 'Burst: 1 group(s)'])
+    expect(reportItems(report, false, 'en-US')).toEqual(['Similar: 1 group(s)', 'Suggested keeps: 2', 'Burst: 1 group(s)'])
+    expect(progressLabel(null, 'en-US')).toBe('Analyzing…')
+    expect(progressLabel({ phase: 'quality', done: 12, total: 24 }, 'en-US')).toBe('Analyzing… 12/24')
+  })
+})

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { ArrowLeft, Columns2, Loader2, RefreshCw } from 'lucide-react'
+import type { MessageKey } from '@shared/i18n'
+import { useI18n } from '../../hooks/useI18n'
 import { isChromeVisible } from '../../lib/chromeVisibility'
 import { photoUrl } from '../../lib/format'
 import type { CullController } from './useCull'
 import {
-  CULL_EMPTY_TEXT,
   groupOf,
   initialCullIndex,
   progressLabel,
@@ -20,14 +21,15 @@ interface CullWorkspaceProps {
   onExit: () => void
 }
 
-const FLAG_ACTIONS: Array<{ flag: number; label: string; hint: string }> = [
-  { flag: 1, label: '保留', hint: 'P' },
-  { flag: -1, label: '淘汰', hint: 'X' },
-  { flag: 0, label: '清除', hint: 'U' }
+const FLAG_ACTIONS: Array<{ flag: number; labelKey: MessageKey; hint: string }> = [
+  { flag: 1, labelKey: 'flow.cull.flag.keep', hint: 'P' },
+  { flag: -1, labelKey: 'flow.cull.flag.reject', hint: 'X' },
+  { flag: 0, labelKey: 'flow.cull.flag.clear', hint: 'U' }
 ]
 
 /** 挑片台：全屏专注（无侧栏 / inspector），大图 + 顶部动作条 + 胶片条 + 建议角标 */
 export default function CullWorkspace({ cull, onExit }: CullWorkspaceProps) {
+  const { t, locale } = useI18n()
   const items = cull.workspace?.items ?? []
   const groups = cull.workspace?.groups ?? []
   const [currentId, setCurrentId] = useState<number | null>(null)
@@ -122,7 +124,7 @@ export default function CullWorkspace({ cull, onExit }: CullWorkspaceProps) {
         data-cull-workspace
         className="flex-1 min-h-0 border-t border-[var(--border)] bg-[var(--bg)] grid place-items-center fs-2 text-[var(--faint)]"
       >
-        正在读取挑片数据…
+        {t('flow.cull.loading')}
       </div>
     )
   }
@@ -135,13 +137,13 @@ export default function CullWorkspace({ cull, onExit }: CullWorkspaceProps) {
       >
         <div className="text-center">
           <Loader2 size={24} className="mx-auto mb-3 animate-spin text-[var(--faint)]" />
-          <div className="fs-3 text-[var(--text)]">{progressLabel(cull.progress)}</div>
+          <div className="fs-3 text-[var(--text)]">{progressLabel(cull.progress, locale)}</div>
           <div className="mt-4 flex items-center justify-center gap-2">
             <button className="btn px-3" onClick={cull.cancel}>
-              取消
+              {t('flow.cull.cancel')}
             </button>
             <button className="btn px-3" onClick={onExit}>
-              <ArrowLeft size={14} /> 回到图库
+              <ArrowLeft size={14} /> {t('flow.cull.backToLibrary')}
             </button>
           </div>
         </div>
@@ -156,18 +158,18 @@ export default function CullWorkspace({ cull, onExit }: CullWorkspaceProps) {
         className="flex-1 min-h-0 border-t border-[var(--border)] bg-[var(--bg)] grid place-items-center"
       >
         <div className="max-w-[420px] text-center">
-          <h1 className="fs-5 font-bold text-[var(--text)]">挑片台</h1>
-          <p className="mt-2 fs-3 text-[var(--muted)]">{CULL_EMPTY_TEXT}</p>
+          <h1 className="fs-5 font-bold text-[var(--text)]">{t('flow.cull.title')}</h1>
+          <p className="mt-2 fs-3 text-[var(--muted)]">{t('flow.cull.emptyText')}</p>
           <div className="mt-5 flex items-center justify-center gap-2">
             <button
               className="btn btn-primary px-3"
               disabled={!cull.hasLibrary}
               onClick={() => void cull.analyze(true)}
             >
-              开始分析
+              {t('flow.cull.startAnalyze')}
             </button>
             <button className="btn px-3" onClick={onExit}>
-              <ArrowLeft size={14} /> 回到图库
+              <ArrowLeft size={14} /> {t('flow.cull.backToLibrary')}
             </button>
           </div>
         </div>
@@ -179,7 +181,7 @@ export default function CullWorkspace({ cull, onExit }: CullWorkspaceProps) {
   const visibleSuggestions = current
     ? current.suggestions.filter((s) => cull.experimental || s.kind !== 'blur')
     : []
-  const badges = current ? suggestionBadges(current, groups, cull.experimental) : []
+  const badges = current ? suggestionBadges(current, groups, cull.experimental, locale) : []
 
   const dismissCurrent = async (): Promise<void> => {
     if (!current) return
@@ -221,30 +223,33 @@ export default function CullWorkspace({ cull, onExit }: CullWorkspaceProps) {
             <button
               className="btn btn-sm btn-ghost px-2"
               onClick={onExit}
-              title="退出挑片台（Esc）"
+              title={t('flow.cull.exitTitle')}
             >
-              <ArrowLeft size={14} /> 退出
+              <ArrowLeft size={14} /> {t('flow.cull.exit')}
             </button>
-            <span className="fs-3 font-bold text-[var(--text)]">挑片台</span>
+            <span className="fs-3 font-bold text-[var(--text)]">{t('flow.cull.title')}</span>
             <span className="fs-1 tabular-nums text-[var(--faint)]">
               {currentIndex + 1}/{items.length}
             </span>
             <div className="ml-auto flex flex-wrap items-center gap-1">
-              {FLAG_ACTIONS.map((action) => (
-                <button
-                  key={action.label}
-                  className={`btn btn-sm px-2 ${
-                    current && current.flag === action.flag && action.flag !== 0
-                      ? 'bg-[var(--accent-soft)]'
-                      : ''
-                  }`}
-                  onClick={() => current && void cull.setFlag(current.id, action.flag)}
-                  title={`${action.label}（${action.hint}）`}
-                >
-                  {action.label}
-                </button>
-              ))}
-              <span className="fs-1 text-[var(--faint)]">星级</span>
+              {FLAG_ACTIONS.map((action) => {
+                const label = t(action.labelKey)
+                return (
+                  <button
+                    key={action.labelKey}
+                    className={`btn btn-sm px-2 ${
+                      current && current.flag === action.flag && action.flag !== 0
+                        ? 'bg-[var(--accent-soft)]'
+                        : ''
+                    }`}
+                    onClick={() => current && void cull.setFlag(current.id, action.flag)}
+                    title={t('flow.cull.flagActionTitle', { label, hint: action.hint })}
+                  >
+                    {label}
+                  </button>
+                )
+              })}
+              <span className="fs-1 text-[var(--faint)]">{t('flow.cull.ratingLabel')}</span>
               {[0, 1, 2, 3, 4, 5].map((value) => (
                 <button
                   key={value}
@@ -254,7 +259,7 @@ export default function CullWorkspace({ cull, onExit }: CullWorkspaceProps) {
                       : ''
                   }`}
                   onClick={() => current && void cull.setRating(current.id, value)}
-                  title={`${value} 星`}
+                  title={t('flow.cull.starTitle', { value })}
                 >
                   {value}
                 </button>
@@ -263,39 +268,39 @@ export default function CullWorkspace({ cull, onExit }: CullWorkspaceProps) {
                 className="btn btn-sm px-2"
                 disabled={!currentGroup || currentGroup.memberIds.length < 2}
                 onClick={() => setCompareOpen(true)}
-                title={currentGroup ? '对比同组照片（Space）' : '这张不在分组里（Space）'}
+                title={currentGroup ? t('flow.cull.compareTitle') : t('flow.cull.compareDisabledTitle')}
               >
-                <Columns2 size={14} /> 对比
+                <Columns2 size={14} /> {t('flow.cull.compare')}
               </button>
               {cull.analyzing ? (
                 <>
                   <span className="flex items-center gap-1 fs-1 text-[var(--faint)]">
-                    <Loader2 size={12} className="animate-spin" /> 重新分析中
+                    <Loader2 size={12} className="animate-spin" /> {t('flow.cull.reanalyzing')}
                   </span>
                   <button className="btn btn-sm px-2" onClick={cull.cancel}>
-                    取消
+                    {t('flow.cull.cancel')}
                   </button>
                 </>
               ) : (
                 <button
                   className="btn btn-sm btn-ghost px-1.5"
                   onClick={() => void cull.analyze(true)}
-                  title="重新分析"
-                  aria-label="重新分析"
+                  title={t('flow.cull.reanalyze')}
+                  aria-label={t('flow.cull.reanalyze')}
                 >
                   <RefreshCw size={14} />
                 </button>
               )}
               <label
                 className="flex items-center gap-1 fs-1 text-[var(--faint)]"
-                title="实验标记：疑似模糊"
+                title={t('flow.cull.experimentalTitle')}
               >
                 <input
                   type="checkbox"
                   checked={cull.experimental}
                   onChange={(event) => cull.setExperimental(event.target.checked)}
                 />
-                实验
+                {t('flow.cull.experimental')}
               </label>
             </div>
           </header>
@@ -314,9 +319,9 @@ export default function CullWorkspace({ cull, onExit }: CullWorkspaceProps) {
               <button
                 className="pointer-events-auto btn btn-sm btn-ghost px-1.5 fs-1"
                 onClick={() => void dismissCurrent()}
-                title="推翻这张照片上的 AI 建议（重分析后仍隐藏）"
+                title={t('flow.cull.dismissTitle')}
               >
-                忽略建议
+                {t('flow.cull.dismiss')}
               </button>
             )}
           </div>
@@ -330,7 +335,7 @@ export default function CullWorkspace({ cull, onExit }: CullWorkspaceProps) {
                 draggable={false}
               />
             ) : (
-              <span className="fs-2 text-[var(--faint)]">没有照片</span>
+              <span className="fs-2 text-[var(--faint)]">{t('flow.cull.noPhotos')}</span>
             )}
             {current && (
               <div className="pointer-events-none absolute bottom-2 left-3 right-3 flex items-center gap-2 fs-1 text-[var(--faint)]">
@@ -338,7 +343,7 @@ export default function CullWorkspace({ cull, onExit }: CullWorkspaceProps) {
                   {current.name}
                 </span>
                 {current.rating > 0 && <span>★ {current.rating}</span>}
-                {current.flag !== 0 && <span>{current.flag > 0 ? '保留' : '淘汰'}</span>}
+                {current.flag !== 0 && <span>{current.flag > 0 ? t('flow.cull.flag.keep') : t('flow.cull.flag.reject')}</span>}
               </div>
             )}
           </main>
