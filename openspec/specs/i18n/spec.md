@@ -1,7 +1,7 @@
 # 规格 · i18n（国际化：类型化字典 + 语言设置 + `Intl` 工具 + 渲染层运行时 + `check:i18n` 守卫 + 英文截图基线口径）
 
-> 当前事实规格（2027-01-02 批次 6-A `add-i18n-foundation` 归档时建立；**2027-01-02 批次 6-B `localize-welcome-onboarding` 归档时更新：字典 8 → 69 key、复数对首次落地、`formatRelative` 词典化、`--locale en` 英文截图基线口径、裸中文基线 285 文件 / 4,653 行**；**2027-01-02 批次 6-C `localize-settings-shell-appearance` 归档时更新：字典 69 → 124 key（设置壳 + 外观页 55）、皮肤 / 缩略图数据表 key 化、`copy.ts` 的 `APPEARANCE_*` 组迁出、英文基线 3 场景（+`05-settings`）、裸中文基线 281 文件 / 4,611 行**；**2027-01-02 批次 6-D `localize-settings-ai-pages` 归档时更新：字典 124 → 339 key（大模型页 + AI 助手接入页 + `llmHint` 215）、能力标题 / 短描述映射 `llmText.ts`、`llmHint` / `agentConnection` 双语、`copy.ts` 删 38 个 LLM / AGENT 导出、英文基线 6 场景（+19 / 21 / 22）、裸中文基线 268 文件 / 4,406 行**；**2027-01-02 批次 6-E `localize-settings-data-pages` 归档时更新：字典 339 → 593 key（语义搜图页 + 存储位置页 + 关于页 254），字典拆为入口 + `zh|en` 三分片（`common` / `settings-ai` / `settings-data`，`.ts` 后缀导入 + `tsconfig.json` `allowImportingTsExtensions`），嵌入模型元数据映射 `semanticText.ts`、`metricsView.ts` 双语、`THUMB_CACHE_LIMIT_OPTIONS` 改 `labelKey`、`copy.ts` 清零删除（`AGENT_ERROR_CODES` 迁 `agentConnection.ts`）、英文基线 10 场景（+18 / 23 / 24 / 25）、裸中文基线 254 文件 / 4,182 行**；**2027-01-02 批次 6-F `localize-shell-chrome` 归档时更新：字典 593 → 1026 key（外壳 chrome 433），新增 4 对纯数据分片 `shell` / `sidebar` / `toolbar` / `dialogs`（入口 + 七分片），`shared/menu.ts` 改 `labelKey`、`installAppMenu(locale)` 随切语言重装 + 窗口标题跟随、`main/ipc.ts` 系统对话框 / 用户可见报错走 `tr('dialog.*')`、`errorHint` 改 `hintKey` + 默认 locale 参数、命令面板关键词双语别名、截图脚本 8 类外壳选择器本地化 + `07` 英文 + 新增 `26-help-dialog`（英文基线 12 场景）、裸中文基线 237 文件 / 3,784 行**）。
-> 核心不变式：**默认 `'system'`，中文系统上现有行为不变**；只支持 `zh-CN` / `en-US` 两种界面语言（系统语言 `zh*` → `zh-CN`，其它 → `en-US`）；`zh-CN.ts` 是 `MessageKey` 唯一来源，只 import 同目录 `zh/*.ts` 纯数据分片（分片无任何 import）；`en-US.ts` 用 `Record<MessageKey, string>` 编译期对齐；**key 必须写全、不得动态拼接**；字典只放界面文案，不改图库数据 / schema（12）/ `productName` / appId；零依赖（只用原生 `Intl`）；**中文一字不改**（迁移时 zh 字典值 = 迁移前源码字面量 → 中文视觉基线 0 差异）；批次 6 拆法（8 个 change）：6-A 地基 ✅ → 6-B 欢迎页与首启引导 ✅ → 6-C 设置壳与外观页 ✅ → 6-D 大模型页与 AI 助手接入页 ✅ → 6-E 语义搜图 / 存储位置 / 关于 ✅ → 6-F `localize-shell-chrome` ✅ → 6-G `localize-main-flows` → 6-H `localize-content-data` → 6-I `i18n-acceptance`；批次 6 全部完成（6-I）前不发正式版本。
+> 当前事实规格（2027-01-02 批次 6-A `add-i18n-foundation` 归档时建立；**2027-01-02 批次 6-B `localize-welcome-onboarding` 归档时更新：字典 8 → 69 key、复数对首次落地、`formatRelative` 词典化、`--locale en` 英文截图基线口径、裸中文基线 285 文件 / 4,653 行**；**2027-01-02 批次 6-C `localize-settings-shell-appearance` 归档时更新：字典 69 → 124 key（设置壳 + 外观页 55）、皮肤 / 缩略图数据表 key 化、`copy.ts` 的 `APPEARANCE_*` 组迁出、英文基线 3 场景（+`05-settings`）、裸中文基线 281 文件 / 4,611 行**；**2027-01-02 批次 6-D `localize-settings-ai-pages` 归档时更新：字典 124 → 339 key（大模型页 + AI 助手接入页 + `llmHint` 215）、能力标题 / 短描述映射 `llmText.ts`、`llmHint` / `agentConnection` 双语、`copy.ts` 删 38 个 LLM / AGENT 导出、英文基线 6 场景（+19 / 21 / 22）、裸中文基线 268 文件 / 4,406 行**；**2027-01-02 批次 6-E `localize-settings-data-pages` 归档时更新：字典 339 → 593 key（语义搜图页 + 存储位置页 + 关于页 254），字典拆为入口 + `zh|en` 三分片（`common` / `settings-ai` / `settings-data`，`.ts` 后缀导入 + `tsconfig.json` `allowImportingTsExtensions`），嵌入模型元数据映射 `semanticText.ts`、`metricsView.ts` 双语、`THUMB_CACHE_LIMIT_OPTIONS` 改 `labelKey`、`copy.ts` 清零删除（`AGENT_ERROR_CODES` 迁 `agentConnection.ts`）、英文基线 10 场景（+18 / 23 / 24 / 25）、裸中文基线 254 文件 / 4,182 行**；**2027-01-02 批次 6-F `localize-shell-chrome` 归档时更新：字典 593 → 1026 key（外壳 chrome 433），新增 4 对纯数据分片 `shell` / `sidebar` / `toolbar` / `dialogs`（入口 + 七分片），`shared/menu.ts` 改 `labelKey`、`installAppMenu(locale)` 随切语言重装 + 窗口标题跟随、`main/ipc.ts` 系统对话框 / 用户可见报错走 `tr('dialog.*')`、`errorHint` 改 `hintKey` + 默认 locale 参数、命令面板关键词双语别名、截图脚本 8 类外壳选择器本地化 + `07` 英文 + 新增 `26-help-dialog`（英文基线 12 场景）、裸中文基线 237 文件 / 3,784 行**；**2027-01-02 批次 6-G1 `localize-feature-copies` 归档时更新：字典 1026 → 1292 key（主链路第一批 266：`flow.projects.*` 158 / `flow.delivery.*` 52 / `flow.pickbook.*` 36 / `flow.crash.*` 12 / `flow.agent.*` 8），新增 5 对纯数据分片 `flow-projects` / `flow-delivery` / `flow-pickbook` / `flow-crash` / `flow-agent`（入口 + 十二分片），5 个 feature `copy.ts` 清零删除、3 个 view 模块加 `locale: Locale = getLocale()` 默认参数 + 字面量 key 映射、25 个消费文件改 `t()` / 传 `locale`、`PickExportDialog` 394 → 391、截图脚本 15 处选择器本地化 + `06` / `10` / `14` / `15` / `17` / `20` 加英文（英文基线 18 场景，中文 26 场景 0 差异）、裸中文基线 232 文件 / 3,523 行**）。
+> 核心不变式：**默认 `'system'`，中文系统上现有行为不变**；只支持 `zh-CN` / `en-US` 两种界面语言（系统语言 `zh*` → `zh-CN`，其它 → `en-US`）；`zh-CN.ts` 是 `MessageKey` 唯一来源，只 import 同目录 `zh/*.ts` 纯数据分片（分片无任何 import）；`en-US.ts` 用 `Record<MessageKey, string>` 编译期对齐；**key 必须写全、不得动态拼接**；字典只放界面文案，不改图库数据 / schema（12）/ `productName` / appId；零依赖（只用原生 `Intl`）；**中文一字不改**（迁移时 zh 字典值 = 迁移前源码字面量 → 中文视觉基线 0 差异）；批次 6 拆法（8 个 change）：6-A 地基 ✅ → 6-B 欢迎页与首启引导 ✅ → 6-C 设置壳与外观页 ✅ → 6-D 大模型页与 AI 助手接入页 ✅ → 6-E 语义搜图 / 存储位置 / 关于 ✅ → 6-F `localize-shell-chrome` ✅ → 6-G 拆细（2027-01-02）：**6-G1 `localize-feature-copies` ✅** → 6-G2 `localize-cull-and-pick` → 6-G3 `localize-workspace-ui` → 6-H `localize-content-data` → 6-I `i18n-acceptance`；批次 6 全部完成（6-I）前不发正式版本。
 
 ---
 
@@ -21,10 +21,10 @@ export function resolveLocale(setting: LanguageSetting, systemLocale: string): L
 - 默认值 `'system'`；`AppConfig.language` 的非法 / 缺失值在 `getLanguage()` 归一为 `'system'`；`saveLanguage(非法值)` 存 `'system'`。
 - `LanguageState`：`setting`（存储值）/ `locale`（实际界面语言，`system` 时等于 `systemLocale`）/ `systemLocale`（`app.getLocale()` 的解析结果，供提示与测试用）。
 
-### 类型化字典（入口 `zh-CN.ts` 10 非空 / `en-US.ts` 18 非空 + `zh|en` 七分片 · 共 **1026 key**）
+### 类型化字典（入口 `zh-CN.ts` 15 非空 / `en-US.ts` 28 非空 + `zh|en` 十二分片 · 共 **1292 key**）
 
-- 入口与分片（6-E 起单文件、6-F 起 4 对第二批分片）：`zh-CN.ts`（10 非空）只 `import` 同目录 7 个纯数据分片（`./zh/{common,settings-ai,settings-data,shell,sidebar,toolbar,dialogs}.ts`，**`.ts` 后缀**相对导入）并 `export const zhCN = { ...zhCommon, ...zhSettingsAi, ...zhSettingsData, ...zhShell, ...zhSidebar, ...zhToolbar, ...zhDialogs } as const`、`export type MessageKey = keyof typeof zhCN`；`zh/common.ts`（127 非空，6-A/B/C 124 key）/ `zh/settings-ai.ts`（218 非空，6-D 215 key）/ `zh/settings-data.ts`（257 非空，6-E 254 key）/ `zh/shell.ts`（156 非空，6-F 153 key）/ `zh/sidebar.ts`（114 非空，6-F 111 key）/ `zh/toolbar.ts`（123 非空，6-F 120 key）/ `zh/dialogs.ts`（52 非空，6-F 49 key）为纯数据分片（无任何 import / 运行时代码、`as const`）；`en-US.ts`（18 非空）`import type { MessageKey } from './zh-CN'` + `./en/{common,settings-ai,settings-data,shell,sidebar,toolbar,dialogs}.ts`（131 / 218 / 257 / 156 / 114 / 123 / 52 非空，普通对象字面量、无 import）组合 `export const enUS: Record<MessageKey, string> = { ... }`；`tsconfig.json` 增 `"allowImportingTsExtensions": true`；R3 350 上限不放宽（6-D 末 `zh-CN.ts` 343 / `en-US.ts` 347 已逼近上限 → 6-E/6-F 分片）。缺 key / 多 key / 拼错 key → `typecheck` 报错；跨分片重复由 `i18n.test.ts` 精确 key 数 1026 兜底。
-- 当前字典 **1026 key** = 6-A 的 8 个 `settings.language.*` + 6-B 新增 61 个（`app.name` 1 / `welcome.*` 29 / `welcome.heal.*` 5 / `onboarding.step.*` + `onboarding.dismiss` 7 / `firstRun.*` 7 / `time.*` 12）+ 6-C 新增 55 个（`settings.title` / `settings.close` / `settings.advanced` 3、`settings.tab.*` 12、`settings.appearance.*` 40）+ 6-D 新增 215 个（`llm.hint.*` 9、`settings.llm.*` 131、`settings.agent.*` 75）+ 6-E 新增 254 个（`settings.semantic.*` 90、`settings.storage.*` 102、`settings.about.*` 62）+ 6-F 新增 433 个（`common.*` 6、`shell.menu.*` 20、`shell.mode.*` 3、`shell.modeTabs.*` 4、`shell.help.*` 57、`shell.palette.*` 33、`shell.library.switch` 1、`shell.librarySwitcher.*` 17、`shell.contextMenu.*` 1、`shell.update.*` 6、`error.hint.*` 5、`shell.sidebar.*` 111、`shell.toolbar.*` 120、`dialog.*` 49）；I2 不允许未使用 key。
+- 入口与分片（6-E 起单文件、6-F 起 4 对第二批分片、6-G1 起 5 对第三批分片）：`zh-CN.ts`（15 非空）只 `import` 同目录 12 个纯数据分片（`./zh/{common,settings-ai,settings-data,shell,sidebar,toolbar,dialogs,flow-projects,flow-delivery,flow-pickbook,flow-crash,flow-agent}.ts`，**`.ts` 后缀**相对导入）并 `export const zhCN = { ...zhCommon, ...zhSettingsAi, ...zhSettingsData, ...zhShell, ...zhSidebar, ...zhToolbar, ...zhDialogs, ...zhFlowProjects, ...zhFlowDelivery, ...zhFlowPickbook, ...zhFlowCrash, ...zhFlowAgent } as const`、`export type MessageKey = keyof typeof zhCN`；`zh/common.ts`（127 非空，6-A/B/C 124 key）/ `zh/settings-ai.ts`（218 非空，6-D 215 key）/ `zh/settings-data.ts`（257 非空，6-E 254 key）/ `zh/shell.ts`（156 非空，6-F 153 key）/ `zh/sidebar.ts`（114 非空，6-F 111 key）/ `zh/toolbar.ts`（123 非空，6-F 120 key）/ `zh/dialogs.ts`（52 非空，6-F 49 key）/ `zh/flow-projects.ts`（161 非空，6-G1 158 key）/ `zh/flow-delivery.ts`（55 非空，6-G1 52 key）/ `zh/flow-pickbook.ts`（39 非空，6-G1 36 key）/ `zh/flow-crash.ts`（15 非空，6-G1 12 key）/ `zh/flow-agent.ts`（11 非空，6-G1 8 key）为纯数据分片（无任何 import / 运行时代码、`as const`）；`en-US.ts`（28 非空）`import type { MessageKey } from './zh-CN'` + `./en/{common,settings-ai,settings-data,shell,sidebar,toolbar,dialogs,flow-projects,flow-delivery,flow-pickbook,flow-crash,flow-agent}.ts`（131 / 218 / 257 / 156 / 114 / 123 / 52 / 161 / 55 / 39 / 15 / 11 非空，普通对象字面量、无 import）组合 `export const enUS: Record<MessageKey, string> = { ... }`；`tsconfig.json` 增 `"allowImportingTsExtensions": true`；R3 350 上限不放宽（6-D 末 `zh-CN.ts` 343 / `en-US.ts` 347 已逼近上限 → 6-E/6-F/6-G1 分片）。缺 key / 多 key / 拼错 key → `typecheck` 报错；跨分片重复由 `i18n.test.ts` 精确 key 数 1292 兜底。
+- 当前字典 **1292 key** = 6-A 的 8 个 `settings.language.*` + 6-B 新增 61 个（`app.name` 1 / `welcome.*` 29 / `welcome.heal.*` 5 / `onboarding.step.*` + `onboarding.dismiss` 7 / `firstRun.*` 7 / `time.*` 12）+ 6-C 新增 55 个（`settings.title` / `settings.close` / `settings.advanced` 3、`settings.tab.*` 12、`settings.appearance.*` 40）+ 6-D 新增 215 个（`llm.hint.*` 9、`settings.llm.*` 131、`settings.agent.*` 75）+ 6-E 新增 254 个（`settings.semantic.*` 90、`settings.storage.*` 102、`settings.about.*` 62）+ 6-F 新增 433 个（`common.*` 6、`shell.menu.*` 20、`shell.mode.*` 3、`shell.modeTabs.*` 4、`shell.help.*` 57、`shell.palette.*` 33、`shell.library.switch` 1、`shell.librarySwitcher.*` 17、`shell.contextMenu.*` 1、`shell.update.*` 6、`error.hint.*` 5、`shell.sidebar.*` 111、`shell.toolbar.*` 120、`dialog.*` 49）+ 6-G1 新增 266 个（`flow.projects.*` 158：含 `steps.*` 4 / `chips.*` 4 / `photosEmpty.*` 4 / `sourceBadges.*` 5；`flow.delivery.*` 52：含 `modeLabels.*` 4；`flow.pickbook.*` 36；`flow.crash.*` 12；`flow.agent.*` 8：含 `actions.*` 3）；I2 不允许未使用 key。
 - 6-A 的 8 个 `settings.language.*`（不变）：
 
   | key | zh-CN | en-US |
@@ -1235,6 +1235,305 @@ export function resolveLocale(setting: LanguageSetting, systemLocale: string): L
 - 复数对（6-B 首次落地）：`welcome.count_one` / `welcome.count_other`（zh 均 `{n} 张`；en `{n} photo` / `{n} photos`）与 5 组 `time.{minutes,hours,days,months,years}Ago_one` / `_other`（zh 均 `{n} …前`；en 单数无 s / 复数加 s）。调用方：`Welcome.tsx` 计数 `entry.itemCount === 1 ? 'welcome.count_one' : 'welcome.count_other'`；`lib/format.ts` 的 `agoKey(unit, n)` 返回字面量 key。
 - 运行时（`index.ts`）：`DICTIONARIES: Record<Locale, Record<MessageKey, string>>`；`interpolate(template, params?)`（`{name}` 全量替换；`params` 缺失 / `undefined` / `null` 保留 `{name}` 原样；无 params 原样返回）；`translate(locale, key, params?)`（未知 key 运行时返回 `String(key)` 本身，不抛错）。
 
+
+#### 6-G1 新增 266 key（主链路第一批：项目 / 交付增强 / 选片册 / 崩溃引导 / 外部助手确认）
+
+- 落点：5 对新分片 `zh|en/flow-projects.ts`（158）/ `flow-delivery.ts`（52）/ `flow-pickbook.ts`（36）/ `flow-crash.ts`（12）/ `flow-agent.ts`（8）；命名与 `copy.ts` 键路径一一对应（`flow.projects.<同 PROJECTS_COPY 键路径>` 等，嵌套对象用点号 `steps.*` / `chips.*` / `photosEmpty.*` / `sourceBadges.*` / `modeLabels.*` / `actions.*`）；旧 1026 key 0 改动。
+- 硬性口径：zh 值 = 迁移前 `copy.ts` 文案逐字（含 `…` `：` `「」` `·` `——` `（` `×` `≤`）；en 无 CJK / 无撇号 / 无中文标点；占位符同集合；计数名词用 `(s)` 写法。
+- 五处特殊口径：① `flow.projects.statsLine` 四占位 `{originals}` `{retouchedOriginals}` `{selected}` `{delivered}`；② `flow.projects.importProgress` 模板 `正在导入 {done} / {total}{current}`（`current` 由 view 拼 ` · ${current}` 或空串）；③ `flow.delivery.edgeLabel` 只存 `长边 {edge}`、null 分支用 `flow.delivery.originalSize`；④ `flow.delivery.renamedSuffix` / `skippedSuffix` 值以 1 个空格开头，`flow.pickbook.noticeFailed` 的 en 值以 1 个空格开头（zh 以全角 `（` 开头）；⑤ `pairingConfidence` 不进字典（`confidenceText` 保留 `${Math.round(c * 100)}%`）。
+- 同值不同 key 不合并：`flow.projects.cancel` / `flow.delivery.cancel` / `flow.pickbook.cancel` 各归各域（与 `dialog.cancel` 并存）；`flow.crash.close`（`知道了`）与 `dialog.gotIt` 同值。
+
+##### flow-projects 分片（flow.projects.*，158）
+
+| key | zh-CN | en-US |
+| --- | --- | --- |
+| `flow.projects.tabsLabel` | `交付视图` | `Delivery view` |
+| `flow.projects.tabProjects` | `项目` | `Projects` |
+| `flow.projects.tabSessions` | `选片单` | `Pick lists` |
+| `flow.projects.noLibraryTitle` | `先打开图库` | `Open a library first` |
+| `flow.projects.noLibraryBody` | `项目和选片单都需要图库。` | `Projects and pick lists both need a library.` |
+| `flow.projects.backToLibrary` | `回到图库` | `Back to library` |
+| `flow.projects.listTitle` | `项目` | `Projects` |
+| `flow.projects.listSubtitle` | `共 {count} 个项目` | `{count} project(s)` |
+| `flow.projects.newProject` | `新建项目` | `New project` |
+| `flow.projects.listLoading` | `正在读取项目…` | `Loading projects…` |
+| `flow.projects.listError` | `读取项目失败：{message}` | `Failed to load projects: {message}` |
+| `flow.projects.listEmptyTitle` | `还没有项目` | `No projects yet` |
+| `flow.projects.listEmptyBody` | `把一次拍摄的照片归成一个项目，选片与交付都在这里继续。` | `Group the photos from one shoot into a project, then pick and deliver from here.` |
+| `flow.projects.listEmptyAction` | `新建第一个项目` | `Create your first project` |
+| `flow.projects.deliveredBadge` | `已交付` | `Delivered` |
+| `flow.projects.statsLine` | `入围 {originals} · 已修 {retouchedOriginals} · 已选 {selected} · 已交付 {delivered}` | `Originals {originals} · Retouched {retouchedOriginals} · Selected {selected} · Delivered {delivered}` |
+| `flow.projects.ungroupedTitle` | `未分组 {count} 张` | `Ungrouped {count}` |
+| `flow.projects.ungroupedHint` | `没有归入项目的照片` | `Photos not in any project` |
+| `flow.projects.ungroupedAction` | `去图库看看` | `Browse library` |
+| `flow.projects.ungroupedNone` | `照片都已归入项目` | `All photos are in projects` |
+| `flow.projects.backToProjects` | `项目` | `Projects` |
+| `flow.projects.edit` | `编辑` | `Edit` |
+| `flow.projects.delete` | `删除` | `Delete` |
+| `flow.projects.markDelivered` | `标记已交付` | `Mark delivered` |
+| `flow.projects.unmarkDelivered` | `取消已交付` | `Unmark delivered` |
+| `flow.projects.deliveredState` | `已交付` | `Delivered` |
+| `flow.projects.steps.originals` | `入围` | `Originals` |
+| `flow.projects.steps.retouchedOriginals` | `已修` | `Retouched` |
+| `flow.projects.steps.selected` | `已选` | `Selected` |
+| `flow.projects.steps.delivered` | `已交付` | `Delivered` |
+| `flow.projects.chips.original` | `原片` | `Originals` |
+| `flow.projects.chips.retouched` | `成片` | `Retouched` |
+| `flow.projects.chips.pending` | `待修` | `To retouch` |
+| `flow.projects.chips.delivered` | `已交付` | `Delivered` |
+| `flow.projects.chipsLabel` | `筛选照片` | `Filter photos` |
+| `flow.projects.loadError` | `读取项目失败：{message}` | `Failed to load project: {message}` |
+| `flow.projects.photosLoading` | `正在读取照片…` | `Loading photos…` |
+| `flow.projects.photosError` | `读取照片失败：{message}` | `Failed to load photos: {message}` |
+| `flow.projects.photosEmpty.original` | `项目里还没有原片` | `No originals in this project yet` |
+| `flow.projects.photosEmpty.retouched` | `还没有成片` | `No retouched photos yet` |
+| `flow.projects.photosEmpty.pending` | `没有待修的原片` | `No originals waiting for retouching` |
+| `flow.projects.photosEmpty.delivered` | `还没标记交付` | `Nothing marked as delivered yet` |
+| `flow.projects.missingBadge` | `文件缺失` | `File missing` |
+| `flow.projects.removePhoto` | `移出项目` | `Remove from project` |
+| `flow.projects.toastPhotoRemoved` | `已移出项目，照片仍在图库` | `Removed from the project; the photo stays in the library` |
+| `flow.projects.removePhotoFailed` | `移出失败：{message}` | `Remove failed: {message}` |
+| `flow.projects.deliveredFailed` | `更新交付状态失败：{message}` | `Failed to update delivery status: {message}` |
+| `flow.projects.editTitle` | `编辑项目` | `Edit project` |
+| `flow.projects.save` | `保存` | `Save` |
+| `flow.projects.cancel` | `取消` | `Cancel` |
+| `flow.projects.fieldName` | `项目名` | `Project name` |
+| `flow.projects.fieldNamePlaceholder` | `例如：冬日街拍` | `e.g. Winter street shoot` |
+| `flow.projects.fieldClient` | `客户` | `Client` |
+| `flow.projects.fieldClientPlaceholder` | `例如：林小满` | `e.g. Lin Xiaoman` |
+| `flow.projects.fieldNote` | `备注` | `Note` |
+| `flow.projects.fieldNotePlaceholder` | `给这次拍摄留一句备注` | `Jot down a note for this shoot` |
+| `flow.projects.nameRequired` | `请填写项目名` | `Enter a project name` |
+| `flow.projects.nameTooLong` | `项目名不能超过 120 字` | `Project name cannot exceed 120 characters` |
+| `flow.projects.saveFailed` | `保存失败：{message}` | `Save failed: {message}` |
+| `flow.projects.deleteTitle` | `删除这个项目？` | `Delete this project?` |
+| `flow.projects.deleteBody` | `只删除项目，照片仍保留在图库。` | `Only the project is deleted; photos stay in the library.` |
+| `flow.projects.deleteConfirm` | `删除项目` | `Delete project` |
+| `flow.projects.deleteFailed` | `删除失败：{message}` | `Delete failed: {message}` |
+| `flow.projects.deletedToast` | `已删除项目「{name}」` | `Deleted project "{name}"` |
+| `flow.projects.newTitle` | `新建项目` | `New project` |
+| `flow.projects.sourceLabel` | `照片来源` | `Photo source` |
+| `flow.projects.sourceLibrary` | `从图库选照片` | `Pick from library` |
+| `flow.projects.sourceFolder` | `从文件夹导入` | `Import from folder` |
+| `flow.projects.sourceFolderHint` | `导入整个文件夹（含子目录）的照片并归入新项目；原图不会被移动或复制。` | `Import photos from a whole folder (including subfolders) into a new project; originals are not moved or copied.` |
+| `flow.projects.pickFolder` | `选择文件夹…` | `Choose folder…` |
+| `flow.projects.folderPicked` | `已选文件夹：{dir}` | `Folder selected: {dir}` |
+| `flow.projects.folderNotPicked` | `还没有选择文件夹` | `No folder selected yet` |
+| `flow.projects.searchPlaceholder` | `搜索文件名、标签、备注…` | `Search file name, tags, notes…` |
+| `flow.projects.searchAria` | `搜索要加入项目的照片` | `Search photos to add to the project` |
+| `flow.projects.pickerLoading` | `正在读取图库…` | `Loading library…` |
+| `flow.projects.pickerEmpty` | `没有匹配的照片` | `No matching photos` |
+| `flow.projects.pickerEmptyNoQuery` | `图库里还没有照片` | `No photos in the library yet` |
+| `flow.projects.pickerHint` | `点缩略图切换选中；默认显示最近 120 张，可用搜索找。` | `Click thumbnails to toggle selection; shows the latest 120 by default, use search to find more.` |
+| `flow.projects.pickedCount` | `已选 {count} 张` | `{count} selected` |
+| `flow.projects.submitCreate` | `创建项目（{count} 张）` | `Create project ({count} photos)` |
+| `flow.projects.submitFolder` | `导入并创建项目` | `Import and create project` |
+| `flow.projects.submitting` | `正在创建…` | `Creating…` |
+| `flow.projects.importing` | `正在导入…` | `Importing…` |
+| `flow.projects.importScanning` | `正在扫描文件夹…` | `Scanning folder…` |
+| `flow.projects.importProgress` | `正在导入 {done} / {total}{current}` | `Importing {done} / {total}{current}` |
+| `flow.projects.importProgressLabel` | `导入进度` | `Import progress` |
+| `flow.projects.createFailed` | `创建失败：{message}` | `Create failed: {message}` |
+| `flow.projects.importFailed` | `导入失败：{message}` | `Import failed: {message}` |
+| `flow.projects.importedToast` | `已导入 {added} 张（跳过 {skipped}，失败 {failed}）` | `Imported {added} photos (skipped {skipped}, failed {failed})` |
+| `flow.projects.createdToast` | `已创建项目「{name}」` | `Created project "{name}"` |
+| `flow.projects.backfillAction` | `回填成片` | `Backfill retouched` |
+| `flow.projects.backfillNeedsOriginals` | `先往项目里加原片` | `Add originals to the project first` |
+| `flow.projects.bundleAction` | `打包交付` | `Bundle delivery` |
+| `flow.projects.bundleNeedsRetouched` | `先回填成片` | `Backfill retouched photos first` |
+| `flow.projects.backfillTitle` | `回填成片` | `Backfill retouched` |
+| `flow.projects.backfillHint` | `保留原文件名或 EXIF 最省心；也可以拖入成片文件夹或图片。` | `Keeping the original file name or EXIF is easiest; you can also drop a retouched folder or images.` |
+| `flow.projects.pickRetouchedFolder` | `选择成片文件夹…` | `Choose retouched folder…` |
+| `flow.projects.backfillDropTitle` | `把成片文件夹或图片拖到这里` | `Drop the retouched folder or images here` |
+| `flow.projects.backfillDropSub` | `支持多个文件；原图不会被移动或复制。` | `Multiple files supported; originals are not moved or copied.` |
+| `flow.projects.backfillDropEmpty` | `没有识别到可认领的图片路径` | `No claimable image paths found` |
+| `flow.projects.backfillMatching` | `正在匹配…` | `Matching…` |
+| `flow.projects.backfillFailed` | `回填失败：{message}` | `Backfill failed: {message}` |
+| `flow.projects.backfillSummaryTitle` | `回填摘要` | `Backfill summary` |
+| `flow.projects.backfillClaimLine` | `认领 {claimed} 张成片：显式 {explicit} · 基名 {basename} · EXIF {exif}` | `Claimed {claimed} retouched photos: explicit {explicit} · basename {basename} · EXIF {exif}` |
+| `flow.projects.backfillPendingLine` | `待配对 {pending} 张（歧义 {ambiguous} · 无候选 {unmatched}）` | `Pending pairing: {pending} (ambiguous {ambiguous} · no candidate {unmatched})` |
+| `flow.projects.backfillMissingLine` | `原片还缺成片 {count} 张` | `Originals still missing retouched: {count}` |
+| `flow.projects.backfillMultiLine` | `同一原片多张成片 {count} 处` | `Originals with multiple retouched: {count}` |
+| `flow.projects.backfillSkippedExistingLine` | `已认领过（跳过 {count} 张）` | `Already claimed (skipped {count})` |
+| `flow.projects.backfillSkippedOriginalLine` | `已是原片（跳过 {count} 张）` | `Already an original (skipped {count})` |
+| `flow.projects.backfillGoPairing` | `去配对（{count}）` | `Go to pairing ({count})` |
+| `flow.projects.backfillDone` | `完成` | `Done` |
+| `flow.projects.sourceBadges.explicit` | `显式` | `Explicit` |
+| `flow.projects.sourceBadges.basename` | `基名` | `Basename` |
+| `flow.projects.sourceBadges.exif` | `EXIF` | `EXIF` |
+| `flow.projects.sourceBadges.manual` | `人工` | `Manual` |
+| `flow.projects.sourceBadges.pending` | `待配对` | `Unpaired` |
+| `flow.projects.multiRetouchedBadge` | `成片 ×{count}` | `Retouched ×{count}` |
+| `flow.projects.pendingBanner` | `{count} 张成片待配对` | `{count} retouched photo(s) to pair` |
+| `flow.projects.goPairing` | `去配对` | `Go to pairing` |
+| `flow.projects.pairingTitle` | `配对成片` | `Pair retouched photos` |
+| `flow.projects.pairingClose` | `关闭` | `Close` |
+| `flow.projects.pairingTabPending` | `待配对` | `To pair` |
+| `flow.projects.pairingTabPaired` | `已配对` | `Paired` |
+| `flow.projects.pairingProgress` | `待配对 {remaining} / {total}` | `To pair {remaining} / {total}` |
+| `flow.projects.pairingLoading` | `正在读取成片…` | `Loading retouched photos…` |
+| `flow.projects.pairingLoadError` | `读取失败：{message}` | `Load failed: {message}` |
+| `flow.projects.pairingEmptyTitle` | `没有待配对的成片` | `No retouched photos to pair` |
+| `flow.projects.pairingEmptyBody` | `所有成片都已配对，或还没有认领成片。` | `All retouched photos are paired, or none have been claimed yet.` |
+| `flow.projects.pairingDoneTitle` | `这一轮看完了` | `You are done with this round` |
+| `flow.projects.pairingDoneBody` | `还有 {remaining} 张待配对，可以点左侧继续，或返回项目。` | `{remaining} still to pair. Click on the left to continue, or go back to the project.` |
+| `flow.projects.pairingBack` | `返回项目` | `Back to project` |
+| `flow.projects.pairingSkip` | `跳过` | `Skip` |
+| `flow.projects.pairingSkipped` | `已跳过` | `Skipped` |
+| `flow.projects.pairingPendingListTitle` | `待配对成片` | `Retouched to pair` |
+| `flow.projects.pairingClueLabel` | `匹配线索` | `Match clue` |
+| `flow.projects.pairingClueSameName` | `与原片 {name} 同名` | `Same name as original {name}` |
+| `flow.projects.pairingClueSameNameMulti` | `与原片同名（{count} 张候选）` | `Same name as {count} originals` |
+| `flow.projects.pairingClueExifUnique` | `EXIF 与 1 张原片一致` | `EXIF matches 1 original` |
+| `flow.projects.pairingClueExifMulti` | `EXIF 与 {count} 张原片一致` | `EXIF matches {count} originals` |
+| `flow.projects.pairingClueNone` | `没有匹配线索` | `No match clue` |
+| `flow.projects.pairingCandidatesTitle` | `候选原片` | `Candidate originals` |
+| `flow.projects.pairingAllOriginalsTitle` | `全部原片` | `All originals` |
+| `flow.projects.pairingPickHint` | `点一张原片完成配对` | `Click an original to pair` |
+| `flow.projects.pairingCandidateExisting` | `已有 {count} 张成片` | `{count} retouched photo(s) already` |
+| `flow.projects.pairingCandidateSearchPlaceholder` | `搜索原片文件名…` | `Search original file names…` |
+| `flow.projects.pairingCandidateSearchAria` | `搜索候选原片` | `Search candidate originals` |
+| `flow.projects.pairingNoOriginals` | `项目里还没有原片` | `No originals in this project yet` |
+| `flow.projects.pairingNoCandidates` | `没有匹配到原片` | `No matching originals` |
+| `flow.projects.pairingPairFailed` | `配对失败：{message}` | `Pairing failed: {message}` |
+| `flow.projects.pairingPairedToast` | `已配对到原片 {name}` | `Paired with original {name}` |
+| `flow.projects.pairingUnpair` | `取消配对` | `Unpair` |
+| `flow.projects.pairingUnpairFailed` | `取消配对失败：{message}` | `Unpair failed: {message}` |
+| `flow.projects.pairingUnpairedToast` | `已取消配对` | `Unpaired` |
+| `flow.projects.pairingPairedListTitle` | `已配对成片` | `Paired retouched` |
+| `flow.projects.pairingNoPaired` | `还没有已配对的成片` | `No paired retouched photos yet` |
+| `flow.projects.pairingReassign` | `改配` | `Reassign` |
+| `flow.projects.pairingReassignHint` | `选择新的原片` | `Choose a new original` |
+| `flow.projects.pairingReassignCancel` | `取消` | `Cancel` |
+
+##### flow-delivery 分片（flow.delivery.*，52）
+
+| key | zh-CN | en-US |
+| --- | --- | --- |
+| `flow.delivery.modeLabels.jpeg` | `JPEG` | `JPEG` |
+| `flow.delivery.modeLabels.png` | `PNG` | `PNG` |
+| `flow.delivery.modeLabels.webp` | `WebP` | `WebP` |
+| `flow.delivery.modeLabels.copy` | `原件复制` | `Copy original` |
+| `flow.delivery.originalSize` | `原尺寸` | `Original size` |
+| `flow.delivery.edgeLabel` | `长边 {edge}` | `Long edge {edge}` |
+| `flow.delivery.qualityLabel` | `质量 {quality}` | `Quality {quality}` |
+| `flow.delivery.watermarkLabel` | `水印「{text}」` | `Watermark "{text}"` |
+| `flow.delivery.noWatermark` | `无水印` | `No watermark` |
+| `flow.delivery.keepMetadata` | `保留拍摄信息` | `Keep shooting info` |
+| `flow.delivery.stripMetadata` | `去掉 EXIF/GPS` | `Strip EXIF/GPS` |
+| `flow.delivery.settingsCopy` | `原件复制 · 保留原文件` | `Copy original · keep as is` |
+| `flow.delivery.scopeSelectedLabel` | `客户要的成片 · {count} 张` | `Client picks · {count}` |
+| `flow.delivery.scopeAllLabel` | `全部成片 · {count} 张` | `All retouched · {count}` |
+| `flow.delivery.scopeLine` | `交付范围：{label}` | `Delivery scope: {label}` |
+| `flow.delivery.verifyPassed` | `写后回读全部通过（{count} 张）` | `Read-back after write passed for all {count}` |
+| `flow.delivery.verifyFailedLine` | `写后回读未通过 {count} 张（已移除）` | `Read-back failed for {count} (removed)` |
+| `flow.delivery.originalDims` | `原件` | `Original` |
+| `flow.delivery.exportedTitle` | `已导出 {count} 张 · {size}` | `Exported {count} · {size}` |
+| `flow.delivery.noNewFiles` | `没有导出新文件` | `No new files exported` |
+| `flow.delivery.renamedSuffix` | ` · {count} 张重名已加序号` | ` · {count} renamed to avoid duplicates` |
+| `flow.delivery.skippedSuffix` | ` · {count} 张重名已跳过` | ` · {count} skipped (duplicate names)` |
+| `flow.delivery.fileDetailsTitle` | `文件明细（{count} 张）` | `Files ({count})` |
+| `flow.delivery.moreFiles` | `另有 {count} 张见文件夹` | `{count} more in the folder` |
+| `flow.delivery.failedTitle` | `{count} 张没能导出` | `{count} could not be exported` |
+| `flow.delivery.failedBundleTitle` | `{count} 张未能导出` | `{count} could not be exported` |
+| `flow.delivery.dialogTitle` | `打包交付` | `Bundle delivery` |
+| `flow.delivery.intro` | `把成片导出到交付文件夹，并附上交付清单。` | `Export retouched photos to a delivery folder with a delivery list.` |
+| `flow.delivery.scopeTitle` | `交付范围` | `Delivery scope` |
+| `flow.delivery.scopeSelectedHint` | `客户回传里标记「要」的成片` | `Retouched photos the client marked "want" in the reply` |
+| `flow.delivery.scopeAllHint` | `项目里的全部成片` | `All retouched photos in the project` |
+| `flow.delivery.scopeDisabledHint` | `客户还没有标记要的成片，将交付全部成片` | `The client has not marked any picks yet; all retouched photos will be delivered` |
+| `flow.delivery.settingsTitle` | `导出设置` | `Export settings` |
+| `flow.delivery.settingsLoading` | `正在读取导出设置…` | `Loading export settings…` |
+| `flow.delivery.settingsHint` | `导出格式与水印沿用上次「导出成品」的设置；成片保留原文件名，同名自动加序号。` | `Format and watermark follow the last "Export finals" settings; retouched photos keep their file names, duplicates get a number added.` |
+| `flow.delivery.bundleNote` | `交付包会写入所选位置下的新建文件夹：成片/ + 交付清单.txt + 交付清单.json` | `The bundle is written to a new folder in the chosen location: a retouched subfolder plus a delivery list (.txt and .json)` |
+| `flow.delivery.markDeliveredTitle` | `打包完成后标记项目为已交付` | `Mark the project as delivered after bundling` |
+| `flow.delivery.markDeliveredHint` | `项目进度里的「已交付」会更新` | `Updates "Delivered" in the project progress` |
+| `flow.delivery.close` | `关闭` | `Close` |
+| `flow.delivery.cancel` | `取消` | `Cancel` |
+| `flow.delivery.submit` | `选择位置并打包` | `Choose folder and bundle` |
+| `flow.delivery.submitting` | `正在打包…` | `Bundling…` |
+| `flow.delivery.runningTitle` | `正在打包` | `Bundling` |
+| `flow.delivery.preparing` | `正在准备…` | `Preparing…` |
+| `flow.delivery.progressLabel` | `交付打包进度` | `Bundle delivery progress` |
+| `flow.delivery.bundleFailed` | `打包失败：{message}` | `Bundling failed: {message}` |
+| `flow.delivery.bundleDeliveredTitle` | `已交付 {count} 张 · {size}` | `Delivered {count} · {size}` |
+| `flow.delivery.manifestNote` | `交付清单.txt / 交付清单.json 已写入交付文件夹` | `Delivery list (.txt / .json) written to the delivery folder` |
+| `flow.delivery.deliveredState` | `项目已交付` | `Project delivered` |
+| `flow.delivery.undeliveredState` | `项目未标记交付` | `Project not marked delivered` |
+| `flow.delivery.openFolder` | `打开文件夹` | `Open folder` |
+| `flow.delivery.done` | `完成` | `Done` |
+
+##### flow-pickbook 分片（flow.pickbook.*，36）
+
+| key | zh-CN | en-US |
+| --- | --- | --- |
+| `flow.pickbook.formatLabel` | `导出格式` | `Export format` |
+| `flow.pickbook.formatHtml` | `浏览页 HTML` | `Client page (HTML)` |
+| `flow.pickbook.formatHtmlNote` | `单文件网页，电脑端 / 离线也能打开` | `Single-file web page; works on desktop and offline` |
+| `flow.pickbook.formatPdf` | `选片册 PDF` | `Pickbook (PDF)` |
+| `flow.pickbook.formatPdfNote` | `A4 竖版 · 微信里直接打开` | `A4 portrait · opens directly in WeChat` |
+| `flow.pickbook.defaultTag` | `默认` | `Default` |
+| `flow.pickbook.langLabel` | `选片册语言` | `Pickbook language` |
+| `flow.pickbook.langZh` | `中文（默认）` | `Chinese (default)` |
+| `flow.pickbook.langEn` | `English` | `English` |
+| `flow.pickbook.langHint` | `选片册的封面、页眉页脚与说明使用所选语言` | `The cover, header, footer and notes of the pickbook use the chosen language` |
+| `flow.pickbook.pdfSpec` | `A4 竖版 · 每页 12 张 · 编号 #001 起，与选片单编号一致` | `A4 portrait · 12 photos per page · numbering starts at #001, matching the pick list` |
+| `flow.pickbook.splitWarnInput` | `照片较多（{count} 张），建议分册导出（每册 ≤300 张），微信里打开更快` | `Lots of photos ({count}); split into volumes (≤300 each) for faster opening in WeChat` |
+| `flow.pickbook.dialogTitleHtml` | `生成浏览页` | `Create client page` |
+| `flow.pickbook.dialogTitlePdf` | `生成选片册 PDF` | `Create pickbook PDF` |
+| `flow.pickbook.submitHtml` | `生成浏览页` | `Create client page` |
+| `flow.pickbook.submitPdf` | `生成选片册 PDF` | `Create pickbook PDF` |
+| `flow.pickbook.submitBusy` | `导出中…` | `Exporting…` |
+| `flow.pickbook.progressHtml` | `正在压缩并加水印` | `Compressing and adding watermark` |
+| `flow.pickbook.progressPreparing` | `正在准备…` | `Preparing…` |
+| `flow.pickbook.progressRender` | `正在处理照片 {done} / {total}` | `Processing photos {done} / {total}` |
+| `flow.pickbook.progressCompose` | `正在生成 PDF…` | `Generating PDF…` |
+| `flow.pickbook.progressWrite` | `正在写入文件…` | `Writing file…` |
+| `flow.pickbook.progressLabelHtml` | `浏览页生成进度` | `Client page progress` |
+| `flow.pickbook.progressLabelPdf` | `选片册生成进度` | `Pickbook progress` |
+| `flow.pickbook.cancel` | `取消` | `Cancel` |
+| `flow.pickbook.cancelling` | `正在取消…` | `Cancelling…` |
+| `flow.pickbook.cancelled` | `已取消` | `Cancelled` |
+| `flow.pickbook.resultHtml` | `已生成 {count} 张的浏览页 · {size}` | `Created a client page with {count} photos · {size}` |
+| `flow.pickbook.resultPdf` | `已生成 {count} 张的选片册 · {size} · {pages} 页` | `Created a pickbook with {count} photos · {size} · {pages} pages` |
+| `flow.pickbook.resultTip` | `把文件发给对方。对方点「要 / 要修 / 不要」后复制结果发回来，再到「选片交付」粘贴。` | `Send the file to your client. They tap "Want / Retouch / Pass", copy the result back, then paste it in "Client delivery".` |
+| `flow.pickbook.htmlSizeWarn` | `文件超过 20 MB，微信传输可能失败。建议把照片长边改成 800，或分两批导出。` | `The file is over 20 MB and may fail to send in WeChat. Try reducing the long edge to 800, or export in two batches.` |
+| `flow.pickbook.splitWarnResult` | `文件较大 / 照片较多，建议分册导出` | `Large file / many photos; splitting into volumes is recommended` |
+| `flow.pickbook.failedSkipped` | `{count} 张读不出来，已跳过` | `{count} could not be read and were skipped` |
+| `flow.pickbook.noticeHtml` | `已生成浏览页 · {count} 张 · {size}` | `Client page created · {count} · {size}` |
+| `flow.pickbook.noticePdf` | `已生成选片册 · {count} 张 · {size} · {pages} 页` | `Pickbook created · {count} · {size} · {pages} pages` |
+| `flow.pickbook.noticeFailed` | `（{count} 张读取失败已跳过）` | ` ({count} failed to read and were skipped)` |
+
+##### flow-crash 分片（flow.crash.*，12）
+
+| key | zh-CN | en-US |
+| --- | --- | --- |
+| `flow.crash.title` | `上次运行异常退出` | `The last session exited unexpectedly` |
+| `flow.crash.bodyFatal` | `上次运行遇到未处理的错误并已退出。图库数据仍在磁盘上，可以照常继续使用。` | `The last session hit an unhandled error and quit. Your library data is still on disk and you can keep working.` |
+| `flow.crash.bodyGeneric` | `上次运行没有正常关闭（可能崩溃、被强制结束或断电）。图库数据仍在磁盘上，可以照常继续使用。` | `The last session did not close normally (a crash, force quit or power loss). Your library data is still on disk and you can keep working.` |
+| `flow.crash.summaryLabel` | `错误摘要` | `Error summary` |
+| `flow.crash.hint` | `导出诊断包发给开发者，能帮助定位问题：里面是脱敏的运行日志，不含照片、图库路径、API Key 与数据库文件。` | `Export a diagnostics bundle and send it to the developer to help pinpoint the issue: it contains redacted run logs only, with no photos, library paths, API keys or database files.` |
+| `flow.crash.exportAction` | `导出诊断包…` | `Export diagnostics…` |
+| `flow.crash.exporting` | `导出中…` | `Exporting…` |
+| `flow.crash.openLogDir` | `打开日志目录` | `Open log folder` |
+| `flow.crash.close` | `知道了` | `Got it` |
+| `flow.crash.exported` | `已导出到 {path}（{size}）` | `Exported to {path} ({size})` |
+| `flow.crash.exportFailed` | `导出失败：{message}` | `Export failed: {message}` |
+| `flow.crash.openFailed` | `打开日志目录失败：{message}` | `Failed to open the log folder: {message}` |
+
+##### flow-agent 分片（flow.agent.*，8）
+
+| key | zh-CN | en-US |
+| --- | --- | --- |
+| `flow.agent.title` | `AI 助手请求确认` | `AI assistant confirmation` |
+| `flow.agent.actions.tag_photos` | `移除照片标签` | `Remove photo tags` |
+| `flow.agent.actions.set_note` | `覆盖照片备注` | `Overwrite photo notes` |
+| `flow.agent.actions.save_smart_folder` | `保存或覆盖智能文件夹` | `Save or overwrite smart folders` |
+| `flow.agent.body` | `外部 AI 助手正在请求执行破坏性操作：只改图库索引，不改原图、不写 XMP、不进撤销栈。只对这一次生效，不会记住「总是允许」。` | `An external AI assistant is requesting a destructive action: only the library index is changed — originals are not touched, XMP is not written and nothing enters the undo stack. This applies to this request only; "always allow" is never remembered.` |
+| `flow.agent.summaryLabel` | `参数摘要` | `Arguments` |
+| `flow.agent.deny` | `拒绝` | `Deny` |
+| `flow.agent.allow` | `允许这一次` | `Allow this time` |
+
 ### `Intl` 工具（`src/shared/i18n/intl.ts`，29 非空）
 
 - `formatNumber(value, locale, options?)`：`Intl.NumberFormat`；`!Number.isFinite(value)` → `''`。
@@ -1300,16 +1599,26 @@ export function resolveLocale(setting: LanguageSetting, systemLocale: string): L
 - 实测（本机 Windows 中文环境，独立临时 userData 冒烟）：`getLanguage()` → `{ setting:'system', locale:'zh-CN', systemLocale:'zh-CN' }`；`saveLanguage('en-US')` → `{ setting:'en-US', locale:'en-US', systemLocale:'zh-CN' }` 且 `config.json` 写入 `"language": "en-US"`；`Page.reload` 后 `document.documentElement.lang === 'en-US'`、`localStorage['lunaris:locale'] === 'en-US'`；`saveLanguage('fr')` → 归一 `'system'`。
 - 6-B 订阅方：`Welcome.tsx`（`{ t, locale }`）、`SelfHealEntry.tsx`、`OnboardingSteps.tsx`、`FirstRunDialog.tsx`（`{ t }`）；`lib/format.ts` 的 `formatRelative` 默认 `getLocale()`（非组件模块用 `translate(locale, key, params)`）。`LibrarySwitcher.tsx` 等未迁移组件不改文件。
 
+### 主链路第一批 feature `copy.ts` 清零与 view 模块 `locale` 默认参数（6-G1）
+
+- **5 个 feature 文案模块清零**：`features/projects/copy.ts`（180 非空 / 157 中文行，`PROJECTS_COPY` 159 项）/ `features/delivery/copy.ts`（60 / 49，`DELIVERY_COPY` 52 项）/ `features/pickbook/copy.ts`（40 / 35，`PICKBOOK_UI_COPY` 36 项）/ `features/reliability/copy.ts`（14 / 12，`CRASH_GUIDE_COPY` 12 项）/ `features/agent/copy.ts`（12 / 8，`AGENT_CONFIRM_COPY` 8 项）全部删除（`PROJECTS_COPY` 等 5 个符号全仓 0 引用）；267 个文案项除 `pairingConfidence`（纯 `%` 格式，留 `projectView.ts` 的 `confidenceText`）外 → **266 key**（`flow.projects.*` 158 / `flow.delivery.*` 52 / `flow.pickbook.*` 36 / `flow.crash.*` 12 / `flow.agent.*` 8），5 对纯数据分片 `zh|en/flow-{projects,delivery,pickbook,crash,agent}.ts`（158 / 52 / 36 / 12 / 8 key，非空 161 / 55 / 39 / 15 / 11）。
+- **3 个 view 纯函数模块 `locale: Locale = getLocale()` 默认参数 + 字面量 key 映射**（未传 `locale` 时与迁移前逐字一致 → 既有调用点与 3 个 view 测试 0 diff）：
+  - `features/projects/projectView.ts`（135 → **182**）：`STEP_LABEL_KEY`（4）/ `CHIP_LABEL_KEY`（4）/ `CHIP_EMPTY_KEY`（4）/ `SOURCE_BADGE_KEY`（5，未命中回退 `pending`）；14 个带文案函数加末参（`projectFlowSteps` / `projectChips` / `projectStatsLine`（`stats` 拆四参 `{ originals, retouchedOriginals, selected, delivered }`）/ `projectPhotoEmptyText` / `ungroupedHintText` / `nameError` / `importProgressText`（`current: progress.current ? \` · ${progress.current}\` : ''`）/ `backfillSummaryLines`（6 条 key、`key` 字段与「跳过 0 不追加」不变）/ `sourceBadgeText` / `candidateClueText` / `multiBadgeText` / `existingRetouchedBadge` / `pairProgressText`）；`confidenceText` 去掉 copy 调用、直接算 `${Math.round(confidence * 100)}%`（签名不变）；`canCreateProject` / `canSubmitEdit` / `importPercent` / `canBackfill` 不变；
+  - `features/delivery/view.ts`（55 → **82**）：`MODE_LABEL_KEY`（4）；`modeLabel` / `settingsSummary` / `scopeLabel` / `bundleScopeLine` / `verifyLine` / `finalsFileDims` 加 `locale` 末参；内部 `edgeLabel(edge, locale)`（`null` → `flow.delivery.originalSize`，否则 `flow.delivery.edgeLabel` `{ edge }`）；`settingsSummary` 的 parts 顺序 / `' · '` 连接 / png 不 push 质量 / copy 短路不变；纯逻辑 4 函数不变；
+  - `features/pickbook/view.ts`（46 → **68**）：`progressText` / `resultSummary` / `pickExportNotice` 加 `locale` 末参（`progressRender` `{ done, total }`、`resultPdf` `{ count, size, pages }`、`resultHtml` `{ count, size }`、`noticePdf` / `noticeHtml`、`noticeFailed` `{ count }`；`pages` 兜底 `?? 1` 不变）；`isExportCancelled` / `exportPercent` / `shouldSuggestSplit` 不变。
+- **25 个消费文件**：projects 13（10 组件 `NewProjectDialog` 334 / `ProjectList` 132 / `ProjectDetail` 316 / `ProjectDialogs` 162 / `ProjectHeaderActions` 70 / `ProjectPhotoGrid` 112 / `PairingPage` 231 / `PairingCandidates` 122 / `PairingPairedList` 166 / `RetouchedBackfillDialog` 169 + 2 hooks `usePairing` 207 / `useProjects` 178（hook 内 `const { t } = useI18n()`，`useCallback` 依赖补 `t`）+ `projectView.ts`）；`shell/DeliverMode.tsx`（201 → **202**，只换 6 处 `PROJECTS_COPY.*`，自身 7 行 `notify` 不动）；delivery 4（`BundleResultPanel` 61 / `FinalsResultPanel` 66 / `ProjectDeliverDialog` 261 / `view.ts`）；pickbook 4（`ExportFormatPicker` 95 / `ExportResultPanel` 54 / `ExportRunPanel` 58 / `view.ts`）；`reliability/CrashGuide.tsx`（94 → **95**）；`agent/AgentConfirmHost.tsx`（46 → **54**，`ACTION_LABEL_KEY` 3 字面量 key + 未命中回退 `current.tool`）；`components/PickExportDialog.tsx`（**394 → 391 只降不涨**，import 同行替换 + `useI18n()`（+1）+ `@shared/pick` import 5 行并 1 行（−4）+ 6 处 `t('flow.pickbook.{dialogTitleHtml,dialogTitlePdf,cancelled,submitBusy,submitHtml,submitPdf}')`，自身 28 行自有中文 0 diff）。调用带文案 view 函数的组件全部传 `useI18n()` 的 `locale`。
+- **非测试源码 319 → 324**（−5 个 `copy.ts` +10 个分片）；快照 29 不变（`PickExportDialog.tsx` 391 < 394）；测试 **101 文件 / 736 用例**（3 个 view 测试各 +1 英文用例，既有中文断言 0 改动，中文行 62 / 31 / 21 持平）。
+
 ### `check:i18n` 守卫与裸中文基线（`scripts/check-i18n.mjs` 550 非空 · `scripts/i18n-baseline.json`）
 
 - 用法：`npm run check:i18n`（校验）/ `node scripts/check-i18n.mjs --update`（重写基线，**只许下调 / 删除**）/ `node scripts/check-i18n.mjs --self-test`（临时目录夹具自检，19 条 PASS）。
 - 字典加载：`await import(pathToFileURL(…/zh-CN.ts))` 与 `en-US.ts`（Node ≥ 22.18 原生类型擦除；6-E 起入口只 import 同目录 `.ts` 分片（分片必须无任何 import / 运行时依赖）；Node 22 会打印 MODULE_TYPELESS 警告，无害）；失败输出解释 + 替代方案并 `exit 1`。
-- **I1 字典对齐**：① zh 与 en key 集合一致；② 值非空（`trim()` 后非空）；③ 同 key 占位符集合一致；④ en 值不含 CJK（`/[\u3400-\u9fff]/`），白名单 `EN_CJK_ALLOW = new Set(['settings.language.zh.label'])`；⑤ 同一字典文件内无重复 key（文本扫描；6-E 起只扫入口文件，跨分片重复由 `i18n.test.ts` 精确 key 数 1026 兜底）。
+- **I1 字典对齐**：① zh 与 en key 集合一致；② 值非空（`trim()` 后非空）；③ 同 key 占位符集合一致；④ en 值不含 CJK（`/[\u3400-\u9fff]/`），白名单 `EN_CJK_ALLOW = new Set(['settings.language.zh.label'])`；⑤ 同一字典文件内无重复 key（文本扫描；6-E 起只扫入口文件，跨分片重复由 `i18n.test.ts` 精确 key 数 1292 兜底）。
 - **I2 未使用 key**：每个 zh key 必须在 `src/**` 非测试源码（排除 `src/shared/i18n/**`）中以字符串字面量出现（`'key'` 或 `"key"`，文本包含判定——注释里提到也会算「已出现」，略宽松）；否则报错并提示「写全 key，不要拼接」。
 - **I3 裸中文 ratchet**：
   - 扫描 `src/**/*.{ts,tsx}`（**含测试文件**；排除 `src/shared/i18n/**`）；
   - `maskComments`（字符串 / 模板字面量与转义感知的注释掩码：行注释 `//` 到行尾、块注释 `/* … */` 抹成空格；字符串内 `//`、`/*` 不误判；正则字面量里的 `//` 不特殊处理——当前源码无影响）→ 逐行统计「含 CJK 的非空行数」；
-  - 基线 `scripts/i18n-baseline.json`：`{ "version": 1, "metric": "cjk-lines", "files": { "<相对仓库根 posix 路径>": <number> } }`（key 按 `localeCompare` 字典序、2 空格缩进、结尾 `\n`）；当前 **237 个文件 / 3,784 行**（6-F 后：移出 17 个文件（`shared/menu.ts` 13 / `main/platform.ts` 7 / `TitleBar` 2 / `ModeTabs` 6 / `HelpDialog` 37 / `LibrarySwitcher` 16 / `Sidebar` 104 / `Toolbar` 111 / `AppDialogHost` 2 / `Logo` 1 / `ContextMenu` 1 / `paletteItems.ts` 28 / `CommandPalette.tsx` 5 / `features/update/copy.ts` 4（已删除）/ `ui/Field.tsx` 1 / `ui/Modal.tsx` 1 / `ui/Select.tsx` 1，共 340 行），`main/ipc.ts` 93 → 41、`main/index.ts` 11 → 10、`lib/errorHint.ts` 11 → 6，`paletteItems.test.ts` 34 / `errorHint.test.ts` 25 持平；6-E 后：移出 14 个文件（`settings/copy.ts` 47（已删除）/ `shared/thumbs.ts` 1 / `SemanticPanel` 26 / `SemanticCategoriesSection` 14 / `SemanticScopeSection` 9 / `StoragePanel` 38 / `StorageDataSection` 6 / `AboutPanel` 28 / `useSemanticModels` 11 / `useSemanticCategories` 5 / `useStorageSettings` 13 / `useXmpSettings` 16 / `useConfigTransfer` 6 / `useAboutSettings` 4，共 224 行），`settingsCopy.test.ts` 34 → 34、`metricsView.test.ts` 31 → 31、`thumbs.test.ts` 12 → 12；6-D 后 268 文件 / 4,406 行：移出 13 个文件（`LlmAdvancedSection` 17 / `LlmCacheSummary` 5 / `LlmCapabilitiesSection` 13 / `LlmModelForm` 24 / `LlmModelsSection` 13 / `LlmPanel` 9 / `LlmUsageSummary` 7 / `AgentPanel` 17 / `AgentAuditSection` 4 / `agentConnection.ts` 5 / `useLlmUsage` 2 / `useAgentAccess` 6 / `lib/llmHint.ts` 9），`useLlmSettings.ts` 9 → 1（`'自定义'` 数据兜底），`settings/copy.ts` 102 → 47，`settingsCopy.test.ts` 45 → 34；6-C 后 281 文件 / 4,611 行：移出 `SettingsDialog.tsx` 8 / `settings/shared.tsx` 1 / `settings/AppearancePanel.tsx` 13 / `shared/skins.ts` 8，`settings/copy.ts` 109 → 102（只降 7 行中文：3 条多行 `export const … =` 声明行本不含中文），`shared/thumbs.ts` 6 → 1（剩 `'不限'`）；6-B 后 285 文件 / 4,653 行：移出 `Welcome.tsx` 29 / `SelfHealEntry.tsx` 5 / `OnboardingSteps.tsx` 2 / `onboardingState.ts` 3 / `FirstRunDialog.tsx` 7，`lib/format.ts` 18 → 11 保留 `COLOR_OPTIONS` 色名；6-A 时 290 文件 / 4,706 行）；
+  - 基线 `scripts/i18n-baseline.json`：`{ "version": 1, "metric": "cjk-lines", "files": { "<相对仓库根 posix 路径>": <number> } }`（key 按 `localeCompare` 字典序、2 空格缩进、结尾 `\n`）；当前 **232 个文件 / 3,523 行**（6-G1 后：移出 5 个文件 / 261 行（`features/projects/copy.ts` 157 / `features/delivery/copy.ts` 49 / `features/pickbook/copy.ts` 35 / `features/reliability/copy.ts` 12 / `features/agent/copy.ts` 8，均已删除），其余文件持平；6-F 后：移出 17 个文件（`shared/menu.ts` 13 / `main/platform.ts` 7 / `TitleBar` 2 / `ModeTabs` 6 / `HelpDialog` 37 / `LibrarySwitcher` 16 / `Sidebar` 104 / `Toolbar` 111 / `AppDialogHost` 2 / `Logo` 1 / `ContextMenu` 1 / `paletteItems.ts` 28 / `CommandPalette.tsx` 5 / `features/update/copy.ts` 4（已删除）/ `ui/Field.tsx` 1 / `ui/Modal.tsx` 1 / `ui/Select.tsx` 1，共 340 行），`main/ipc.ts` 93 → 41、`main/index.ts` 11 → 10、`lib/errorHint.ts` 11 → 6，`paletteItems.test.ts` 34 / `errorHint.test.ts` 25 持平；6-E 后：移出 14 个文件（`settings/copy.ts` 47（已删除）/ `shared/thumbs.ts` 1 / `SemanticPanel` 26 / `SemanticCategoriesSection` 14 / `SemanticScopeSection` 9 / `StoragePanel` 38 / `StorageDataSection` 6 / `AboutPanel` 28 / `useSemanticModels` 11 / `useSemanticCategories` 5 / `useStorageSettings` 13 / `useXmpSettings` 16 / `useConfigTransfer` 6 / `useAboutSettings` 4，共 224 行），`settingsCopy.test.ts` 34 → 34、`metricsView.test.ts` 31 → 31、`thumbs.test.ts` 12 → 12；6-D 后 268 文件 / 4,406 行：移出 13 个文件（`LlmAdvancedSection` 17 / `LlmCacheSummary` 5 / `LlmCapabilitiesSection` 13 / `LlmModelForm` 24 / `LlmModelsSection` 13 / `LlmPanel` 9 / `LlmUsageSummary` 7 / `AgentPanel` 17 / `AgentAuditSection` 4 / `agentConnection.ts` 5 / `useLlmUsage` 2 / `useAgentAccess` 6 / `lib/llmHint.ts` 9），`useLlmSettings.ts` 9 → 1（`'自定义'` 数据兜底），`settings/copy.ts` 102 → 47，`settingsCopy.test.ts` 45 → 34；6-C 后 281 文件 / 4,611 行：移出 `SettingsDialog.tsx` 8 / `settings/shared.tsx` 1 / `settings/AppearancePanel.tsx` 13 / `shared/skins.ts` 8，`settings/copy.ts` 109 → 102（只降 7 行中文：3 条多行 `export const … =` 声明行本不含中文），`shared/thumbs.ts` 6 → 1（剩 `'不限'`）；6-B 后 285 文件 / 4,653 行：移出 `Welcome.tsx` 29 / `SelfHealEntry.tsx` 5 / `OnboardingSteps.tsx` 2 / `onboardingState.ts` 3 / `FirstRunDialog.tsx` 7，`lib/format.ts` 18 → 11 保留 `COLOR_OPTIONS` 色名；6-A 时 290 文件 / 4,706 行）；
   - 违规：① 文件不在基线但计数 > 0（新增裸中文文件）；② 计数 > 基线值（超过上限）；基线里的文件已不存在 → 仅提示可 `--update` 清理（不判失败）；计数 < 基线 → 通过并提示可 `--update` 下调；
   - `--update`：重算；若存在「不在旧基线且 > 0」或「> 旧基线值」→ **拒绝写入并 `exit 1`**；否则写回（重跑字节一致，已验证幂等）。
 - 输出：`i18n 守卫检查（词典 zh-CN N key / en-US N key；扫描 M 个源文件）` + `✓ I1 …` / `✓ I2 …` / `✓ I3 …` + `i18n 守卫全部通过 ✓`；失败 `✗` 明细 + `exitCode = 1`。
@@ -1320,33 +1629,35 @@ export function resolveLocale(setting: LanguageSetting, systemLocale: string): L
 - 6-D 末尾再 `--update`：**281 / 4,611 → 268 / 4,406**（−13 文件 / −205 行，diff 只降）；`llmHint.test.ts` / `agentConnection.test.ts` 新增用例英文用例名、无裸中文行；`settingsCopy.test.ts` 改写后中文行 45 → 34。
 - 6-E 末尾再 `--update`：**268 / 4,406 → 254 / 4,182**（−14 文件 / −224 行，diff 只降）；`semanticText.test.ts` 新增用例英文用例名、无裸中文行；`settingsCopy.test.ts` 改写后中文行 34 → 34；字典分片目录 `src/shared/i18n/**` 仍被扫描排除。
 - 6-F 末尾再 `--update`：**254 / 4,182 → 237 / 3,784**（−17 文件 / −398 行，diff 只降）；`main/platform.test.ts` / `shared/menu.test.ts` 新增用例英文用例名、无裸中文行；8 个新分片与 2 个新测试不进基线。
+- 6-G1 末尾再 `--update`：**237 / 3,784 → 232 / 3,523**（−5 文件 / −261 行，diff 只降）；3 个 view 测试新增英文用例无裸中文行（中文行 62 / 31 / 21 持平）；10 个新分片不进基线。
 
 ### 英文截图基线的语言口径（6-B 起 · `tests/visual/baseline-en/`）
 
-- 英文基线目录 `tests/visual/baseline-en/` 与中文 `tests/visual/baseline/` 平级；`manifest.json` 顶层带 `"locale": "en-US"`（中文基线 manifest 同步加 `"locale": "zh-CN"`，仅此 1 行）；英文 `scenes` 只收录**已迁移且标 `en: true`** 的场景（当前：`01-welcome` / `05-settings` / `07-command-palette` / `08-onboarding-steps` / `18-about-metrics` / `19-agent-write-confirm` / `21-settings-llm` / `22-settings-agent` / `23-settings-semantic` / `24-settings-storage` / `25-settings-about` / `26-help-dialog`，12 场景），未迁移场景不生成英文图。
-- 截图脚本 `scripts/check-screenshots.mjs`（1873 行 / 1812 非空）`--locale zh|en`（默认 `zh`，非法值报错退出；解析先于目录常量）：`BASELINE_DIR` = `tests/visual/{baseline|baseline-en}`、`DIFF_DIR` = `.cache/{screenshot-diff|screenshot-diff-en}`、`LOCALE_ID` = `zh-CN|en-US`；`SCENES` 条目可标 `en: true`（`EN_SCENE_IDS`）+ `shouldCapture(id)` 控制捕获 / 比对；`--locale en --scene <非 en 场景>` 早退报错；启动前写 `userData/config.json { "language": "zh-CN" | "en-US" }`（不依赖系统语言）。
-- 脚本内跨语言定位：动态 `import` 字典取 `DICT['welcome.newLibrary']`（欢迎页等待文本）；引导关闭按钮用稳定钩子 `[data-onboarding] [data-onboarding-close]`（不再依赖中文 `aria-label`）；6-C 起：05 外观 tab 等待文本取 `DICT['settings.appearance.skinSection']`、18 / 19 切 tab 用 `[data-settings-tab="about"|"agent"]`、关闭设置用 `#settings-close`（`SettingsDialog` 的 `data-settings-tab={id}` 与 `id="settings-close"` 钩子）；6-D 起：19 的开关 title / 写确认弹窗 / 6 类写能力 / 正文 / 按钮全部取 `DICT['settings.agent.*']`（`WRITE_ITEM_TEXTS`），21 / 22 等待文本取 `DICT['settings.llm.enableLabel']` / `DICT['settings.agent.pageTitle']` / `DICT['settings.agent.enableLabel']`；6-E 起：新增 `tpl(key, params)` 模板助手；23 / 24 / 25 等待文本取 `DICT['settings.semantic.modelSection']` / `portraitSection` / `tpl('settings.semantic.indexedCount', …)`、`DICT['settings.storage.changeLocation']` / `highLimitLabel` / `xmpEnableLabel` / `dataSection`、`DICT['settings.about.versionSection']` / `diagSection`；18 等待改 `tpl` 算 6 行 + `[data-metrics-line]` 逐行 `JSON.stringify` 比对（`itemsAdded: 48`）；子进程 env 固定 `FRAMEPICK_UPDATE_URL=off`（关于页无更新入口，25 恒定）；6-F 起：8 类外壳中文选择器改 `DICT[...]` / `tpl(...)` / `input[data-search-input]` / `nav button[data-mode="…"]`（`shell.toolbar.selected` `{ count: 2 }`、`shell.toolbar.exportPickTitle`、`shell.toolbar.clearSelection`、`shell.sidebar.moreActions` / `more.settings`、`shell.sidebar.nav.delivery`、`common.close`）；`26-help-dialog` 在 07 截图后：命令面板 combobox 原生 setter 填 `DICT['shell.palette.item.help']` → 等 `[role="option"]` 首项文本等于该值 → `pressKey(cdp, 'Enter', 'Enter', 13)` → 等 `#help-title` 含 `DICT['shell.help.title']` → `waitStableText` + 鼠标移顶 + `settle` → 截图 → `pressEscape` 等 `!#help-title`；其余未迁移阶段等待文本（仍中文，6-G 范围）不改。
+- 英文基线目录 `tests/visual/baseline-en/` 与中文 `tests/visual/baseline/` 平级；`manifest.json` 顶层带 `"locale": "en-US"`（中文基线 manifest 同步加 `"locale": "zh-CN"`，仅此 1 行）；英文 `scenes` 只收录**已迁移且标 `en: true`** 的场景（当前：`01-welcome` / `05-settings` / `06-pick-delivery` / `07-command-palette` / `08-onboarding-steps` / `10-deliver-empty` / `14-project-detail` / `15-pairing` / `17-delivery-bundle` / `18-about-metrics` / `19-agent-write-confirm` / `20-crash-recovery` / `21-settings-llm` / `22-settings-agent` / `23-settings-semantic` / `24-settings-storage` / `25-settings-about` / `26-help-dialog`，**18 场景**），未迁移场景不生成英文图。
+- 截图脚本 `scripts/check-screenshots.mjs`（1878 行 / 1818 非空）`--locale zh|en`（默认 `zh`，非法值报错退出；解析先于目录常量）：`BASELINE_DIR` = `tests/visual/{baseline|baseline-en}`、`DIFF_DIR` = `.cache/{screenshot-diff|screenshot-diff-en}`、`LOCALE_ID` = `zh-CN|en-US`；`SCENES` 条目可标 `en: true`（`EN_SCENE_IDS`）+ `shouldCapture(id)` 控制捕获 / 比对；`--locale en --scene <非 en 场景>` 早退报错；启动前写 `userData/config.json { "language": "zh-CN" | "en-US" }`（不依赖系统语言）。
+- 脚本内跨语言定位：动态 `import` 字典取 `DICT['welcome.newLibrary']`（欢迎页等待文本）；引导关闭按钮用稳定钩子 `[data-onboarding] [data-onboarding-close]`（不再依赖中文 `aria-label`）；6-C 起：05 外观 tab 等待文本取 `DICT['settings.appearance.skinSection']`、18 / 19 切 tab 用 `[data-settings-tab="about"|"agent"]`、关闭设置用 `#settings-close`（`SettingsDialog` 的 `data-settings-tab={id}` 与 `id="settings-close"` 钩子）；6-D 起：19 的开关 title / 写确认弹窗 / 6 类写能力 / 正文 / 按钮全部取 `DICT['settings.agent.*']`（`WRITE_ITEM_TEXTS`），21 / 22 等待文本取 `DICT['settings.llm.enableLabel']` / `DICT['settings.agent.pageTitle']` / `DICT['settings.agent.enableLabel']`；6-E 起：新增 `tpl(key, params)` 模板助手；23 / 24 / 25 等待文本取 `DICT['settings.semantic.modelSection']` / `portraitSection` / `tpl('settings.semantic.indexedCount', …)`、`DICT['settings.storage.changeLocation']` / `highLimitLabel` / `xmpEnableLabel` / `dataSection`、`DICT['settings.about.versionSection']` / `diagSection`；18 等待改 `tpl` 算 6 行 + `[data-metrics-line]` 逐行 `JSON.stringify` 比对（`itemsAdded: 48`）；子进程 env 固定 `FRAMEPICK_UPDATE_URL=off`（关于页无更新入口，25 恒定）；6-F 起：8 类外壳中文选择器改 `DICT[...]` / `tpl(...)` / `input[data-search-input]` / `nav button[data-mode="…"]`（`shell.toolbar.selected` `{ count: 2 }`、`shell.toolbar.exportPickTitle`、`shell.toolbar.clearSelection`、`shell.sidebar.moreActions` / `more.settings`、`shell.sidebar.nav.delivery`、`common.close`）；`26-help-dialog` 在 07 截图后：命令面板 combobox 原生 setter 填 `DICT['shell.palette.item.help']` → 等 `[role="option"]` 首项文本等于该值 → `pressKey(cdp, 'Enter', 'Enter', 13)` → 等 `#help-title` 含 `DICT['shell.help.title']` → `waitStableText` + 鼠标移顶 + `settle` → 截图 → `pressEscape` 等 `!#help-title`；其余未迁移阶段等待文本（仍中文，6-G2 / 6-G3 范围）不改；6-G1 起：15 处依赖 5 个 feature 模块中文的选择器 / 断言改 `DICT[...]` / `tpl(...)`——崩溃引导 5 处（`flow.crash.{title,summaryLabel,exportAction,openLogDir,close}`）、13 标题 1 处（`flow.pickbook.dialogTitlePdf`）、项目空态 2 组（`flow.projects.listEmptyTitle`、`tpl('flow.projects.ungroupedTitle', { count: 24 })`）、14 详情（`flow.projects.steps.originals`、`sourceBadges.{explicit,basename,exif,manual,pending}`、`tpl('flow.projects.pendingBanner', { count: 1 })`）、15 配对（`flow.projects.{goPairing,pairingClose}`、`tpl('flow.projects.pairingCandidateExisting', { count: 2 })`、`tpl('flow.projects.pairingProgress', { remaining: 1, total: 6 })`）、17 打包（`flow.projects.tabProjects`、`tpl('flow.delivery.scopeSelectedLabel', { count: 2 })`、`tpl('flow.delivery.scopeAllLabel', { count: 3 })`、`DICT['flow.delivery.modeLabels.jpeg'] + ' · ' + DICT['flow.delivery.originalSize']`）；未迁移选择器（`'取消'` / `'粘贴反馈'` / `'解析'` / `'图库还是空的'` / `'适应窗口'` / `'下一张'` / `'关闭'` / `'这 24 张里：'` / `'进入挑片台'` / `'导入照片并开始分析后，这里会出现挑片建议'` / fixture 数据 `'冬日街拍'` / `'冬日街拍选片'`）保持原样。
 - npm scripts：`check:screenshots:en`（`--check --locale en`）/ `update:screenshots:en`（`--update --locale en`）；`check:screenshots` / `update:screenshots` 行为不变（等价 `--locale zh`）。
-- 英文原文比中文长 1.3–1.6 倍：允许换行（`01-welcome` 副题 / 脚注；`08` 引导条 `flex-wrap`；`05` 外观卡片 hint 换行 / 内容可滚动），**不得横向溢出 / 裁切**；撑破时优先微调 en 译文措辞，zh 不动。6-E 时期顶栏 / 菜单 / 侧栏仍为中文属预期；**6-F 外壳（顶栏 / 菜单 / 侧栏 / 工具栏 / 命令面板 / 帮助弹窗 / 系统对话框）已全英文**，英文 12 场景全量重录后以新基线为准（侧栏标签名为 fixture 内容数据中文属 6-H，非 UI 文案）。英文 05 的 6 条 tab hint 在 172px 侧栏下按既有 `truncate` 显示省略号（`title` 含全文），label（`Appearance` / `AI models` / `AI assistants` / `Semantic search` / `Storage` / `About`）完整不裁切。21 英文图里模型卡片名 `默认模型` 与 `Current:` 行的模型名来自主进程 `legacyModel()` 默认数据（非界面文案，归 6-H）；能力行 `up to {n} photo(s) at a time` 为通用写法（热修）。6-E：18 / 23 / 24 / 25 英文基线人工复核通过（23 模型说明 / 取舍标签 / 人像段全英文；24 滚到底无运行期路径；25 无更新入口）；18 英文基线为本机环境变体（18 两个执行环境变体已知，以本机为准）；25 曾出现一端有「检查更新」按钮的环境差异，热修 `FRAMEPICK_UPDATE_URL=off` 后重录 25 中英与 18 英文（`6dc9a95`）；6-F：07-command-palette（分组 `Mode` / `Actions`、12 项标题、占位符、底栏）、26-help-dialog（`User guide` / `Get started in three minutes` / `Keyboard shortcuts` 19 行 `Ctrl` 模板 / 说明段 / `Open the full guide in your browser ↗` / `Close`，无横向滚动）、05 / 18–25 背景顶栏（`Framepick` / `File` / `Settings` / `Help`）+ 模式切换（`Library` / `Cull` / `Deliver`）+ 英文侧栏 / 工具栏、01 / 08 顶栏英文，人工复核通过。
-- 实测：6-C 时 `baseline-en/` 3 场景（01 / 05 / 08）；6-D 扩到 6 场景；6-E 扩到 10 场景；**6-F 扩到 12 场景**：`01-welcome.png`（36,908 B）/ `05-settings.png`（289,319 B）/ `07-command-palette.png`（272,083 B，新）/ `08-onboarding-steps.png`（48,275 B）/ `18-about-metrics.png`（298,906 B）/ `19-agent-write-confirm.png`（214,455 B）/ `21-settings-llm.png`（299,702 B）/ `22-settings-agent.png`（309,543 B）/ `23-settings-semantic.png`（294,347 B）/ `24-settings-storage.png`（289,553 B）/ `25-settings-about.png`（293,500 B）/ `26-help-dialog.png`（297,304 B，新）/ `manifest.json`（12 场景，`locale: "en-US"`，6,303 B）；`check:screenshots:en` **12 场景 0 差异**（全 0）；`check:screenshots` 中文 **26 场景 0 差异**（6-F 新增 `26-help-dialog.png` 287,626 B，旧 25 张 PNG（含 07）0 diff；`manifest.json` 26 条 11,680 B，07 `state` 文本更新；`13` 443 px / 0.0325% 既有日期）。
+- 英文原文比中文长 1.3–1.6 倍：允许换行（`01-welcome` 副题 / 脚注；`08` 引导条 `flex-wrap`；`05` 外观卡片 hint 换行 / 内容可滚动），**不得横向溢出 / 裁切**；撑破时优先微调 en 译文措辞，zh 不动。6-E 时期顶栏 / 菜单 / 侧栏仍为中文属预期；**6-F 外壳（顶栏 / 菜单 / 侧栏 / 工具栏 / 命令面板 / 帮助弹窗 / 系统对话框）已全英文**，英文 12 场景全量重录后以新基线为准（侧栏标签名为 fixture 内容数据中文属 6-H，非 UI 文案）。英文 05 的 6 条 tab hint 在 172px 侧栏下按既有 `truncate` 显示省略号（`title` 含全文），label（`Appearance` / `AI models` / `AI assistants` / `Semantic search` / `Storage` / `About`）完整不裁切。21 英文图里模型卡片名 `默认模型` 与 `Current:` 行的模型名来自主进程 `legacyModel()` 默认数据（非界面文案，归 6-H）；能力行 `up to {n} photo(s) at a time` 为通用写法（热修）。6-E：18 / 23 / 24 / 25 英文基线人工复核通过（23 模型说明 / 取舍标签 / 人像段全英文；24 滚到底无运行期路径；25 无更新入口）；18 英文基线为本机环境变体（18 两个执行环境变体已知，以本机为准）；25 曾出现一端有「检查更新」按钮的环境差异，热修 `FRAMEPICK_UPDATE_URL=off` 后重录 25 中英与 18 英文（`6dc9a95`）；6-F：07-command-palette（分组 `Mode` / `Actions`、12 项标题、占位符、底栏）、26-help-dialog（`User guide` / `Get started in three minutes` / `Keyboard shortcuts` 19 行 `Ctrl` 模板 / 说明段 / `Open the full guide in your browser ↗` / `Close`，无横向滚动）、05 / 18–25 背景顶栏（`Framepick` / `File` / `Settings` / `Help`）+ 模式切换（`Library` / `Cull` / `Deliver`）+ 英文侧栏 / 工具栏、01 / 08 顶栏英文，人工复核通过；6-G1：06 / 10（交付模式空态：`Projects | Pick lists` / `No projects yet` / `Ungrouped 24` / `Browse library`；两张同画面，与中文基线 06 / 10 同源）、14（项目详情：进度四步 `Originals 6 · Retouched 4 · Selected 3 · Delivered 0` / 四 chips `Originals` `Retouched` `To retouch` `Delivered` / 来源徽标 `Explicit` `Basename` `EXIF` `Manual` `Unpaired` / `1 retouched photo(s) to pair` / `Backfill retouched` `Bundle delivery` `Mark delivered` `Edit` `Delete`）、15（`Pair retouched photos` / `To pair 1 / 6` / `To pair` `Paired` / `Candidate originals` / `Click an original to pair` / `2 retouched photo(s) already`（两行折行）/ `Match clue` / `Same name as 2 originals` / `Skip`）、17（`Bundle delivery` / `Delivery scope` / `Client picks · 2` / `All retouched · 3` / `JPEG · Original size · Quality 90 · No watermark · Strip EXIF/GPS` / 说明与清单段 / `Mark the project as delivered after bundling` / `Cancel` / `Choose folder and bundle`）、20（`The last session exited unexpectedly` / `Error summary` / `Export diagnostics…` / `Open log folder` / `Got it` + 英文欢迎页背景）人工复核无残留中文 UI（fixture 数据 `冬日街拍` / `林小满` / `DSC001_成片.jpg` / `客户-003.jpg` 等保持中文属预期）、无溢出 / 裁切 / 重叠；13 / 16 仍中文属 6-G2。
+- 实测：6-C 时 `baseline-en/` 3 场景（01 / 05 / 08）；6-D 扩到 6 场景；6-E 扩到 10 场景；**6-F 扩到 12 场景**：`01-welcome.png`（36,908 B）/ `05-settings.png`（289,319 B）/ `07-command-palette.png`（272,083 B，新）/ `08-onboarding-steps.png`（48,275 B）/ `18-about-metrics.png`（298,906 B）/ `19-agent-write-confirm.png`（214,455 B）/ `21-settings-llm.png`（299,702 B）/ `22-settings-agent.png`（309,543 B）/ `23-settings-semantic.png`（294,347 B）/ `24-settings-storage.png`（289,553 B）/ `25-settings-about.png`（293,500 B）/ `26-help-dialog.png`（297,304 B，新）/ `manifest.json`（12 场景，`locale: "en-US"`，6,303 B）；`check:screenshots:en` **12 场景 0 差异**（全 0）；`check:screenshots` 中文 **26 场景 0 差异**（6-F 新增 `26-help-dialog.png` 287,626 B，旧 25 张 PNG（含 07）0 diff；`manifest.json` 26 条 11,680 B，07 `state` 文本更新；`13` 443 px / 0.0325% 既有日期）；**6-G1 扩到 18 场景**：原 12 场景重录（`01` 36,908 / `05` 289,479 / `07` 272,123 / `08` 48,275 / `18` 299,158 / `19` 214,525 / `21` 299,808 / `22` 309,753 / `23` 294,572 / `24` 289,768 / `25` 293,663 / `26` 297,208 B）+ 新增 `06-pick-delivery.png`（36,199 B）/ `10-deliver-empty.png`（36,199 B）/ `14-project-detail.png`（111,618 B）/ `15-pairing.png`（74,209 B）/ `17-delivery-bundle.png`（118,286 B）/ `20-crash-recovery.png`（56,919 B）+ `manifest.json`（18 场景，`locale: "en-US"`，9,078 B）；`check:screenshots:en` **18 场景 0 差异**（全 0，本机复跑）；`check:screenshots` 中文 **26 场景 0 差异**（`tests/visual/baseline/` 0 改动、不重录；`13` 531 px / 0.0390% 既有日期）。
 
 ---
 
 ## ② 硬约束
 
-1. **分批迁移、中文一字不改**：6-A 只加地基（语言段是首个走字典的界面）；6-B 迁移欢迎页 + 自愈入口按钮 + 首启三步 + 首启二选一 + `formatRelative`；6-C 迁移设置壳 + 外观页 + 皮肤 / 清晰度数据表文案（+ `copy.ts` 的 `APPEARANCE_*` 组）——zh 字典值 = 迁移前源码字面量 / `copy.ts` 常量（中文 20 场景 0 差异是硬证据），迁移只换「文案来源」、不改 DOM 结构 / 类名 / 布局 / 状态机语义；6-D 迁移大模型页 + AI 助手接入页 + `llmHint` / `agentConnection`（+ `copy.ts` 的 LLM / AGENT 两组）；6-E 迁移语义搜图 / 存储位置 / 关于三页 + `metricsView` 双语 + `THUMB_CACHE_LIMIT_OPTIONS` 改 `labelKey` + 删除 `copy.ts`（`AGENT_ERROR_CODES` 迁 `agentConnection.ts`）+ 字典分片；6-F 迁移外壳 chrome（`shared/menu.ts` `labelKey`、`main/{platform,index,ipc}.ts` 原生菜单 / 系统对话框 / 窗口标题、TitleBar / ModeTabs / HelpDialog / palette / CommandPalette / LibrarySwitcher / Sidebar / Toolbar / AppDialogHost / Logo / ContextMenu / UpdatePill / `ui/{Field,Modal,Select}` 默认文案 / `lib/{errorHint,i18n}.ts`，并删除 `features/update/copy.ts`）；后续 6-G（主链路）/ 6-H（内容数据）迁移对应范围并下调基线。
+1. **分批迁移、中文一字不改**：6-A 只加地基（语言段是首个走字典的界面）；6-B 迁移欢迎页 + 自愈入口按钮 + 首启三步 + 首启二选一 + `formatRelative`；6-C 迁移设置壳 + 外观页 + 皮肤 / 清晰度数据表文案（+ `copy.ts` 的 `APPEARANCE_*` 组）——zh 字典值 = 迁移前源码字面量 / `copy.ts` 常量（中文 20 场景 0 差异是硬证据），迁移只换「文案来源」、不改 DOM 结构 / 类名 / 布局 / 状态机语义；6-D 迁移大模型页 + AI 助手接入页 + `llmHint` / `agentConnection`（+ `copy.ts` 的 LLM / AGENT 两组）；6-E 迁移语义搜图 / 存储位置 / 关于三页 + `metricsView` 双语 + `THUMB_CACHE_LIMIT_OPTIONS` 改 `labelKey` + 删除 `copy.ts`（`AGENT_ERROR_CODES` 迁 `agentConnection.ts`）+ 字典分片；6-F 迁移外壳 chrome（`shared/menu.ts` `labelKey`、`main/{platform,index,ipc}.ts` 原生菜单 / 系统对话框 / 窗口标题、TitleBar / ModeTabs / HelpDialog / palette / CommandPalette / LibrarySwitcher / Sidebar / Toolbar / AppDialogHost / Logo / ContextMenu / UpdatePill / `ui/{Field,Modal,Select}` 默认文案 / `lib/{errorHint,i18n}.ts`，并删除 `features/update/copy.ts`）；6-G1 迁移主链路第一批 5 个 feature 文案（`features/{projects,delivery,pickbook,reliability,agent}` 的 `copy.ts` 删除 + 组件 / hooks / view 改 `t()` / `translate(locale, …)`、`DeliverMode` 仅 6 处引用、`PickExportDialog` 仅 6 处引用 + 合并 import 394 → 391）+ 英文基线 18 场景；后续 6-G2（挑片台 / 导入 / 选片与导出弹窗）/ 6-G3（工作台 / 检查器 / 设备 / 其余弹窗）/ 6-H（内容数据）迁移对应范围并下调基线。
 2. **零新依赖 / 零网络**：不引 i18next 等；只用原生 `Intl`；`package-lock.json` 不改；不改 `build-mac.yml`。
 3. **不改数据与身份**：`CURRENT_SCHEMA` 保持 12；不加 DB 迁移；`config.json` 只增 `language` 字段；`productName` / appId / `lunaris:*` 键不变。
 4. **新 tsx 无裸中文**：新增 / 修改的 ts、tsx 不得含裸中文字面量（测试名用英文，断言走 `translate('zh-CN', key)` 或字典值）；字典是中文唯一来源；`check:i18n` 在 CI 拦截新增。
 5. **key 写全、不拼接**；占位符 zh / en 同集合；en 不含中文（白名单 `settings.language.zh.label` 除外）；复数对 `_one` / `_other` 在调用处以字面量 key 选择（三元 / 返回字面量 `switch`）。
-6. **行数**：字典入口 `zh-CN.ts` 10 / `en-US.ts` 18（≤14 / ≤24）；分片 `zh/common.ts` 127 / `zh/settings-ai.ts` 218 / `zh/settings-data.ts` 257 / `en/common.ts` 131 / `en/settings-ai.ts` 218 / `en/settings-data.ts` 257（均 ≤350）/ `index.ts` 42（≤130）/ `intl.ts` 29（≤60）/ `main/language.ts` 23（≤50）/ `lib/i18n.ts` 42（≤95）/ `hooks/useI18n.ts` 15（≤45）/ `LanguageSection.tsx` 94（≤150）/ `main.tsx` 14（≤15）/ `theme-boot.js` 26（≤32）/ `settingsTransfer.ts` 111 / `Welcome.tsx` **435（快照，只降不涨）** / `SelfHealEntry.tsx` 50 / `OnboardingSteps.tsx` 70 / `onboardingState.ts` 46 / `FirstRunDialog.tsx` 67 / `lib/format.ts` 82 / 6-C：`SettingsDialog.tsx` 183（≤185）/ `settings/shared.tsx` 105（≤112）/ `settings/AppearancePanel.tsx` 221（≤250）/ `shared/skins.ts` 54（≤56）/ 6-D：`llmText.ts` 16（≤30）/ `LlmPanel.tsx` 64（≤75）/ `LlmModelsSection.tsx` 171（≤185）/ `LlmModelForm.tsx` 228（≤245）/ `LlmCapabilitiesSection.tsx` 100（≤115）/ `LlmAdvancedSection.tsx` 121（≤140）/ `LlmUsageSummary.tsx` 66（≤78）/ `LlmCacheSummary.tsx` 46（≤55）/ `AgentPanel.tsx` 231（≤255）/ `AgentAuditSection.tsx` 89（≤105）/ `agentConnection.ts` 80（≤90）/ `useLlmSettings.ts` 183（≤210）/ `useLlmUsage.ts` 64（≤70）/ `useAgentAccess.ts` 124（≤140）/ `lib/llmHint.ts` 23（≤32）/ 6-E：`settings/copy.ts` **已删除** / `semanticText.ts` 18（≤40）/ `SemanticPanel.tsx` 220（≤240）/ `SemanticCategoriesSection.tsx` 147（≤170）/ `SemanticScopeSection.tsx` 102（≤120）/ `useSemanticModels.ts` 146（≤170）/ `useSemanticCategories.ts` 108（≤125）/ `StoragePanel.tsx` 266（≤295）/ `StorageDataSection.tsx` 79（≤95）/ `useStorageSettings.ts` 138（≤155）/ `useXmpSettings.ts` 109（≤145）/ `useConfigTransfer.ts` 71（≤90）/ `AboutPanel.tsx` 296（≤335）/ `metricsView.ts` 79（≤80）/ `useAboutSettings.ts` 153（≤165）/ `thumbs.ts` 83（≤88）/ `metricsView.test.ts` 154（≤155）/ `settingsCopy.test.ts` 72（≤85）/ `thumbs.test.ts` 98（≤100）/ `semanticText.test.ts` 39（≤40）/ `check-screenshots.mjs` 1812（≤1860）/ 6-F：新分片 `zh|en/shell.ts` 156（≤170）/ `sidebar.ts` 114（≤125）/ `toolbar.ts` 123（≤135）/ `dialogs.ts` 52（≤60）/ `shared/menu.ts` 58（≤62）/ `main/platform.ts` 65（≤100）/ `main/index.ts` 331（≤336）/ `main/ipc.ts` **1598（≤1599，快照只降不涨）** / `TitleBar.tsx` 118（≤124）/ `ModeTabs.tsx` 67（≤76）/ `HelpDialog.tsx` 118（≤170）/ `LibrarySwitcher.tsx` 273（≤300）/ `Sidebar.tsx` **1428（≤1449，快照只降不涨）** / `Toolbar.tsx` **921（≤922，快照只降不涨）** / `AppDialogHost.tsx` 110（≤112）/ `Logo.tsx` 98（≤100）/ `ContextMenu.tsx` 241（≤243）/ `UpdatePill.tsx` 65（≤68）/ `lib/errorHint.ts` 50（≤56）/ `ui/Field.tsx` 127（≤128）/ `ui/Modal.tsx` 59（≤60）/ `ui/Select.tsx` 167（≤168）/ `paletteItems.ts` 169（≤182）/ `CommandPalette.tsx` 179（≤190）/ `paletteItems.test.ts` 150（≤150）/ `errorHint.test.ts` 90（≤95）/ `main/platform.test.ts` 66（≤70）/ `shared/menu.test.ts` 44（≤45）；快照 `settings.ts` 408 / `ipc.ts` 1599 / `preload` 366 / `types.ts` 1307 / `App.tsx` 2431（`--snapshot` 不上升；6-F 后 ipc.ts 1598 / Sidebar 1428 / Toolbar 921 低于快照未上调）。
-7. **不改**：`App.tsx`（2431）/ `SettingsDialog` 的 props 签名 / `SettingsTab` / `selfheal/RebuildSection.tsx` / `delivery/manifest.ts` / 其它 `copy.ts` / `README*.md` / `CURRENT_SCHEMA` / `package-lock.json` / `build.yml` / `build-mac.yml`；6-E 起：已迁三页与 hooks（`Semantic*` × 3 / `Storage*` × 2 / `AboutPanel` / `useSemanticModels` / `useSemanticCategories` / `useStorageSettings` / `useXmpSettings` / `useConfigTransfer` / `useAboutSettings` / `metricsView.ts` / `semanticText.ts`）/ `shared/thumbs.ts` 的 `labelKey` / `agentConnection.ts`（含 `AGENT_ERROR_CODES`）/ `settings/copy.ts` 已删除 / 字典入口与 `zh|en` 分片 / `shared/i18n/index.ts` / `shared/i18n/intl.ts` / `scripts/check-i18n.mjs` / `scripts/check-architecture.mjs` / `architecture-baseline.json` / `tsconfig.json`（仅 +`allowImportingTsExtensions`）/ `App.tsx` / `AdviceDialog` / `StudyTab` / `SmartFilterDialog`（`llmHint` 调用点）/ `shared/llm.ts`（`LLM_MODEL_PRESETS` 预设数据 / 品牌名归 6-H）/ `components/ui/*` / `src/main/**` / `lib/format.ts` 的 `formatBytes` / `formatDate` / `COLOR_OPTIONS` 均不动；6-F 起：外壳已迁（`errorHint.ts` / `lib/i18n.ts` / `main/platform.ts` / `main/index.ts` / `main/ipc.ts` / `shared/menu.ts` / `TitleBar` / `ModeTabs` / `HelpDialog` / `Sidebar` / `Toolbar` / `LibrarySwitcher` / `AppDialogHost` / `Logo` / `ContextMenu` / `UpdatePill` + 删除 `features/update/copy.ts` / `features/palette/{paletteItems,CommandPalette,paletteItems.test}` / `ui/{Field,Modal,Select}.tsx` / `main/platform.test.ts` / `shared/menu.test.ts`），6-G / 6-H 范围（`App.tsx` / `GearSearch` / `EquipmentDialog` / `DeliverMode` / `DetailPanel` / `useShortcuts` / 业务 copy 与弹窗 / `main/` 其余文件 / `preload/index.ts`）均不动；`components/ui/*` 其余 / `shared/i18n/index.ts` / `shared/i18n/intl.ts` / `scripts/check-i18n.mjs` / `scripts/check-architecture.mjs` / `architecture-baseline.json` / `package.json` / `tsconfig.json` 0 diff。
+6. **行数**：字典入口 `zh-CN.ts` 10 / `en-US.ts` 18（≤14 / ≤24）；分片 `zh/common.ts` 127 / `zh/settings-ai.ts` 218 / `zh/settings-data.ts` 257 / `en/common.ts` 131 / `en/settings-ai.ts` 218 / `en/settings-data.ts` 257（均 ≤350）/ `index.ts` 42（≤130）/ `intl.ts` 29（≤60）/ `main/language.ts` 23（≤50）/ `lib/i18n.ts` 42（≤95）/ `hooks/useI18n.ts` 15（≤45）/ `LanguageSection.tsx` 94（≤150）/ `main.tsx` 14（≤15）/ `theme-boot.js` 26（≤32）/ `settingsTransfer.ts` 111 / `Welcome.tsx` **435（快照，只降不涨）** / `SelfHealEntry.tsx` 50 / `OnboardingSteps.tsx` 70 / `onboardingState.ts` 46 / `FirstRunDialog.tsx` 67 / `lib/format.ts` 82 / 6-C：`SettingsDialog.tsx` 183（≤185）/ `settings/shared.tsx` 105（≤112）/ `settings/AppearancePanel.tsx` 221（≤250）/ `shared/skins.ts` 54（≤56）/ 6-D：`llmText.ts` 16（≤30）/ `LlmPanel.tsx` 64（≤75）/ `LlmModelsSection.tsx` 171（≤185）/ `LlmModelForm.tsx` 228（≤245）/ `LlmCapabilitiesSection.tsx` 100（≤115）/ `LlmAdvancedSection.tsx` 121（≤140）/ `LlmUsageSummary.tsx` 66（≤78）/ `LlmCacheSummary.tsx` 46（≤55）/ `AgentPanel.tsx` 231（≤255）/ `AgentAuditSection.tsx` 89（≤105）/ `agentConnection.ts` 80（≤90）/ `useLlmSettings.ts` 183（≤210）/ `useLlmUsage.ts` 64（≤70）/ `useAgentAccess.ts` 124（≤140）/ `lib/llmHint.ts` 23（≤32）/ 6-E：`settings/copy.ts` **已删除** / `semanticText.ts` 18（≤40）/ `SemanticPanel.tsx` 220（≤240）/ `SemanticCategoriesSection.tsx` 147（≤170）/ `SemanticScopeSection.tsx` 102（≤120）/ `useSemanticModels.ts` 146（≤170）/ `useSemanticCategories.ts` 108（≤125）/ `StoragePanel.tsx` 266（≤295）/ `StorageDataSection.tsx` 79（≤95）/ `useStorageSettings.ts` 138（≤155）/ `useXmpSettings.ts` 109（≤145）/ `useConfigTransfer.ts` 71（≤90）/ `AboutPanel.tsx` 296（≤335）/ `metricsView.ts` 79（≤80）/ `useAboutSettings.ts` 153（≤165）/ `thumbs.ts` 83（≤88）/ `metricsView.test.ts` 154（≤155）/ `settingsCopy.test.ts` 72（≤85）/ `thumbs.test.ts` 98（≤100）/ `semanticText.test.ts` 39（≤40）/ `check-screenshots.mjs` 1812（≤1860）/ 6-F：新分片 `zh|en/shell.ts` 156（≤170）/ `sidebar.ts` 114（≤125）/ `toolbar.ts` 123（≤135）/ `dialogs.ts` 52（≤60）/ `shared/menu.ts` 58（≤62）/ `main/platform.ts` 65（≤100）/ `main/index.ts` 331（≤336）/ `main/ipc.ts` **1598（≤1599，快照只降不涨）** / `TitleBar.tsx` 118（≤124）/ `ModeTabs.tsx` 67（≤76）/ `HelpDialog.tsx` 118（≤170）/ `LibrarySwitcher.tsx` 273（≤300）/ `Sidebar.tsx` **1428（≤1449，快照只降不涨）** / `Toolbar.tsx` **921（≤922，快照只降不涨）** / `AppDialogHost.tsx` 110（≤112）/ `Logo.tsx` 98（≤100）/ `ContextMenu.tsx` 241（≤243）/ `UpdatePill.tsx` 65（≤68）/ `lib/errorHint.ts` 50（≤56）/ `ui/Field.tsx` 127（≤128）/ `ui/Modal.tsx` 59（≤60）/ `ui/Select.tsx` 167（≤168）/ `paletteItems.ts` 169（≤182）/ `CommandPalette.tsx` 179（≤190）/ `paletteItems.test.ts` 150（≤150）/ `errorHint.test.ts` 90（≤95）/ `main/platform.test.ts` 66（≤70）/ `shared/menu.test.ts` 44（≤45）；快照 `settings.ts` 408 / `ipc.ts` 1599 / `preload` 366 / `types.ts` 1307 / `App.tsx` 2431（`--snapshot` 不上升；6-F 后 ipc.ts 1598 / Sidebar 1428 / Toolbar 921 低于快照未上调）；6-G1：新分片 `zh|en/flow-projects.ts` 161（≤170）/ `flow-delivery.ts` 55（≤65）/ `flow-pickbook.ts` 39（≤50）/ `flow-crash.ts` 15（≤25）/ `flow-agent.ts` 11（≤20）/ `zh-CN.ts` 15（≤15）/ `en-US.ts` 28（≤28）/ `projectView.ts` 182（≤185）/ `NewProjectDialog` 334（≤345）/ `ProjectList` 132（≤140）/ `ProjectDetail` 316（≤330）/ `ProjectDialogs` 162（≤170）/ `ProjectHeaderActions` 70（≤76）/ `ProjectPhotoGrid` 112（≤120）/ `PairingPage` 231（≤245）/ `PairingCandidates` 122（≤128）/ `PairingPairedList` 166（≤175）/ `RetouchedBackfillDialog` 169（≤180）/ `usePairing` 207（≤215）/ `useProjects` 178（≤184）/ `DeliverMode` 202（≤210）/ `delivery/view` 82（≤95）/ `BundleResultPanel` 61（≤66）/ `FinalsResultPanel` 66（≤71）/ `ProjectDeliverDialog` 261（≤276）/ `pickbook/view` 68（≤72）/ `ExportFormatPicker` 95（≤102）/ `ExportResultPanel` 54（≤60）/ `ExportRunPanel` 58（≤65）/ `CrashGuide` 95（≤100）/ `AgentConfirmHost` 54（≤56）/ **`PickExportDialog` 391（≤394，快照只降不涨）** / `projectView.test` 205（≤205）/ `delivery/view.test` 143（≤150）/ `pickbook/view.test` 87（≤92）/ `check-screenshots.mjs` 1818（≤1840）。
+7. **不改**：`App.tsx`（2431）/ `SettingsDialog` 的 props 签名 / `SettingsTab` / `selfheal/RebuildSection.tsx` / `delivery/manifest.ts` / 其它 `copy.ts` / `README*.md` / `CURRENT_SCHEMA` / `package-lock.json` / `build.yml` / `build-mac.yml`；6-E 起：已迁三页与 hooks（`Semantic*` × 3 / `Storage*` × 2 / `AboutPanel` / `useSemanticModels` / `useSemanticCategories` / `useStorageSettings` / `useXmpSettings` / `useConfigTransfer` / `useAboutSettings` / `metricsView.ts` / `semanticText.ts`）/ `shared/thumbs.ts` 的 `labelKey` / `agentConnection.ts`（含 `AGENT_ERROR_CODES`）/ `settings/copy.ts` 已删除 / 字典入口与 `zh|en` 分片 / `shared/i18n/index.ts` / `shared/i18n/intl.ts` / `scripts/check-i18n.mjs` / `scripts/check-architecture.mjs` / `architecture-baseline.json` / `tsconfig.json`（仅 +`allowImportingTsExtensions`）/ `App.tsx` / `AdviceDialog` / `StudyTab` / `SmartFilterDialog`（`llmHint` 调用点）/ `shared/llm.ts`（`LLM_MODEL_PRESETS` 预设数据 / 品牌名归 6-H）/ `components/ui/*` / `src/main/**` / `lib/format.ts` 的 `formatBytes` / `formatDate` / `COLOR_OPTIONS` 均不动；6-F 起：外壳已迁（`errorHint.ts` / `lib/i18n.ts` / `main/platform.ts` / `main/index.ts` / `main/ipc.ts` / `shared/menu.ts` / `TitleBar` / `ModeTabs` / `HelpDialog` / `Sidebar` / `Toolbar` / `LibrarySwitcher` / `AppDialogHost` / `Logo` / `ContextMenu` / `UpdatePill` + 删除 `features/update/copy.ts` / `features/palette/{paletteItems,CommandPalette,paletteItems.test}` / `ui/{Field,Modal,Select}.tsx` / `main/platform.test.ts` / `shared/menu.test.ts`），6-G / 6-H 范围（`App.tsx` / `GearSearch` / `EquipmentDialog` / `DeliverMode` / `DetailPanel` / `useShortcuts` / 业务 copy 与弹窗 / `main/` 其余文件 / `preload/index.ts`）均不动；`components/ui/*` 其余 / `shared/i18n/index.ts` / `shared/i18n/intl.ts` / `scripts/check-i18n.mjs` / `scripts/check-architecture.mjs` / `architecture-baseline.json` / `package.json` / `tsconfig.json` 0 diff；6-G1 起：主链路第一批已迁（`features/projects/*`（含 `projectView.ts`、`usePairing` / `useProjects`、10 组件、`copy.ts` 已删除）/ `features/delivery/*`（`view.ts` + 3 组件、`copy.ts` 已删除）/ `features/pickbook/*`（`view.ts` + 3 组件、`copy.ts` 已删除）/ `features/reliability/{CrashGuide.tsx,copy.ts(删)}` / `features/agent/{AgentConfirmHost.tsx,copy.ts(删)}` / `features/shell/DeliverMode.tsx`（仅 6 处）/ `components/PickExportDialog.tsx`（仅 6 处 + import 合并）），6-G2 / 6-G3 / 6-H 范围（`features/cull/*` / `hooks/useImport` / `ImportDialog` / `ImportStatusCard` / `ResumeImportCard` / `DraftPhotoPicker` / `PickDelivery` / `PickImportDialog` / `FinalsExportDialog` / `PickExportDialog` 自身 28 行 / `DeliverMode` 自身 7 行 / `App.tsx` / `Portrait*` / `Lightbox` / `Gallery` / `DetailPanel` / `inspector/*` / `EquipmentDialog` / `GearSearch` / 其余业务弹窗 / `useShortcuts` / `lib/{format,aiQuota,aiCost,aiScope,urlImport,errorHint}` / `dev/KitGallery` / `settings/useLlmSettings` / `main/**` / `shared/*` 其余 / `preload`）均不动。
 8. **守卫纪律**：`check:i18n` 规则不得放宽或绕过（不靠改白名单 / 改指标 / 删基线条目放行；宽限需在 change 中说明）；`--update` 只能下调；`i18n-baseline.json` 的 diff 只应下降。
-9. **不越界迁移 + 英文基线范围**：每批只迁该 change 声明的范围；英文基线只生成已迁移场景（`en: true`）的英文图（6-B：01 / 08；6-C：01 / 05 / 08；6-D：01 / 05 / 08 / 19 / 21 / 22；6-E：01 / 05 / 08 / 18 / 19 / 21 / 22 / 23 / 24 / 25；6-F：01 / 05 / 07 / 08 / 18 / 19 / 21 / 22 / 23 / 24 / 25 / 26），不预生成未迁移场景；中文基线 6-C 起 20 → 6-D **22 场景** → 6-E **25 场景** → 6-F **26 场景**（新增 26-help-dialog），旧 PNG 0 diff。
+9. **不越界迁移 + 英文基线范围**：每批只迁该 change 声明的范围；英文基线只生成已迁移场景（`en: true`）的英文图（6-B：01 / 08；6-C：01 / 05 / 08；6-D：01 / 05 / 08 / 19 / 21 / 22；6-E：01 / 05 / 08 / 18 / 19 / 21 / 22 / 23 / 24 / 25；6-F：01 / 05 / 07 / 08 / 18 / 19 / 21 / 22 / 23 / 24 / 25 / 26；6-G1：01 / 05 / 06 / 07 / 08 / 10 / 14 / 15 / 17 / 18 / 19 / 20 / 21 / 22 / 23 / 24 / 25 / 26，18 场景），不预生成未迁移场景；中文基线 6-C 起 20 → 6-D **22 场景** → 6-E **25 场景** → 6-F **26 场景**（新增 26-help-dialog），旧 PNG 0 diff。
 10. **设置域迁移约定（6-C 起）**：`copy.ts` 按组分批迁出（迁一组删一组导出；组内未迁的保留逐字不动；带参函数模板改为 `t('key', { a, b })` 或字面量 key 映射表）；共享数据表展示文案用 `…Key: MessageKey` 字段（`skins.ts` / `thumbs.ts`）而不是文本；设置页跨语言稳定钩子：`data-settings-tab={id}`（6 个 tab）、`#settings-close`（关闭按钮）、`#settings-title`（既有）——后续设置页脚本 / 截图不得按中文文本定位 tab。
 11. **6-D 约定**：能力标题 / 短描述渲染层用 `llmText.ts` 映射（不改主进程 `title`）；`llmHint` / `deriveAgentConnection` / `explainAgentError` 用 `locale: Locale = getLocale()` 默认参数（4 个调用点与既有测试 0 diff），错误码统一走 `agentErrorKey`；`copy.ts` 按组删导出并保留非文案的 `AGENT_ERROR_CODES`；`shared/llm.ts` 预设（数据 / 品牌名）与 `useLlmSettings` 的 `'自定义'` vendor 兜底保留到 6-H；主进程 `legacyModel()` 的默认模型名 `默认模型` 属数据层中文（英文 21 残留），留 6-H 与预设一并处理；`settingsCopy.test.ts` 改写后中文行只降不涨（45 → 34）。
 12. **6-E 约定**：字典按领域分片（入口 `zh-CN.ts` / `en-US.ts` 只 import 同目录 `.ts` 分片；分片纯数据无 import、各 ≤350；新 key 继续加新分片并在入口展开；`allowImportingTsExtensions` 只为 `.ts` 后缀导入；R3 350 上限不放宽、快照不新增字典条目）；主进程中文数据按 id 经渲染层映射表取字典（`llmText.ts` / `semanticText.ts`，不改主进程）；纯函数模块用 `locale: Locale = getLocale()` 默认参数保持旧调用 0 diff（`metricsLines`）；共享数据表展示文案改 `labelKey`（`THUMB_CACHE_LIMIT_OPTIONS`）；`copy.ts` 已删除，非文案常量（`AGENT_ERROR_CODES`）迁 `agentConnection.ts`；截图脚本 `tpl` 助手 + `childEnv` 固定 `FRAMEPICK_UPDATE_URL=off`（关于页无更新入口，25 不随环境变化）；`25-settings-about` 显示 `版本 0.10.1`（bump 后需单场景重录）；`23-settings-semantic` 依赖仓库开发模型目录 `models/chinese-clip`（`model_quantized.onnx` 190,842,404 B / `vocab.txt` 109,540 B，`.gitignore` 忽略）录制前须核对。
 13. **6-F 约定**：外壳 chrome 迁移只换文案来源（`t()` / `translate(locale, …)`），不改 DOM 结构 / 类名 / 交互；`shared/menu.ts` 改 `labelKey`，`installAppMenu(locale: Locale)` 按 locale 翻译 3 分区 + 10 项 + mac 隐藏编辑菜单 7 项并在 `settings:language:save` 保存后立即重装 + `setTitle`，`document.title` 随 `setLocale` 更新；主进程界面文案统一走 `main/ipc.ts` 的 `tr(key, params?)` 助手（`dialog.*` 49 key），日志 / 内容数据目录名 / `'未知渲染异常'` / `'JSON'` / `'ZIP'` 不迁；`errorHint` 用 `hintKey` + `friendlyError/explainError(locale = getLocale())` 默认参数（调用点 0 diff，关键词匹配词保留中文）；`paletteItems` 的 `locale?: Locale` 默认 `getLocale()`、`PALETTE_GROUP_LABEL_KEY`、`keywordsOf` 以英文逗号 `,` 分隔（保留 `auto backup` 多词别名）；`features/update/copy.ts` 删除；截图脚本外壳选择器一律 `DICT[...]` / `tpl(...)` / `data-search-input` / `nav button[data-mode]`；`26-help-dialog` 在 07 后执行（空查询下非空输入会追加照片搜索项，等待条件为「首项为该动作」而非「唯一项」）；快照 29 条不上调（`ipc.ts` 1598 / `Sidebar` 1428 / `Toolbar` 921 低于上限未 `--snapshot` 下调）。
+14. **6-G1 约定**：主链路第一批只迁 5 个 feature 的文案模块（`copy.ts` 清零删除 + 组件 / hooks 改 `useI18n()` 的 `t()`、带文案 view 函数传 `locale`）；3 个 view 模块加 `locale: Locale = getLocale()` 默认参数保持旧调用 0 diff，`confidenceText` 不进字典（`%` 计算留 view），动态下标访问改字面量 `Record<…, MessageKey>`（`STEP_LABEL_KEY` / `CHIP_LABEL_KEY` / `CHIP_EMPTY_KEY` / `SOURCE_BADGE_KEY` / `MODE_LABEL_KEY` / `ACTION_LABEL_KEY`）；`flow.delivery.renamedSuffix` / `skippedSuffix` 与 `flow.pickbook.noticeFailed` 的 en 值前导空格口径保留；`PickExportDialog` 仅换 6 处引用（自身 28 行留 6-G2，394 → 391 只降不涨），`DeliverMode` 仅换 6 处（自身 7 行 notify 留 6-G2）；截图脚本依赖这 5 个模块中文的选择器 / 断言一律 `DICT[...]` / `tpl(...)`，fixture 内容数据（项目名 / 客户名 / 文件名 / 错误摘要）不本地化；英文基线只新增已迁移场景（6-G1：06 / 10 / 14 / 15 / 17 / 20，共 18 场景），`13` / `16` 仍中文留 6-G2。
 
 ---
 
@@ -1385,3 +1696,8 @@ export function resolveLocale(setting: LanguageSetting, systemLocale: string): L
 - [x] 测试：`i18n.test.ts` 1026；`paletteItems.test.ts` +2 英文用例（中文行 34 → 34）；`errorHint.test.ts` +1 英文用例（中文行 25 → 25）；`lib/i18n.test.ts` 补 `title` 断言（zh `拾帧` / en `Framepick`）；新增 `main/platform.test.ts` 2 用例（双语菜单 + darwin 隐藏编辑菜单）与 `shared/menu.test.ts` 2 用例（labelKey 双语解析 + id / accelerator / `EDIT_COMMANDS`）→ `npm test` **101 文件 / 733 用例**全过（2027-01-02 批次 6-F）。
 - [x] 截图与基线：`SCENES` 新增 `26-help-dialog`（`en: true`）、`07-command-palette` 加 `en: true`（`EN_SCENE_IDS` **12** 个）；脚本 8 类外壳选择器本地化（`input[data-search-input]` / `tpl('shell.toolbar.selected', { count: 2 })` / `DICT['shell.toolbar.{exportPickTitle,clearSelection}']` / `DICT['shell.sidebar.{moreActions,more.settings,nav.delivery}']` / `nav button[data-mode]`）；流程 07 后插入 26（面板 combobox 原生 setter 填 `DICT['shell.palette.item.help']` → 首项文本匹配 → Enter → `#help-title` → 截 → Esc）；中文 26 场景（新增 `26-help-dialog.png` 287,626 B，旧 25 张 PNG（含 07）0 diff，`manifest.json` 26 条 11,680 B）`check:screenshots` 0 差异（`13` 443 px / 0.0325%）；英文 12 场景（01 36,908 B / 05 289,319 B / 07 272,083 B / 08 48,275 B / 18 298,906 B / 19 214,455 B / 21 299,702 B / 22 309,543 B / 23 294,347 B / 24 289,553 B / 25 293,500 B / 26 297,304 B + manifest 12 条 6,303 B）`check:screenshots:en` **12 场景 0 差异**并人工复核 07 / 26 / 05 / 25 / 01 英文完整无残留中文 UI / 无溢出（2027-01-02 批次 6-F）。
 - [x] 守卫与边界：`check:i18n` ✓（I1 **1026/1026**、I2 0、I3 **237 文件 / 3,784 行**未超，`--update` 只降 −17 文件 / −398 行）+ `--self-test` 通过；`check:architecture` ✓（**319** 非测试文件、快照 29 未超、0 环 / 0 越界 / 0 禁用词；提示 `ipc.ts` 1598 < 1599、`Sidebar` 1428 < 1449、`Toolbar` 921 < 922）；`typecheck` / `check:contrast` / `check:ui-guards` / `check:icon` / `build` 全绿；`src/main/**` 仅 3 文件文案与菜单重装、`preload` / `App.tsx` / `SettingsDialog` / `shared/i18n/index.ts` / `intl.ts` / `check-i18n.mjs` / `check-architecture.mjs` / `architecture-baseline.json` / `package*.json` / `tsconfig.json` 0 diff；计划外 `scripts/check-ui-guards.mjs` +5/−1（帮助快捷键守卫读 `HelpDialog.tsx + zh/shell.ts`，token 集合不变）；`CURRENT_SCHEMA = 12`（2027-01-02 批次 6-F）。
+- [x] 字典第三批 266 key（总 1292，`zh-CN` 入口 15 + 分片 127/218/257/156/114/123/52/161/55/39/15/11；`en-US` 28 + 同 12 片）：脚本核对 266/266 与 §3.1 五表逐字一致（zh / en 0 差异）、旧 1026 key 0 改动；en 无 CJK / 撇号；占位符同集合；`statsLine` 四占位、`importProgress` `{current}` 条件尾段、`edgeLabel` 无 null 分支、`renamedSuffix` / `skippedSuffix` / `noticeFailed` 前导空格落位；10 个分片无 import、各 ≤170 非空；`i18n.test.ts` 1292 通过（2027-01-02 批次 6-G1）。
+- [x] 5 个 `copy.ts` 已删除且 `PROJECTS_COPY` / `DELIVERY_COPY` / `PICKBOOK_UI_COPY` / `CRASH_GUIDE_COPY` / `AGENT_CONFIRM_COPY` 全仓 0 引用；3 个 view 模块 `locale` 默认参数 + 6 张字面量映射表；`confidenceText` 签名与 `%` 输出不变；25 个消费文件全部 `t()` / 传 `locale`（`NewProjectDialog` 334 / `ProjectList` 132 / `ProjectDetail` 316 / `ProjectDialogs` 162 / `ProjectHeaderActions` 70 / `ProjectPhotoGrid` 112 / `PairingPage` 231 / `PairingCandidates` 122 / `PairingPairedList` 166 / `RetouchedBackfillDialog` 169 / `usePairing` 207 / `useProjects` 178 / `projectView` 182 / `DeliverMode` 202 / `delivery/view` 82 + 3 组件 61 / 66 / 261 / `pickbook/view` 68 + 3 组件 95 / 54 / 58 / `CrashGuide` 95 / `AgentConfirmHost` 54 / **`PickExportDialog` 391（≤394）**）；`DeliverMode` 自身 7 行与 `PickExportDialog` 自身 28 行 0 diff；DOM / 类名 / 交互不变（2027-01-02 批次 6-G1）。
+- [x] 测试：`i18n.test.ts` 1292；`projectView.test.ts` / `delivery/view.test.ts` / `pickbook/view.test.ts` 既有断言 0 改动 + 各 +1 英文用例（无新增中文行，中文行 62 / 31 / 21 持平）；`npm test` **101 文件 / 736 用例**全过（2027-01-02 批次 6-G1）。
+- [x] 截图与基线：`SCENES` 6 个场景加 `en: true`（06 / 10 / 14 / 15 / 17 / 20，`EN_SCENE_IDS` **18** 个，`description` / `state` 0 改动）；脚本 15 处选择器 / 断言本地化；中文 `check:screenshots` **26 场景 0 差异**且 `tests/visual/baseline/` 0 改动（`13` 531 px / 0.0390% 既有日期）；英文 18 场景（原 12 场景重录 + `06` 36,199 B / `10` 36,199 B / `14` 111,618 B / `15` 74,209 B / `17` 118,286 B / `20` 56,919 B 新增 + `manifest.json` 18 条 9,078 B）`check:screenshots:en` **18 场景 0 差异**并人工复核新增 6 张无残留中文 UI / 无溢出 / 无裁切（2027-01-02 批次 6-G1）。
+- [x] 守卫与边界：`check:i18n` ✓（I1 **1292/1292**、I2 0、I3 **232 文件 / 3,523 行**未超，`--update` 只降 −5 文件 / −261 行）+ `--self-test` 通过；`check:architecture` ✓（**324** 非测试文件、快照 29 未超、0 环 / 0 越界 / 0 禁用词；提示 `PickExportDialog` 391 < 394、`ipc.ts` 1598 < 1599、`Sidebar` 1428 < 1449、`Toolbar` 921 < 922）；`typecheck` / `test` / `check:contrast` / `check:ui-guards` / `check:icon` / `build` 全绿；`src/main/**` / `preload` / `shared/*` 其余 / 6-A–6-F 已迁文件 / `scripts/check-i18n.mjs` / `check-architecture.mjs` / `architecture-baseline.json` / `check-ui-guards.mjs` / `package*.json` / `tsconfig.json` / `build*.yml` 0 diff；`CURRENT_SCHEMA = 12`（2027-01-02 批次 6-G1）。
